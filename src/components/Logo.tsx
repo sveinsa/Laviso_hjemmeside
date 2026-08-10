@@ -4,53 +4,59 @@ export const Logo: React.FC<{ className?: string }> = ({ className = "h-8 md:h-1
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 520 140"
+      viewBox="0 0 540 140"
       fill="none"
       className={className}
       aria-label="laviso.no logo"
     >
-      {/* Speed Lines on the left */}
-      <g stroke="currentColor" strokeWidth="5" strokeLinecap="round">
-        <line x1="8" y1="36" x2="38" y2="36" />
-        <line x1="16" y1="56" x2="68" y2="56" />
-        <line x1="8" y1="76" x2="68" y2="76" />
-        <line x1="16" y1="96" x2="48" y2="96" />
-        <line x1="36" y1="116" x2="48" y2="116" />
+      {/* Motion / Speed Lines on left */}
+      <g stroke="currentColor" strokeWidth="4.5" strokeLinecap="round">
+        {/* Top line */}
+        <line x1="12" y1="42" x2="42" y2="42" />
+        {/* 2nd line */}
+        <line x1="22" y1="62" x2="72" y2="62" />
+        {/* 3rd line */}
+        <line x1="12" y1="82" x2="72" y2="82" />
+        {/* 4th line */}
+        <line x1="28" y1="102" x2="55" y2="102" />
+        {/* Bottom tiny dot/line */}
+        <line x1="42" y1="120" x2="52" y2="120" />
       </g>
 
-      {/* Camera Body */}
-      <g stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none">
+      {/* Camera Graphic */}
+      <g stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" fill="none">
         {/* Top shutter button */}
-        <path d="M 62 26 L 76 26" strokeWidth="6" />
+        <path d="M 72 26 L 90 26" strokeWidth="5.5" />
         {/* Viewfinder prism top */}
-        <path d="M 86 36 L 98 18 L 132 18 L 144 36 Z" />
-        {/* Camera Body Frame */}
-        <rect x="68" y="36" width="108" height="82" rx="18" />
+        <path d="M 98 36 L 112 16 L 148 16 L 162 36 Z" />
+        {/* Camera Outer Body */}
+        <rect x="72" y="36" width="116" height="88" rx="20" />
         {/* Flash Circle */}
-        <circle cx="152" cy="54" r="5" fill="currentColor" stroke="none" />
+        <circle cx="164" cy="54" r="5" fill="currentColor" stroke="none" />
         {/* Outer Lens Ring */}
-        <circle cx="122" cy="77" r="32" strokeWidth="5" />
+        <circle cx="130" cy="80" r="34" strokeWidth="4.5" />
         {/* Inner Lens Ring */}
-        <circle cx="122" cy="77" r="22" strokeWidth="4" />
+        <circle cx="130" cy="80" r="23" strokeWidth="4" />
         {/* Lens Reflection Arc */}
-        <path d="M 108 70 A 16 16 0 0 1 122 63" strokeWidth="4" />
+        <path d="M 115 72 A 17 17 0 0 1 130 63" strokeWidth="3.5" />
       </g>
 
       {/* Vertical Divider Line */}
-      <line x1="200" y1="22" x2="200" y2="118" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+      <line x1="214" y1="20" x2="214" y2="124" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
 
       {/* Text: laviso.no */}
       <text
-        x="220"
-        y="94"
+        x="235"
+        y="98"
         fill="currentColor"
-        fontFamily="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+        fontFamily="Outfit, 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
         fontWeight="300"
-        fontSize="76"
-        letterSpacing="-1"
+        fontSize="82"
+        letterSpacing="-1.5px"
       >
         laviso.no
       </text>
     </svg>
   );
 };
+
