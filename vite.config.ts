@@ -5,7 +5,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    base: process.env.NODE_ENV === 'production' ? '/Laviso_hjemmeside/' : '/',
+    base: '/Laviso_hjemmeside/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
