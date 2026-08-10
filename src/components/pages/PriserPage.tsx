@@ -22,53 +22,53 @@ export const PriserPage: React.FC = () => {
         </div>
 
         {/* Right Column: Pricing Content matching screenshot #4 */}
-        <div className="md:col-span-7 space-y-8 font-sans">
+        <div className="md:col-span-7 space-y-6 font-sans">
           
-          <h1 className="text-4xl md:text-5xl font-light text-white tracking-tight">
+          <h1 className="text-3xl md:text-4xl font-light text-white tracking-tight">
             {siteData.priser.title}
           </h1>
 
           {/* Timepris */}
           <div className="space-y-1">
-            <h2 className="text-lg md:text-xl text-gray-200 font-normal">
+            <h2 className="text-base md:text-lg text-gray-200 font-normal">
               {siteData.priser.hourlyRateTitle}
             </h2>
-            <p className="text-xl md:text-2xl text-white font-normal">
+            <p className="text-lg md:text-xl text-white font-normal">
               {siteData.priser.hourlyRate}
             </p>
           </div>
 
           {/* Priseksempel */}
-          <div className="space-y-3 pt-2">
-            <h2 className="text-lg md:text-xl text-gray-200 font-normal">
+          <div className="space-y-2 pt-1">
+            <h2 className="text-base md:text-lg text-gray-200 font-normal">
               {siteData.priser.exampleTitle}
             </h2>
-            <p className="text-gray-300 text-base md:text-lg font-light leading-relaxed">
+            <p className="text-gray-300 text-sm md:text-base font-light leading-relaxed">
               {siteData.priser.exampleDescription}
             </p>
 
-            <ul className="space-y-1 text-gray-300 text-base md:text-lg font-light pl-2">
+            <ul className="space-y-1 text-gray-300 text-sm md:text-base font-light pl-2">
               {siteData.priser.exampleBreakdown.map((item, idx) => (
                 <li key={idx}>{item}</li>
               ))}
             </ul>
 
-            <p className="text-gray-100 text-lg md:text-xl font-normal pt-1">
+            <p className="text-gray-100 text-base md:text-lg font-normal pt-1">
               {siteData.priser.exampleTotal}
             </p>
           </div>
 
           {/* Delivery Note */}
-          <p className="text-gray-300 text-base md:text-lg font-light leading-relaxed">
+          <p className="text-gray-300 text-sm md:text-base font-light leading-relaxed">
             {siteData.priser.deliveryNote}
           </p>
 
           {/* Fornøydgaranti in bright green text matching screenshot #4 */}
-          <div className="space-y-1 pt-4">
-            <h2 className="text-lg md:text-xl text-[#3fb950] font-medium">
+          <div className="space-y-1 pt-2">
+            <h2 className="text-base md:text-lg text-[#3fb950] font-medium">
               {siteData.priser.guaranteeTitle}
             </h2>
-            <p className="text-[#3fb950] text-base md:text-lg font-light leading-relaxed">
+            <p className="text-[#3fb950] text-sm md:text-base font-light leading-relaxed">
               {siteData.priser.guaranteeText}
             </p>
           </div>

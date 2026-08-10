@@ -22,21 +22,21 @@ export const ProdukterPage: React.FC = () => {
         </div>
 
         {/* Right Column: Title and Content matching screenshot #6 */}
-        <div className="md:col-span-7 space-y-8 font-sans">
+        <div className="md:col-span-7 space-y-6 font-sans">
           
-          <h1 className="text-4xl md:text-5xl font-light text-white tracking-tight">
+          <h1 className="text-3xl md:text-4xl font-light text-white tracking-tight">
             {siteData.produkter.title}
           </h1>
 
           {/* Aktuelle oppdrag */}
-          <div className="space-y-3">
-            <h2 className="text-lg md:text-xl text-gray-200 font-normal">
+          <div className="space-y-2">
+            <h2 className="text-base md:text-lg text-gray-200 font-normal">
               {siteData.produkter.oppdragTitle}
             </h2>
-            <ul className="space-y-2 text-gray-300 text-base md:text-lg font-light pl-2">
+            <ul className="space-y-1.5 text-gray-300 text-sm md:text-base font-light pl-2">
               {siteData.produkter.oppdragList.map((item, idx) => (
                 <li key={idx} className="flex items-start gap-2">
-                  <span className="text-emerald-400 text-sm mt-1">▪</span>
+                  <span className="text-emerald-400 text-xs mt-1">▪</span>
                   <span>{item}</span>
                 </li>
               ))}
@@ -44,31 +44,31 @@ export const ProdukterPage: React.FC = () => {
           </div>
 
           {/* Slik jobber jeg */}
-          <div className="space-y-3 pt-2">
-            <h2 className="text-lg md:text-xl text-gray-200 font-normal">
+          <div className="space-y-2 pt-1">
+            <h2 className="text-base md:text-lg text-gray-200 font-normal">
               {siteData.produkter.slikJobberJegTitle}
             </h2>
             {siteData.produkter.slikJobberJegParagraphs.map((p, idx) => (
-              <p key={idx} className="text-gray-300 text-base md:text-lg font-light leading-relaxed">
+              <p key={idx} className="text-gray-300 text-sm md:text-base font-light leading-relaxed">
                 {p}
               </p>
             ))}
           </div>
 
           {/* Enkeltbilder og print */}
-          <div className="space-y-3 pt-2">
-            <h2 className="text-lg md:text-xl text-gray-200 font-normal">
+          <div className="space-y-2 pt-1">
+            <h2 className="text-base md:text-lg text-gray-200 font-normal">
               {siteData.produkter.enkeltbilderTitle}
             </h2>
             {siteData.produkter.enkeltbilderParagraphs.map((p, idx) => (
-              <p key={idx} className="text-gray-300 text-base md:text-lg font-light leading-relaxed">
+              <p key={idx} className="text-gray-300 text-sm md:text-base font-light leading-relaxed">
                 {p}
               </p>
             ))}
           </div>
 
           {/* Footnote with Asplan Viak AS link */}
-          <div className="pt-4 border-t border-neutral-900 text-sm md:text-base text-gray-400 font-light">
+          <div className="pt-3 border-t border-neutral-900 text-xs md:text-sm text-gray-400 font-light">
             *Dronefoto utføres inntil videre gjennom{' '}
             <a
               href={siteData.meta.asplanViakUrl}

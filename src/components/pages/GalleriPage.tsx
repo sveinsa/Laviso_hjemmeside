@@ -117,16 +117,6 @@ export const GalleriPage: React.FC<GalleriPageProps> = ({ onOpenLightbox }) => {
                 <div className="absolute bottom-3 right-4 text-white/50 text-xs font-sans tracking-wide pointer-events-none drop-shadow">
                   {item.watermark || 'laviso.no'}
                 </div>
-
-                {/* Bottom Title on Hover */}
-                <div className="absolute bottom-3 left-4 right-16">
-                  <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold block">
-                    {item.category}
-                  </span>
-                  <p className="text-sm font-light text-white truncate drop-shadow">
-                    {item.title}
-                  </p>
-                </div>
               </div>
             </div>
           ))}

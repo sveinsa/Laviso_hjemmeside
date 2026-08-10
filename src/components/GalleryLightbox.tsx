@@ -46,10 +46,9 @@ export const GalleryLightbox: React.FC<GalleryLightboxProps> = ({
       {/* Top bar */}
       <div className="flex items-center justify-between text-white z-10">
         <div>
-          <span className="text-emerald-400 text-xs uppercase tracking-wider font-semibold">
+          <span className="text-emerald-400 text-xs uppercase tracking-wider font-medium">
             {item.category}
           </span>
-          <h3 className="text-lg md:text-xl font-light text-neutral-200">{item.title}</h3>
         </div>
         <button
           onClick={onClose}

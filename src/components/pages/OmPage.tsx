@@ -25,14 +25,14 @@ export const OmPage: React.FC = () => {
         </div>
 
         {/* Right Side: Title & Paragraphs matching screenshot #1 */}
-        <div className="md:col-span-7 space-y-8 font-sans">
-          <h1 className="text-4xl md:text-5xl font-light text-white tracking-tight">
+        <div className="md:col-span-7 space-y-6 font-sans">
+          <h1 className="text-3xl md:text-4xl font-light text-white tracking-tight">
             {siteData.om.title}
           </h1>
 
-          <div className="space-y-6 text-neutral-200 text-lg md:text-xl font-light leading-relaxed">
+          <div className="space-y-5 text-gray-200 text-base md:text-lg font-light leading-relaxed">
             {siteData.om.paragraphs.map((p, idx) => (
-              <p key={idx} className="text-gray-200">
+              <p key={idx}>
                 {p}
               </p>
             ))}

@@ -33,14 +33,14 @@ export const StartPage: React.FC<StartPageProps> = ({ onNavigateToContact }) => 
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-10 animate-in fade-in duration-300">
       
       {/* Top Header Text matching Screenshot #7 */}
-      <div className="text-center space-y-3 max-w-3xl mx-auto font-sans">
-        <h1 className="text-xl md:text-2xl text-gray-200 font-light tracking-wide leading-relaxed">
+      <div className="text-center space-y-2 max-w-2xl mx-auto font-sans">
+        <h1 className="text-lg md:text-xl text-gray-200 font-light tracking-wide leading-relaxed">
           {siteData.start.headingLine1}
         </h1>
-        <p className="text-lg md:text-xl text-gray-300 font-light">
+        <p className="text-base md:text-lg text-gray-300 font-light">
           {siteData.start.headingLine2}
         </p>
-        <p className="text-lg md:text-xl text-gray-200 font-light pt-1">
+        <p className="text-base md:text-lg text-gray-200 font-light pt-0.5">
           {siteData.start.headingLine3Prefix}
           <button
             onClick={onNavigateToContact}
@@ -132,22 +132,19 @@ export const StartPage: React.FC<StartPageProps> = ({ onNavigateToContact }) => 
             </div>
 
             {/* Pagination Dots Container matching screenshot #7 */}
-            <div className="w-full py-4 bg-black/90 flex flex-col items-center justify-center gap-2 border-t border-neutral-900">
+            <div className="w-full py-3 bg-black/90 flex items-center justify-center border-t border-neutral-900">
               <div className="flex items-center gap-2">
                 {slides.map((_, idx) => (
                   <button
                     key={idx}
                     onClick={() => setCurrentIndex(idx)}
                     aria-label={`Gå til lysbilde ${idx + 1}`}
-                    className={`h-2.5 rounded-full transition-all duration-300 ${
-                      idx === currentIndex ? 'w-8 bg-[#3fb950]' : 'w-2.5 bg-neutral-700 hover:bg-neutral-500'
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      idx === currentIndex ? 'w-7 bg-[#3fb950]' : 'w-2 bg-neutral-700 hover:bg-neutral-500'
                     }`}
                   />
                 ))}
               </div>
-              <p className="text-xs text-neutral-400 font-light mt-1">
-                {slides[currentIndex].caption}
-              </p>
             </div>
 
           </div>
