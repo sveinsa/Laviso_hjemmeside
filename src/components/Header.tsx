@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Search, Menu, X } from 'lucide-react';
 import { siteData } from '../config/siteData';
+import { Logo } from './Logo';
 
 interface HeaderProps {
   activeTab: string;
@@ -18,42 +19,16 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, setActiveTab, onOpenS
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-black/95 backdrop-blur-sm border-b border-neutral-900 px-4 md:px-12 py-4">
+    <header className="sticky top-0 z-40 bg-black/95 backdrop-blur-sm border-b border-neutral-900 px-4 md:px-12 py-3.5">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         
         {/* Logo Left */}
         <button
           onClick={() => handleNavClick('start')}
-          className="flex items-center gap-3 text-white text-2xl md:text-3xl font-light tracking-tight group focus:outline-none"
+          className="flex items-center text-white group focus:outline-none"
+          aria-label="Gå til forside"
         >
-          {/* Custom Camera Icon with motion lines matching logo */}
-          <div className="relative flex items-center justify-center text-white">
-            <svg
-              className="w-10 h-8 md:w-11 md:h-9 text-white group-hover:text-emerald-400 transition-colors"
-              viewBox="0 0 100 70"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              {/* Motion speed lines on left */}
-              <line x1="2" y1="20" x2="20" y2="20" />
-              <line x1="6" y1="35" x2="25" y2="35" />
-              <line x1="2" y1="50" x2="20" y2="50" />
-              
-              {/* Camera Body */}
-              <rect x="28" y="20" width="66" height="44" rx="8" />
-              {/* Camera Lens */}
-              <circle cx="61" cy="42" r="14" />
-              <circle cx="61" cy="42" r="8" />
-              {/* Flash / Top Bump */}
-              <path d="M42 20 L48 10 L74 10 L80 20 Z" />
-            </svg>
-          </div>
-          <span className="font-sans text-white text-2xl md:text-3xl font-normal tracking-wide">
-            {siteData.meta.siteName}
-          </span>
+          <Logo className="h-9 md:h-11 w-auto text-white group-hover:text-emerald-400 transition-colors" />
         </button>
 
         {/* Desktop Navigation */}
