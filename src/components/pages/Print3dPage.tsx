@@ -12,7 +12,7 @@ export function Print3dPage() {
           <a href="#kontakt" className="knapp mt-8">Spør om 3D-print</a>
         </div>
         <figure>
-          <img src="./bilder/terreng.svg" alt="Tegning av en lagdelt terrengmodell med en rød løype" width="990" height="520" className="w-full" />
+          <img src="./bilder/terreng.svg" alt="Tegning av en lagdelt terrengmodell med en rød løype" width="990" height="555" className="w-full" />
           <figcaption className="text-dempet mt-2">Illustrasjon av en lagdelt terrengmodell med løype</figcaption>
         </figure>
       </div>
