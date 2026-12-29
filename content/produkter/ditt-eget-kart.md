@@ -4,6 +4,7 @@ pris: 990
 kort: Velg et område i Norge
 bilder:
   - bilder/print-samling.jpg
+  - bilder/butikk/i-printeren.jpg
 valg_navn: Størrelse
 valg:
   - navn: 20 × 20 cm
