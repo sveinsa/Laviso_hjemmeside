@@ -166,7 +166,7 @@ export function App() {
             </div>
           </div>
           <div className="order-last lg:order-none">
-            <h3 className="text-white text-xl font-semibold">Dette kan jeg lage</h3>
+            <h3 className="text-white text-xl font-semibold">Dette kan lages</h3>
             <ul className="mt-3">
               {printliste.map((t) => <li key={t} className="py-2.5 border-t border-[#454941]">{t}</li>)}
             </ul>

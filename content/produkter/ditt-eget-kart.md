@@ -19,4 +19,4 @@ sporsmal: Hvilket område vil du ha?
 rekkefolge: 4
 eksempel: false
 ---
-Et sted som betyr noe for deg: hytta, hjembygda eller favorittoppen. Skriv hvilket område du vil ha, så tar jeg kontakt før jeg printer.
+Et sted som betyr noe for deg: hytta, hjembygda eller favorittoppen. Skriv hvilket område du vil ha. Utsnittet avklares med deg før printingen starter.

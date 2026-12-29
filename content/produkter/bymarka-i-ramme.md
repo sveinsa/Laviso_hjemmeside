@@ -16,7 +16,7 @@ Bymarka i relieff. Løypene er røde, vannene blå og veiene grå. Rammen er sva
 
 **Egenutviklet ramme**
 
-Rammen har jeg tegnet og utviklet selv. To løse føtter klikkes fast bak, og du velger hvordan modellen skal stå:
+Rammen er tegnet og utviklet på Byåsen. To løse føtter klikkes fast bak, og du velger hvordan modellen skal stå:
 
 - **Bratt**, nesten som et bilde på hylla
 - **Slakt**, mer tilbakelent, så du ser ned på landskapet

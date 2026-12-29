@@ -328,7 +328,7 @@ function Angre({ status }: { status?: Status | null }) {
     try { setSvar(await api('angre', Object.fromEntries(new FormData(e.currentTarget)))); } catch (x) { setFeil((x as Error).message); }
     setSender(false);
   };
-  if (svar) return <div className="max-w-[600px]" role="status"><h1 className="stor">Meldingen er mottatt</h1><p className="mt-5 text-lg">Den ble mottatt {svar.mottatt}. {svar.sendt ? 'Du får en bekreftelse på e-post.' : 'Ta gjerne vare på et bilde av denne siden.'} Jeg tar kontakt om retur og tilbakebetaling.</p></div>;
+  if (svar) return <div className="max-w-[600px]" role="status"><h1 className="stor">Meldingen er mottatt</h1><p className="mt-5 text-lg">Den ble mottatt {svar.mottatt}. {svar.sendt ? 'Du får en bekreftelse på e-post.' : 'Ta gjerne vare på et bilde av denne siden.'} Du blir kontaktet om retur og tilbakebetaling.</p></div>;
   return (
     <form onSubmit={send} className="max-w-[600px]">
       <Tilbake til={vilkarside}>Vilkår og angrerett</Tilbake>

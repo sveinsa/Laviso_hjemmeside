@@ -216,7 +216,7 @@ async function admin(env: Env, req: Request, deler: string[]) {
   const hilsen = `\n\nOrdre ${o.ref}\n${varetekst(o)}\n\nHilsen\n${selger()}`;
   let sendt = false;
   if (k.handling === 'klar' && o.status === 'RESERVERT') {
-    sendt = await epost(env, kunde.epost, `Ordre ${o.ref} er klar til henting`, `Hei ${kunde.navn}!\n\nBestillingen er klar til henting. ${butikk.henting_tekst || ''}${hilsen}`, `${o.ref}-klar`);
+    sendt = await epost(env, kunde.epost, `Ordre ${o.ref} er klar til henting`, `Hei ${kunde.navn}!\n\nBestillingen er klar til henting. Svar på denne e-posten for å avtale tid.${hilsen}`, `${o.ref}-klar`);
   } else if (k.handling === 'fullfor' && o.status === 'RESERVERT') {
     await vipps.trekk(env, o.ref, o.reservert);
     await env.DB.prepare("UPDATE ordre SET status = 'FULLFORT', trukket = ? WHERE ref = ?").bind(o.reservert, o.ref).run();
