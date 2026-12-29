@@ -41,21 +41,21 @@ const vilkarside = `${shop}vilkar/`;
 const paaVilkar = /\/vilkar\/?$/.test(location.pathname);
 
 type Status = { apen: boolean; test: boolean };
-const felt = 'w-full rounded-md border border-[#8d8a80] bg-white px-4 py-3 text-blekk';
-const strek = 'border-t border-[#cdc8bc]';
+const felt = 'w-full rounded-md border border-[#777b73] bg-[#262924] px-4 py-3 text-white';
+const strek = 'border-t border-[#3a3d38]';
 const Tekst = ({ html }: { html: string }) => <div className="brodtekst" dangerouslySetInnerHTML={{ __html: html }} />;
 const Tilbake = ({ til = '#', children = 'Alle varer' }: { til?: string; children?: ReactNode }) => (
-  <a href={til} className="inline-flex items-center gap-2 text-blekk hover:underline underline-offset-4"><ArrowLeft size={18} /> {children}</a>
+  <a href={til} className="inline-flex items-center gap-2 text-white hover:underline underline-offset-4"><ArrowLeft size={18} /> {children}</a>
 );
 
 function Varekort({ v }: { v: Vare }) {
   return (
     <a href={`#vare/${v.id}`} className="group block">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-[#dcd7cc]">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-[#282b26]">
         {v.bilder[0] && <img src={bilde(v.bilder[0])} alt="" className="size-full object-cover" />}
         {(v.utsolgt || v.eksempel) && <span className="absolute left-3 top-3 rounded-full bg-black px-3 py-1 text-sm text-white">{v.utsolgt ? 'Utsolgt' : 'Eksempel'}</span>}
       </div>
-      <div className="mt-4 flex items-baseline justify-between gap-4 text-blekk">
+      <div className="mt-4 flex items-baseline justify-between gap-4 text-white">
         <h2 className="text-xl font-semibold leading-tight tracking-normal group-hover:underline underline-offset-4">{v.tittel}</h2>
         <span className="shrink-0 text-lg">{fraPris(v) ? <>{v.valg.length > 1 && 'Fra '}{kr(fraPris(v))}</> : 'Pris etter avtale'}</span>
       </div>
@@ -65,11 +65,11 @@ function Varekort({ v }: { v: Vare }) {
 }
 
 function Antall({ verdi, sett, navn }: { verdi: number; sett: (n: number) => void; navn: string }) {
-  const k = 'size-11 grid place-items-center text-blekk disabled:opacity-35 cursor-pointer disabled:cursor-default';
+  const k = 'size-11 grid place-items-center text-white disabled:opacity-35 cursor-pointer disabled:cursor-default';
   return (
-    <div className="inline-flex items-center rounded-full border border-[#8d8a80]" role="group" aria-label={`Antall ${navn}`}>
+    <div className="inline-flex items-center rounded-full border border-[#777b73]" role="group" aria-label={`Antall ${navn}`}>
       <button type="button" className={k} disabled={verdi <= 1} onClick={() => sett(verdi - 1)} aria-label="Færre"><Minus size={17} /></button>
-      <span className="w-6 text-center text-blekk tabular-nums" aria-live="polite">{verdi}</span>
+      <span className="w-6 text-center text-white tabular-nums" aria-live="polite">{verdi}</span>
       <button type="button" className={k} disabled={verdi >= MAKS_ANTALL} onClick={() => sett(verdi + 1)} aria-label="Flere"><Plus size={17} /></button>
     </div>
   );
@@ -95,14 +95,14 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
         <div>
           {v.bilder[vist] && (
             <button type="button" onClick={() => setStort(true)} aria-label={`Vis bildet av ${v.tittel} større`} className="block w-full cursor-zoom-in">
-              <img src={bilde(v.bilder[vist])} alt={v.tittel} className="w-full aspect-[4/3] object-contain rounded-md bg-[#dcd7cc]" />
+              <img src={bilde(v.bilder[vist])} alt={v.tittel} className="w-full aspect-[4/3] object-contain rounded-md bg-[#282b26]" />
             </button>
           )}
           <Bildevisning visning={stort ? { bilder: v.bilder.map(bilde), nr: vist, tittel: v.tittel } : null} sett={(n) => { setStort(!!n); if (n) setVist(n.nr); }} />
           {v.bilder.length > 1 && (
             <div className="mt-3 flex flex-wrap gap-3">
               {v.bilder.map((b, i) => (
-                <button key={b} onClick={() => setVist(i)} aria-label={`Vis bilde ${i + 1}`} aria-pressed={i === vist} className={`w-24 aspect-[4/3] overflow-hidden rounded cursor-pointer border-2 ${i === vist ? 'border-blekk' : 'border-transparent'}`}>
+                <button key={b} onClick={() => setVist(i)} aria-label={`Vis bilde ${i + 1}`} aria-pressed={i === vist} className={`w-24 aspect-[4/3] overflow-hidden rounded cursor-pointer border-2 ${i === vist ? 'border-white' : 'border-transparent'}`}>
                   <img src={bilde(b)} alt="" className="size-full object-cover" />
                 </button>
               ))}
@@ -110,15 +110,15 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
           )}
         </div>
         <form onSubmit={send}>
-          <h1 className="text-blekk text-[34px] md:text-[44px]">{v.tittel}</h1>
-          <p className="mt-3 text-2xl text-blekk">{pris ? kr(pris) : 'Pris etter avtale'}</p>
+          <h1 className="text-white text-[34px] md:text-[44px]">{v.tittel}</h1>
+          <p className="mt-3 text-2xl text-white">{pris ? kr(pris) : 'Pris etter avtale'}</p>
           <div className="mt-5"><Tekst html={v.html} /></div>
           {v.valg.length > 0 && (
             <fieldset className="mt-6">
-              <legend className="font-semibold text-blekk">{v.valgNavn}</legend>
+              <legend className="font-semibold text-white">{v.valgNavn}</legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {v.valg.map((x) => (
-                  <label key={x.navn} className={`rounded-md border px-4 py-2.5 cursor-pointer has-focus-visible:outline-2 outline-offset-2 outline-blekk ${x.navn === valg ? 'bg-blekk text-white border-blekk' : 'border-[#8d8a80] text-blekk'}`}>
+                  <label key={x.navn} className={`rounded-md border px-4 py-2.5 cursor-pointer has-focus-visible:outline-2 outline-offset-2 outline-white ${x.navn === valg ? 'bg-white text-black border-white' : 'border-[#777b73] text-white'}`}>
                     <input type="radio" name="valg" className="sr-only" checked={x.navn === valg} onChange={() => { setValg(x.navn); setLagt(false); }} />{x.navn}
                   </label>
                 ))}
@@ -126,7 +126,7 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
             </fieldset>
           )}
           {v.sporsmal && (
-            <label className="mt-6 block font-semibold text-blekk">{v.sporsmal}
+            <label className="mt-6 block font-semibold text-white">{v.sporsmal}
               <textarea name="notat" required maxLength={500} rows={3} onChange={() => setLagt(false)} className={`${felt} mt-2 font-normal`} />
             </label>
           )}
@@ -134,12 +134,12 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
             <div className="mt-7 flex flex-wrap items-center gap-4">
               <Antall verdi={antall} sett={(n) => { setAntall(n); setLagt(false); }} navn={v.tittel} />
               {lagt
-                ? <a href="#kurv" className="knapp bg-gronn text-black hover:bg-blekk hover:text-white">Gå til handlekurven</a>
-                : <button className="knapp bg-blekk text-white hover:bg-black">Legg i handlekurven</button>}
+                ? <a href="#kurv" className="knapp fylt">Gå til handlekurven</a>
+                : <button className="knapp fylt">Legg i handlekurven</button>}
             </div>
           ) : !pris && !v.utsolgt ? (
-            <a href={`mailto:${kontakt.epost}?subject=${encodeURIComponent(v.tittel)}`} className="knapp mt-7 bg-blekk text-white hover:bg-black">Spør om pris</a>
-          ) : <p className="mt-7 font-semibold text-blekk">{v.utsolgt ? 'Utsolgt' : 'Kan ikke kjøpes nå'}</p>}
+            <a href={`mailto:${kontakt.epost}?subject=${encodeURIComponent(v.tittel)}`} className="knapp mt-7 fylt">Spør om pris</a>
+          ) : <p className="mt-7 font-semibold text-white">{v.utsolgt ? 'Utsolgt' : 'Kan ikke kjøpes nå'}</p>}
           <p role="status" className="mt-3 min-h-7">{lagt && 'Lagt i handlekurven.'}</p>
           <ul className="mt-4">
             {v.leveringstid && <li className={`py-2.5 ${strek}`}>{v.leveringstid}</li>}
@@ -168,14 +168,14 @@ function VippsKnapp({ klikk }: { klikk: () => void }) {
   }, []);
   const Knapp = 'vipps-mobilepay-button' as any;
   if (klar) return <Knapp brand="vipps" language="no" variant="primary" verb="pay" rounded="true" stretched="true" onClick={klikk} />;
-  return <button type="button" disabled={klar === undefined} onClick={klikk} className="knapp w-full bg-blekk text-white hover:bg-black">Betal med Vipps</button>;
+  return <button type="button" disabled={klar === undefined} onClick={klikk} className="knapp w-full fylt">Betal med Vipps</button>;
 }
 
 function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Levering; sett: (k: Bestilt[], l?: Levering) => void; status?: Status | null }) {
   const [godtatt, setGodtatt] = useState(false);
   const [feil, setFeil] = useState('');
   const [sender, setSender] = useState(false);
-  if (!kurv.length) return <><h1 className="stor">Handlekurven er tom</h1><a href="#" className="knapp mt-7 bg-blekk text-white hover:bg-black">Se varene</a></>;
+  if (!kurv.length) return <><h1 className="stor">Handlekurven er tom</h1><a href="#" className="knapp mt-7 fylt">Se varene</a></>;
   const u = regnUt(kurv, levering, varer, butikk);
   const post = regnUt(kurv, 'post', varer, butikk).frakt;
   const betal = async () => {
@@ -196,19 +196,19 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
             const l = regnUt([b], levering, varer, butikk);
             return (
               <li key={i} className={`py-5 ${strek} grid grid-cols-[88px_1fr] sm:grid-cols-[120px_1fr] gap-x-5`}>
-                <img src={bilde(v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#dcd7cc]" />
+                <img src={bilde(v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#282b26]" />
                 <div>
-                  <div className="flex items-start justify-between gap-3 text-blekk">
+                  <div className="flex items-start justify-between gap-3 text-white">
                     <a href={`#vare/${v.id}`} className="font-semibold text-lg leading-snug hover:underline underline-offset-4">{v.tittel}</a>
                     <span className="shrink-0">{l.feil.length ? '' : kr(l.varesum)}</span>
                   </div>
                   {b.valg && <p>{b.valg}</p>}
                   {b.notat && <p className="break-words">{b.notat}</p>}
                   {v.tilpasses && <p className="text-[15px]">Lages spesielt til deg, uten angrerett</p>}
-                  {l.feil.map((f) => <p key={f} className="text-[#a3271b]">{f}</p>)}
+                  {l.feil.map((f) => <p key={f} className="text-[#ff8a7d]">{f}</p>)}
                   <div className="mt-3 flex items-center gap-4">
                     <Antall verdi={b.antall} sett={(n) => sett(kurv.map((x, j) => (j === i ? { ...x, antall: n } : x)))} navn={v.tittel} />
-                    <button onClick={() => sett(kurv.filter((_, j) => j !== i))} className="inline-flex items-center gap-1 min-h-11 text-blekk cursor-pointer hover:underline underline-offset-4"><X size={17} /> Fjern</button>
+                    <button onClick={() => sett(kurv.filter((_, j) => j !== i))} className="inline-flex items-center gap-1 min-h-11 text-white cursor-pointer hover:underline underline-offset-4"><X size={17} /> Fjern</button>
                   </div>
                 </div>
               </li>
@@ -217,29 +217,29 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
         </ul>
         <div className="lg:sticky lg:top-24">
           <fieldset>
-            <legend className="text-xl font-semibold text-blekk">Levering</legend>
+            <legend className="text-xl font-semibold text-white">Levering</legend>
             {([['post', 'Sending i posten', post, 'Adressen henter vi fra Vipps.'], ['henting', butikk.henting_navn, 0, butikk.henting_tekst]] as const).map(([id, navn, pris, om]) => (
               <label key={id} className="mt-3 flex gap-3 cursor-pointer">
-                <input type="radio" name="levering" checked={levering === id} onChange={() => sett(kurv, id)} className="mt-1 size-5 shrink-0 accent-blekk" />
-                <span className="grow"><span className="flex justify-between gap-3 text-blekk"><span>{navn}</span><span>{pris ? kr(pris) : 'Gratis'}</span></span><span className="block text-[15px] leading-snug">{om}</span></span>
+                <input type="radio" name="levering" checked={levering === id} onChange={() => sett(kurv, id)} className="mt-1 size-5 shrink-0 accent-gronn" />
+                <span className="grow"><span className="flex justify-between gap-3 text-white"><span>{navn}</span><span>{pris ? kr(pris) : 'Gratis'}</span></span><span className="block text-[15px] leading-snug">{om}</span></span>
               </label>
             ))}
           </fieldset>
           <dl className={`mt-6 pt-4 ${strek} grid grid-cols-[1fr_auto] gap-y-1.5`}>
             <dt>Varer</dt><dd className="text-right">{kr(u.varesum)}</dd>
             <dt>Frakt</dt><dd className="text-right">{kr(u.frakt)}</dd>
-            <dt className="mt-2 text-xl font-semibold text-blekk">Totalt</dt><dd className="text-right mt-2 text-xl font-semibold text-blekk">{kr(u.sum)}</dd>
+            <dt className="mt-2 text-xl font-semibold text-white">Totalt</dt><dd className="text-right mt-2 text-xl font-semibold text-white">{kr(u.sum)}</dd>
           </dl>
           {Number(butikk.mva) > 0 && <p className="text-[15px]">Inkludert {butikk.mva} % mva</p>}
           <label className="mt-5 flex gap-3 cursor-pointer">
-            <input type="checkbox" checked={godtatt} onChange={(e) => { setGodtatt(e.target.checked); setFeil(''); }} className="mt-1 size-5 shrink-0 accent-blekk" />
-            <span>Jeg har lest <a href={vilkarside} target="_blank" className="text-blekk underline underline-offset-4">salgsvilkårene og informasjonen om angrerett</a>, og godtar vilkårene.</span>
+            <input type="checkbox" checked={godtatt} onChange={(e) => { setGodtatt(e.target.checked); setFeil(''); }} className="mt-1 size-5 shrink-0 accent-gronn" />
+            <span>Jeg har lest <a href={vilkarside} target="_blank" className="text-white underline underline-offset-4">salgsvilkårene og informasjonen om angrerett</a>, og godtar vilkårene.</span>
           </label>
           <div className="mt-5">
-            {status?.apen ? (sender ? <p role="status" className="py-3 text-blekk">Åpner Vipps …</p> : <VippsKnapp klikk={betal} />)
-              : <button disabled className="knapp w-full bg-[#cdc8bc] text-[#45483f] cursor-default!">{status === undefined ? 'Et øyeblikk …' : 'Betaling er ikke åpnet ennå'}</button>}
+            {status?.apen ? (sender ? <p role="status" className="py-3 text-white">Åpner Vipps …</p> : <VippsKnapp klikk={betal} />)
+              : <button disabled className="knapp w-full bg-[#333630] text-[#b4b8b0] cursor-default!">{status === undefined ? 'Et øyeblikk …' : 'Betaling er ikke åpnet ennå'}</button>}
           </div>
-          <p role="alert" className="mt-3 text-[#a3271b] empty:hidden">{feil}</p>
+          <p role="alert" className="mt-3 text-[#ff8a7d] empty:hidden">{feil}</p>
           <p className="mt-3 text-[15px]">Du forplikter deg til å betale når du godkjenner i Vipps. Beløpet trekkes først når varen er sendt eller hentet.</p>
         </div>
       </div>
@@ -283,14 +283,14 @@ function Ordrestatus({ id, tomKurv }: { id: string; tomKurv: () => void }) {
     <div className="max-w-[640px]">
       <h1 className="stor" role="status">{tittel}</h1>
       <p className="mt-4 text-lg">{om}</p>
-      <p className="mt-6 text-blekk">Ordrenummer: <strong className="break-all">{o.ref}</strong></p>
+      <p className="mt-6 text-white">Ordrenummer: <strong className="break-all">{o.ref}</strong></p>
       <ul className="mt-4">
         {o.linjer.map((l: any, i: number) => <li key={i} className={`py-2.5 ${strek} flex justify-between gap-4`}><span>{l.antall} × {l.tittel}{l.valg && `, ${l.valg}`}</span><span className="shrink-0">{kr(l.sum)}</span></li>)}
         <li className={`py-2.5 ${strek} flex justify-between gap-4`}><span>{o.levering === 'post' ? 'Sending i posten' : butikk.henting_navn}</span><span>{kr(o.frakt)}</span></li>
-        <li className={`py-2.5 ${strek} flex justify-between gap-4 font-semibold text-blekk`}><span>Totalt</span><span>{kr(o.sum)}</span></li>
+        <li className={`py-2.5 ${strek} flex justify-between gap-4 font-semibold text-white`}><span>Totalt</span><span>{kr(o.sum)}</span></li>
       </ul>
       {o.levering === 'henting' && o.status === 'RESERVERT' && <p className="mt-4">{butikk.henting_tekst}</p>}
-      <a href={o.status === 'AVBRUTT' ? `${shop}#kurv` : shop} className="knapp mt-7 bg-blekk text-white hover:bg-black">{o.status === 'AVBRUTT' ? 'Tilbake til handlekurven' : 'Til nettbutikken'}</a>
+      <a href={o.status === 'AVBRUTT' ? `${shop}#kurv` : shop} className="knapp mt-7 fylt">{o.status === 'AVBRUTT' ? 'Tilbake til handlekurven' : 'Til nettbutikken'}</a>
     </div>
   );
 }
@@ -302,16 +302,16 @@ function Vilkar() {
       <h1 className="stor mt-6">Salgsvilkår</h1>
       <p className="mt-4 text-lg">Gjelder når du som forbruker handler i nettbutikken på laviso.no.</p>
       <section className="mt-10">
-        <h2 id="parter" className="text-blekk text-2xl">1. Parter</h2>
+        <h2 id="parter" className="text-white text-2xl">1. Parter</h2>
         <p className="mt-3">Selger er:</p>
-        <address className="not-italic whitespace-pre-line text-blekk">{selgerLinjer(butikk).join('\n')}</address>
+        <address className="not-italic whitespace-pre-line text-white">{selgerLinjer(butikk).join('\n')}</address>
         <p className="mt-3">Kjøper er den som bestiller i nettbutikken.</p>
       </section>
       {kapitler.map(([id, navn], i) => (
         <section key={id} className="mt-10">
-          <h2 id={id} className="text-blekk text-2xl">{i + 2}. {navn}</h2>
+          <h2 id={id} className="text-white text-2xl">{i + 2}. {navn}</h2>
           <div className="mt-3"><Tekst html={vilkar[`${id}_html`] ?? ''} /></div>
-          {id === 'angrerett' && <a href={`${shop}#angre`} className="knapp mt-5 border border-blekk text-blekk hover:bg-white">Angre et kjøp</a>}
+          {id === 'angrerett' && <a href={`${shop}#angre`} className="knapp mt-5 ramme">Angre et kjøp</a>}
         </section>
       ))}
     </div>
@@ -335,12 +335,12 @@ function Angre({ status }: { status?: Status | null }) {
       <h1 className="stor mt-6">Angre et kjøp</h1>
       <p className="mt-4 text-lg">Du har 14 dager fra du fikk varen. Du trenger ikke oppgi grunn.</p>
       {[['ref', 'Ordrenummer', 'text', 'off'], ['navn', 'Navn', 'text', 'name'], ['epost', 'E-post', 'email', 'email']].map(([n, t, type, ac]) => (
-        <label key={n} className="mt-5 block font-semibold text-blekk">{t}<input name={n} type={type} required autoComplete={ac} className={`${felt} mt-1.5 font-normal`} /></label>
+        <label key={n} className="mt-5 block font-semibold text-white">{t}<input name={n} type={type} required autoComplete={ac} className={`${felt} mt-1.5 font-normal`} /></label>
       ))}
-      <label className="mt-5 block font-semibold text-blekk">Hvilke varer gjelder det?<textarea name="melding" rows={3} maxLength={1000} placeholder="La stå tomt hvis det gjelder hele ordren" className={`${felt} mt-1.5 font-normal`} /></label>
-      <button disabled={sender || !status} className="knapp mt-6 bg-blekk text-white hover:bg-black disabled:opacity-50">Bekreft at jeg angrer kjøpet</button>
+      <label className="mt-5 block font-semibold text-white">Hvilke varer gjelder det?<textarea name="melding" rows={3} maxLength={1000} placeholder="La stå tomt hvis det gjelder hele ordren" className={`${felt} mt-1.5 font-normal`} /></label>
+      <button disabled={sender || !status} className="knapp mt-6 fylt disabled:opacity-50">Bekreft at jeg angrer kjøpet</button>
       {status === null && <p className="mt-3">Skjemaet virker når nettbutikken er åpnet.</p>}
-      <p role="alert" className="mt-3 text-[#a3271b] empty:hidden">{feil}</p>
+      <p role="alert" className="mt-3 text-[#ff8a7d] empty:hidden">{feil}</p>
     </form>
   );
 }
@@ -389,7 +389,7 @@ function Butikk() {
         <nav aria-label="Kategorier" className="mt-8 -mx-5 px-5 md:mx-0 md:px-0 flex md:flex-wrap gap-2 overflow-x-auto [scrollbar-width:none]">
           {[undefined, ...kategorier].map((k) => (
             <a key={k ?? 'alle'} href={k ? `#kategori/${encodeURIComponent(k)}` : '#'} aria-current={k === kategori ? 'true' : undefined}
-              className={`shrink-0 rounded-full border px-4 py-2 ${k === kategori ? 'bg-blekk border-blekk text-white' : 'border-[#8d8a80] text-blekk hover:border-blekk hover:bg-white'}`}>{k ?? 'Alle varer'}</a>
+              className={`shrink-0 rounded-full border px-4 py-2 ${k === kategori ? 'bg-white border-white text-black' : 'border-[#777b73] text-white hover:border-white'}`}>{k ?? 'Alle varer'}</a>
           ))}
         </nav>
       )}
@@ -398,7 +398,7 @@ function Butikk() {
   );
 
   return (
-    <div className="lys min-h-svh flex flex-col">
+    <div className="bg-[#1b1d1a] min-h-svh flex flex-col">
       <header className="sticky top-0 z-30 bg-black">
         <div className="bredde h-16 flex items-center justify-between gap-4">
           <a href={rot}><img src={`${rot}bilder/logo.png`} alt="laviso.no, til forsiden" width="196" height="42" className="max-w-[150px] sm:max-w-none h-auto" /></a>
@@ -408,12 +408,12 @@ function Butikk() {
           </nav>
         </div>
       </header>
-      {ute && <p className="bg-blekk text-white text-center px-5 py-2.5 text-[15px]">{status?.apen ? 'Testmodus. Ingen kjøp her er ekte.' : `Nettbutikken åpner snart.${varer.some((v) => v.eksempel) ? ' Varer merket «Eksempel» kan ikke kjøpes.' : ''}`}</p>}
+      {ute && <p className="bg-[#262924] text-white text-center px-5 py-2.5 text-[15px]">{status?.apen ? 'Testmodus. Ingen kjøp her er ekte.' : `Nettbutikken åpner snart.${varer.some((v) => v.eksempel) ? ' Varer merket «Eksempel» kan ikke kjøpes.' : ''}`}</p>}
       <main className="bredde grow py-10 md:py-16">{innhold}</main>
       <footer className={`${strek} py-10 text-[15px]`}>
         <div className="bredde flex flex-wrap justify-between gap-x-10 gap-y-5">
           <address className="not-italic whitespace-pre-line">{selgerLinjer(butikk).join('\n')}</address>
-          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-blekk underline underline-offset-4" aria-label="Vilkår"><a href={vilkarside}>Salgsvilkår, angrerett og personvern</a><a href={`${shop}#angre`}>Angre et kjøp</a></nav>
+          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-white underline underline-offset-4" aria-label="Vilkår"><a href={vilkarside}>Salgsvilkår, angrerett og personvern</a><a href={`${shop}#angre`}>Angre et kjøp</a></nav>
         </div>
       </footer>
     </div>

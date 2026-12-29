@@ -61,7 +61,7 @@ function Topp() {
 export function App() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [visGalleri, setVisGalleri] = useState(false);
-  const [alle, setAlle] = useState(false);
+  const [antall, setAntall] = useState(4);
   const [visning, setVisning] = useState<Visning | null>(null);
 
   return (
@@ -181,8 +181,14 @@ export function App() {
       <section id="aktuelt" className="bredde pt-20 md:pt-32 grid lg:grid-cols-[1fr_2fr] gap-x-20">
         <h2 className="stor mb-4">Aktuelt</h2>
         <div>
-          {poster.slice(0, alle ? undefined : 3).map((p) => <Innlegg key={p.id} post={p} visBilde={(bilder, nr, tittel) => setVisning({ bilder, nr, tittel })} />)}
-          {poster.length > 3 && <button onClick={() => setAlle(!alle)} className="knapp ramme mt-7">{alle ? 'Vis færre' : 'Vis flere'}</button>}
+          {poster.slice(0, antall).map((p) => <Innlegg key={p.id} post={p} visBilde={(bilder, nr, tittel) => setVisning({ bilder, nr, tittel })} />)}
+          {poster.length > 4 && (
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+              {antall < poster.length && <button onClick={() => setAntall(antall < 10 ? 10 : antall + 10)} className="knapp ramme">Vis flere</button>}
+              {antall > 4 && <button onClick={() => { setAntall(4); document.getElementById('aktuelt')?.scrollIntoView(); }} className="knapp ramme">Vis færre</button>}
+              <span className="text-[15px]">Viser {Math.min(antall, poster.length)} av {poster.length} saker</span>
+            </div>
+          )}
         </div>
       </section>
 
