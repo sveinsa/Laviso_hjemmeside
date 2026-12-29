@@ -39,6 +39,9 @@ content:
       - { name: ingress, label: Tekst under overskriften, type: text }
       - { name: bilde, label: Stort bilde, type: image, required: true, description: Bilder som toner ut i svart ser best ut her. }
       - { name: bildetekst, label: Beskrivelse av bildet, type: string, description: Leses opp for blinde og brukes av Google. }
+      - { name: kart_bilde, label: Lite kartbilde, type: image, description: Lenker til «Ditt eget kart terreng» i nettbutikken. Tomt felt skjuler det. }
+      - { name: kart_tekst, label: Tekst ved kartbildet, type: string }
+      - { name: kart_pris, label: Pris ved kartbildet, type: string }
 
   - name: tjenester
     label: Tjenester

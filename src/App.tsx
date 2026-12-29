@@ -73,12 +73,21 @@ export function App() {
         <img src={bilde(forside.bilde)} alt={forside.bildetekst} width="1130" height="715"
           className="w-[128%] max-w-none -ml-[14%] mt-2 lg:mt-0 lg:ml-0 lg:absolute lg:right-[max(-60px,calc(50%-760px))] lg:top-1/2 lg:-translate-y-1/2 lg:w-[min(66%,960px)]" />
         <div className="bredde relative pt-2 pb-16 lg:py-0 lg:min-h-[min(680px,calc(100svh-64px))] flex flex-col justify-center">
-          <h1 className="text-white text-[42px] sm:text-6xl lg:text-[76px] lg:max-w-[8.5em]">{forside.overskrift}</h1>
-          <p className="mt-5 text-lg md:text-xl max-w-[24em]">{forside.ingress}</p>
+          <h1 className="text-white text-[42px] sm:text-6xl lg:text-[62px] xl:text-[76px] lg:max-w-[8.5em]">{String(forside.overskrift).replace(/3D-/g, '3D\u2011')}</h1>
+          <p className="mt-5 text-lg md:text-xl max-w-[24em]">{String(forside.ingress).replace(/3D-/g, '3D\u2011')}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a href="#kontakt" className="knapp fylt">Avtal fotografering</a>
-            <a href="#bilder" className="knapp ramme bg-black/60">Se bilder</a>
+            <a href={adresse('shop')} className="knapp ramme bg-black/60">Se 3D-print</a>
           </div>
+          {forside.kart_bilde && forside.kart_tekst && (
+            <a href={`${adresse('shop')}#vare/ditt-eget-kart`} className="group mt-8 w-fit flex items-center gap-4 pr-5 rounded-xl overflow-hidden border border-strek bg-black/80 hover:border-white transition-colors lg:absolute lg:right-0 lg:bottom-8 lg:mt-0">
+              <img src={bilde(forside.kart_bilde)} alt="Kart over Bymarka i relieff, i svart ramme" width="480" height="488" className="size-24 lg:size-32 object-cover" />
+              <span>
+                <span className="block text-white font-semibold text-lg leading-snug group-hover:underline underline-offset-4">{forside.kart_tekst}</span>
+                <span className="block mt-1">{forside.kart_pris}</span>
+              </span>
+            </a>
+          )}
         </div>
       </section>
 
