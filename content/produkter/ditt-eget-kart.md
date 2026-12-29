@@ -20,3 +20,9 @@ rekkefolge: 4
 eksempel: false
 ---
 Et sted som betyr noe for deg: hytta, hjembygda eller favorittoppen. Skriv hvilket område du vil ha. Utsnittet avklares med deg før printingen starter.
+
+**Materiale**
+
+Printet i PLA, en bioplast som lages av planter som mais i stedet for olje. Kartet er kortreist også: Det printes på Byåsen.
+
+PLA tåler ikke sterk varme. Ikke la kartet stå i direkte sol, i en varm bil eller tett på ovn og peis.

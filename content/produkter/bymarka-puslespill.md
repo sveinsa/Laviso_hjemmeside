@@ -11,3 +11,9 @@ rekkefolge: 3
 eksempel: false
 ---
 Kart over Bymarka med løyper, vann og høydekurver, delt opp som puslespill.
+
+**Materiale**
+
+Printet i PLA, en bioplast som lages av planter som mais i stedet for olje. Kartet er kortreist også: Det printes på Byåsen.
+
+PLA tåler ikke sterk varme. Ikke la kartet stå i direkte sol, i en varm bil eller tett på ovn og peis.

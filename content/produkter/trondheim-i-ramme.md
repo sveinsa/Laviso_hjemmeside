@@ -24,4 +24,10 @@ Rammen er eget design, og kartet klikkes på plass i den. To løse føtter feste
 
 Vil du heller ha den på veggen, henger du den i nøkkelhullene på baksiden.
 
+**Materiale**
+
+Printet i PLA, en bioplast som lages av planter som mais i stedet for olje. Kartet er kortreist også: Det printes på Byåsen.
+
+PLA tåler ikke sterk varme. Ikke la kartet stå i direkte sol, i en varm bil eller tett på ovn og peis.
+
 Høydedata © Kartverket (CC BY 4.0). Kartdata © OpenStreetMap-bidragsytere (ODbL).

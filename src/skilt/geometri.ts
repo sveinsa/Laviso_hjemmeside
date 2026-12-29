@@ -1,0 +1,157 @@
+// Gjør en utforming om til former i millimeter. Forhåndsvisningen og 3MF-filen bruker de samme formene.
+import ClipperLib from 'clipper-lib';
+import { STORRELSER, type Utforming } from '../../delt/skilt';
+import symboler from './symboler.json';
+
+export type P = [number, number];
+/** Ytterkant og hull */
+export interface Flate { ytre: P[]; hull: P[][] }
+export interface Skilt { b: number; h: number; plate: P[]; skruer: P[]; lommer: { x: number; y: number; b: number; h: number }[]; relieff: Flate[]; feil: string }
+export interface Skrift { tegn: Record<string, { b: number; p: number[][][] }>; knip: Record<string, number> }
+
+/** Mål for en 0,4 mm dyse og 0,2 mm lag */
+export const TYKKELSE = 3, RELIEFF = 1, LOMME = 0.8, SKRUE = 2.1, HODE = 4.2;
+const MINSTE = 0.7; // tynneste strek som blir pen
+const S = 1000;
+const inn = (p: P[]) => p.map(([X, Y]) => ({ X: Math.round(X * S), Y: Math.round(Y * S) }));
+const ut = (p: any[]): P[] => p.map((q) => [q.X / S, q.Y / S]);
+
+export function ellipse(cx: number, cy: number, rx: number, ry: number, n = 72): P[] {
+  return Array.from({ length: n }, (_, i) => { const v = (i / n) * 2 * Math.PI; return [cx + rx * Math.cos(v), cy + ry * Math.sin(v)] as P; });
+}
+function avrundet(b: number, h: number, r: number, inn = 0): P[] {
+  const x0 = -b / 2 + inn, y0 = -h / 2 + inn, x1 = -x0, y1 = -y0, R = Math.max(0.5, r - inn), p: P[] = [];
+  for (const [cx, cy, fra] of [[x1 - R, y1 - R, 0], [x0 + R, y1 - R, 1], [x0 + R, y0 + R, 2], [x1 - R, y0 + R, 3]])
+    for (let i = 0; i <= 14; i++) { const v = ((fra + i / 14) * Math.PI) / 2; p.push([cx + R * Math.cos(v), cy + R * Math.sin(v)]); }
+  return p.filter((a, i) => { const q = p[(i + 1) % p.length]; return Math.hypot(a[0] - q[0], a[1] - q[1]) > 0.01; });
+}
+const omriss = (b: number, h: number, form: Utforming['form'], d = 0) =>
+  form === 'oval' ? ellipse(0, 0, b / 2 - d, h / 2 - d, 160) : avrundet(b, h, form === 'pille' ? h / 2 : Math.min(8, h / 6), d);
+
+function slaSammen(stier: P[][], partall = false) {
+  const c = new ClipperLib.Clipper(), tre: any[] = [];
+  c.AddPaths(stier.map(inn), ClipperLib.PolyType.ptSubject, true);
+  const f = partall ? ClipperLib.PolyFillType.pftEvenOdd : ClipperLib.PolyFillType.pftNonZero;
+  c.Execute(ClipperLib.ClipType.ctUnion, tre, f, f);
+  return tre;
+}
+function flytt(stier: any[], mm: number) {
+  const o = new ClipperLib.ClipperOffset(2, 0.02 * S), r: any[] = [];
+  o.AddPaths(stier, ClipperLib.JoinType.jtRound, ClipperLib.EndType.etClosedPolygon);
+  o.Execute(r, mm * S);
+  return r;
+}
+const areal = (s: any[]) => Math.abs(ClipperLib.JS.AreaOfPolygons(s)) / S / S;
+/** Tar bort alt som er tynnere enn det printeren klarer */
+const aapne = (s: any[], mm: number) => flytt(flytt(s, -mm / 2), mm / 2);
+
+const boks = (p: P[][]) => {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const s of p) for (const [x, y] of s) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return { x0, y0, x1, y1, b: x1 - x0, h: y1 - y0 };
+};
+const passInn = (p: P[][], cx: number, cy: number, B: number, H: number, maks = Infinity) => {
+  const k = boks(p), s = Math.min(B / k.b, H / k.h, maks);
+  return { s, b: k.b * s, h: k.h * s, p: p.map((q) => q.map(([x, y]) => [cx + (x - k.x0 - k.b / 2) * s, cy + (y - k.y0 - k.h / 2) * s] as P)) };
+};
+
+/** Punkter midt på en rett strek gir åpninger i 3D-modellen, og fjernes */
+function utenRette(p: any[]): any[] {
+  for (let i = 0; i < p.length && p.length > 2;) {
+    const a = p[(i + p.length - 1) % p.length], b = p[i], c = p[(i + 1) % p.length];
+    if ((b.X - a.X) * (c.Y - b.Y) === (b.Y - a.Y) * (c.X - b.X)) { p = p.filter((_, j) => j !== i); i = Math.max(0, i - 2); } else i++;
+  }
+  return p;
+}
+const vask = (p: any[]): P[] => ut(utenRette(ClipperLib.Clipper.CleanPolygon(p, 15)));
+
+export function lagSkilt(b: number, h: number, u: Utforming, skrift: Skrift): Skilt {
+  const plate = omriss(b, h, u.form);
+  let feil = '';
+  // Skruene står midt på kortsidene. Store skilt får fire.
+  const dx = b / 2 - Math.max(9.5, u.form === 'oval' ? b * 0.075 : 0);
+  const fire = u.form === 'rektangel' && h >= 90, dy = h / 2 - 9.5;
+  const skruer: P[] = u.feste !== 'skruer' ? [] : fire ? [[-dx, -dy], [dx, -dy], [dx, dy], [-dx, dy]] : [[-dx, 0], [dx, 0]];
+  // Spor til 19 mm tape på baksiden, med kant rundt så det ikke synes fra siden
+  const lommer: Skilt['lommer'] = [];
+  if (u.feste === 'tape') {
+    const lh = Math.min(20, h - 12);
+    for (const y of h >= 70 ? [-h / 4, h / 4] : [0]) {
+      const Y = Math.abs(y) + lh / 2;
+      const halv = u.form === 'oval' ? (b / 2) * Math.sqrt(Math.max(0, 1 - (Y / (h / 2)) ** 2)) : u.form === 'pille' ? b / 2 - h / 2 + Math.sqrt(Math.max(0, (h / 2) ** 2 - Y * Y)) : b / 2;
+      const lb = 2 * Math.floor(halv - 6);
+      if (lb >= 25) lommer.push({ x: -lb / 2, y: y - lh / 2, b: lb, h: lh });
+    }
+  }
+
+  // Plassen som er igjen til tekst og symbol
+  const kant = u.kant ? 3.4 : 0;
+  let B = b - 2 * (kant + 4), H = h - 2 * (kant + 3.5);
+  if (skruer.length) B = Math.min(B, 2 * (dx - HODE - 2.5));
+  if (u.form === 'pille') B = Math.min(B, b - h * 0.55 - kant);
+  if (u.form === 'oval') { B = Math.min(B, b * 0.72 - kant); H = h * 0.66 - kant; }
+
+  const relieff: P[][] = [];
+  let bilde: P[][] = [];
+  if (u.symbol === 'eget') bilde = (u.bilde ?? []).map((k) => k.reduce<P[]>((r, x, i) => (i % 2 ? r : [...r, [x, k[i + 1]] as P]), []));
+  else if (u.symbol) bilde = ((symboler as unknown as Record<string, { p: P[][] }>)[u.symbol]?.p ?? []);
+
+  let tekstB = B, tekstH = H, tekstX = 0, tekstY = 0;
+  const symbolStier: P[][][] = [];
+  if (bilde.length) {
+    if (!u.linjer.length) symbolStier.push(passInn(bilde, 0, 0, B, H).p);
+    else if (u.plass === 'over') {
+      const sh = H * 0.42, r = passInn(bilde, 0, -H / 2 + sh / 2, B, sh);
+      symbolStier.push(r.p); tekstH = H - sh - 2.5; tekstY = H / 2 - tekstH / 2;
+    } else {
+      const maks = B * (u.plass === 'begge' ? 0.22 : 0.32), r = passInn(bilde, 0, 0, maks, H * 0.92), luft = Math.max(3, h * 0.07);
+      const sider = u.plass === 'begge' ? [-1, 1] : u.plass === 'venstre' ? [-1] : [1];
+      for (const s of sider) symbolStier.push(r.p.map((q) => q.map(([x, y]) => [x + s * (B / 2 - r.b / 2), y] as P)));
+      tekstB = B - sider.length * (r.b + luft);
+      tekstX = sider.length === 2 ? 0 : -sider[0] * ((r.b + luft) / 2);
+    }
+  }
+  for (const s of symbolStier) {
+    // Eget bilde renses for detaljer som er for små. Partallsregelen gir hull der det skal være hull.
+    const f = slaSammen(s, u.symbol === 'eget'), ren = aapne(f, u.symbol === 'eget' ? MINSTE : 0.4);
+    if (areal(ren) < areal(f) * 0.6 || areal(ren) < 4) feil ||= 'Bildet har for tynne streker til å printes i denne størrelsen. Velg et enklere bilde eller et større skilt.';
+    relieff.push(...ren.map(ut));
+  }
+
+  if (u.linjer.length) {
+    const alle: P[][] = []; let y = 0;
+    u.linjer.forEach((l, i) => {
+      const s = STORRELSER[l.s]; let x = 0; const rad: P[][] = [];
+      if (i) y += 1180 * Math.max(s, (s + STORRELSER[u.linjer[i - 1].s]) / 2);
+      const t = [...l.t];
+      t.forEach((c, j) => {
+        const g = skrift.tegn[c];
+        if (!g) { feil ||= `Skriften ${u.skrift} mangler tegnet «${c}». Velg en annen skrift.`; return; }
+        for (const p of g.p) rad.push(p.map(([a, d]) => [(a + x) * s, d * s + y] as P));
+        x += g.b + (skrift.knip[c + t[j + 1]] ?? 0);
+      });
+      if (rad.length) { const k = boks(rad), m = (k.x0 + k.x1) / 2; alle.push(...rad.map((p) => p.map(([a, d]) => [a - m, d] as P))); }
+    });
+    if (alle.length) {
+      const r = passInn(alle, tekstX, tekstY, tekstB, tekstH, (h * 0.5) / 700);
+      const f = slaSammen(r.p), minste = Math.min(...u.linjer.map((l) => STORRELSER[l.s])) * r.s * 700;
+      // Bokstavhøyde og strektykkelse må tåle en 0,4 mm dyse
+      if (minste < 4.5 || areal(aapne(f, MINSTE)) < areal(f) * 0.9) feil ||= `Teksten blir for liten til å printes tydelig (${minste.toFixed(1).replace('.', ',')} mm høye bokstaver). Bruk færre tegn, større linje eller et større skilt.`;
+      relieff.push(...f.map(ut));
+    }
+  }
+  if (u.kant) relieff.push(omriss(b, h, u.form, 1.6), [...omriss(b, h, u.form, 3.2)].reverse());
+
+  // Alt over platen blir én ren form uten overlapp
+  const c = new ClipperLib.Clipper(), tre = new ClipperLib.PolyTree();
+  c.StrictlySimple = true;
+  c.AddPaths(relieff.map(inn), ClipperLib.PolyType.ptSubject, true);
+  c.Execute(ClipperLib.ClipType.ctUnion, tre, ClipperLib.PolyFillType.pftNonZero, ClipperLib.PolyFillType.pftNonZero);
+  const flater: Flate[] = ClipperLib.JS.PolyTreeToExPolygons(tre)
+    .map((e: any) => ({ ytre: vask(e.outer), hull: e.holes.map((q: any) => vask(q)).filter((q: P[]) => q.length > 2) }))
+    .filter((f: Flate) => f.ytre.length > 2 && areal([inn(f.ytre)]) > 0.3);
+  return { b, h, plate, skruer, lommer, relieff: flater, feil };
+}
+
+export const lastSkrift = (navn: Utforming['skrift']): Promise<Skrift> =>
+  ({ moderne: () => import('./skrift-moderne.json'), klassisk: () => import('./skrift-klassisk.json'), rund: () => import('./skrift-rund.json'), skraskrift: () => import('./skrift-skraskrift.json') })[navn]().then((m) => m.default as unknown as Skrift);

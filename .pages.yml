@@ -143,7 +143,7 @@ content:
       - { name: tittel, label: Navn på varen, type: string, required: true }
       - { name: pris, label: Pris i kroner, type: number, description: Totalpris uten frakt. Tomt felt viser «Pris etter avtale» og en knapp for å spørre. }
       - { name: kort, label: Kort beskrivelse, type: string, description: Vises under navnet i nettbutikken. }
-      - { name: kategorier, label: Kategorier, type: select, options: { multiple: true, values: [3D-kart, Puslespill, Spill, Premier og medaljer, Gadgets, Nyttige ting, Unyttige ting, Brukt fotoutstyr] }, description: En kategori vises i nettbutikken når den har minst én vare. Varer i Brukt fotoutstyr finnes i ett eksemplar og merkes «Selges uten garanti». }
+      - { name: kategorier, label: Kategorier, type: select, options: { multiple: true, values: [3D-kart, Puslespill, Spill, Premier og medaljer, Skilt, Gadgets, Nyttige ting, Unyttige ting, Brukt fotoutstyr] }, description: En kategori vises i nettbutikken når den har minst én vare. Varer i Brukt fotoutstyr finnes i ett eksemplar og merkes «Selges uten garanti». }
       - { name: bilder, label: Bilder, type: image, options: { multiple: true }, description: Det første bildet vises i nettbutikken. Liggende bilder passer best. }
       - { name: body, label: Beskrivelse, type: rich-text }
       - { name: leveringstid, label: Leveringstid, type: string, description: "For eksempel: Sendes innen 1–2 uker" }
@@ -157,6 +157,14 @@ content:
           - { name: pris, label: Pris i kroner, type: number, description: Tomt felt gir samme pris som varen. }
       - { name: sporsmal, label: Spørsmål kunden må svare på, type: string, description: "For eksempel: Hvilket område vil du ha?" }
       - { name: tilpasses, label: Lages spesielt til kunden (ingen angrerett), type: boolean, default: false }
+      - { name: verktoy, label: Byggeverktøy, type: select, options: { values: [skilt] }, description: "Skilt åpner skiltbyggeren på varesiden. Utgavene må da hete bredde × høyde, for eksempel 160 × 70 mm." }
+      - name: farger
+        label: Farger i skiltbyggeren
+        type: object
+        list: { collapsible: { summary: "{fields.navn}" } }
+        fields:
+          - { name: navn, label: Navn, type: string, required: true }
+          - { name: hex, label: Fargekode, type: string, required: true, description: "For eksempel #1c1c1c" }
       - { name: utsolgt, label: Utsolgt, type: boolean, default: false }
       - { name: skjult, label: Skjul varen, type: boolean, default: false }
       - { name: rekkefolge, label: Plassering, type: number, description: Lave tall vises først. }

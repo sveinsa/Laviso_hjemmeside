@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowLeft, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import '@fontsource-variable/hanken-grotesk';
@@ -18,6 +18,10 @@ const varer: (Vare & { html: string })[] = Object.entries(filer)
 // Bare kategorier som har varer, vises
 const plass = (k: string) => (KATEGORIER.includes(k) ? KATEGORIER.indexOf(k) : 99);
 const kategorier = [...new Set(varer.flatMap((v) => v.kategorier))].sort((a, b) => plass(a) - plass(b) || a.localeCompare(b, 'nb'));
+
+// Skiltbyggeren lastes først når noen åpner den
+const Skiltbygger = lazy(() => import('./skilt/Skiltbygger'));
+const Skiltbilde = lazy(() => import('./skilt/Skiltbygger').then((m) => ({ default: m.Skiltbilde })));
 
 const lager = {
   les: (): { kurv: Bestilt[]; levering: Levering } => {
@@ -76,6 +80,17 @@ function Antall({ verdi, sett, navn, maks }: { verdi: number; sett: (n: number) 
   );
 }
 
+function Fakta({ v }: { v: Vare }) {
+  return (
+    <ul className="mt-4">
+        {v.brukt && <li className={`py-2.5 ${strek}`}>Finnes i ett eksemplar. Selges uten garanti. Reklamasjonsretten din etter loven gjelder.</li>}
+        {v.leveringstid && <li className={`py-2.5 ${strek}`}>{v.leveringstid}</li>}
+        <li className={`py-2.5 ${strek}`}>Sending i posten {kr(regnUt([], 'post', [], butikk).frakt || Number(butikk.fraktpris) * 100)}, eller {String(butikk.henting_navn).toLowerCase().replace('byåsen', 'Byåsen')} gratis</li>
+        <li className={`py-2.5 ${strek}`}>{v.tilpasses ? 'Lages spesielt til deg, og har derfor ikke angrerett' : '14 dagers angrerett'}</li>
+      </ul>
+  );
+}
+
 function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt) => void }) {
   const [vist, setVist] = useState(0);
   const [stort, setStort] = useState(false);
@@ -92,7 +107,12 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
   return (
     <>
       <Tilbake />
-      <div className="mt-6 grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-8 items-start">
+      {v.skilt ? (
+        <Suspense fallback={<p className="mt-10 min-h-[60vh]">Åpner skiltbyggeren …</p>}>
+          <Skiltbygger v={v} leggI={leggI} />
+          <div className="mt-10 grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-6"><Tekst html={v.html} /><Fakta v={v} /></div>
+        </Suspense>
+      ) : <div className="mt-6 grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-8 items-start">
         <div>
           {v.bilder[vist] && (
             <button type="button" onClick={() => setStort(true)} aria-label={`Vis bildet av ${v.tittel} større`} className="block w-full cursor-zoom-in">
@@ -142,14 +162,9 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
             <a href={`mailto:${kontakt.epost}?subject=${encodeURIComponent(v.tittel)}`} className="knapp mt-7 fylt">Spør om pris</a>
           ) : <p className="mt-7 font-semibold text-white">{v.utsolgt ? (v.brukt ? 'Solgt' : 'Utsolgt') : 'Kan ikke kjøpes nå'}</p>}
           <p role="status" className="mt-3 min-h-7">{lagt && 'Lagt i handlekurven.'}</p>
-          <ul className="mt-4">
-            {v.brukt && <li className={`py-2.5 ${strek}`}>Finnes i ett eksemplar. Selges uten garanti. Reklamasjonsretten din etter loven gjelder.</li>}
-            {v.leveringstid && <li className={`py-2.5 ${strek}`}>{v.leveringstid}</li>}
-            <li className={`py-2.5 ${strek}`}>Sending i posten {kr(regnUt([], 'post', [], butikk).frakt || Number(butikk.fraktpris) * 100)}, eller {String(butikk.henting_navn).toLowerCase().replace('byåsen', 'Byåsen')} gratis</li>
-            <li className={`py-2.5 ${strek}`}>{v.tilpasses ? 'Lages spesielt til deg, og har derfor ikke angrerett' : '14 dagers angrerett'}</li>
-          </ul>
+          <Fakta v={v} />
         </form>
-      </div>
+      </div>}
     </>
   );
 }
@@ -184,7 +199,17 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
     if (sender) return;
     if (!godtatt) return setFeil('Kryss av for salgsvilkårene først.');
     setFeil(''); setSender(true);
-    try { location.href = (await api('ordre', { linjer: kurv, levering, godtatt, sum: u.sum })).url; }
+    try {
+      // Skilt lagres med 3MF-fil og bilde før betalingen starter
+      const linjer: Bestilt[] = [];
+      for (const b of kurv) {
+        const v = varer.find((x) => x.id === b.id)!;
+        if (!v.skilt) { linjer.push(b); continue; }
+        const filer = await (await import('./skilt/Skiltbygger')).lagFiler(v, b);
+        linjer.push({ id: b.id, valg: b.valg, antall: b.antall, skiltId: (await api('skilt', { id: b.id, valg: b.valg, skilt: b.skilt, ...filer })).id });
+      }
+      location.href = (await api('ordre', { linjer, levering, godtatt, sum: u.sum })).url;
+    }
     catch (e) { setFeil((e as Error).message); setSender(false); }
   };
   return (
@@ -198,13 +223,14 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
             const l = regnUt([b], levering, varer, butikk);
             return (
               <li key={i} className={`py-5 ${strek} grid grid-cols-[88px_1fr] sm:grid-cols-[120px_1fr] gap-x-5`}>
-                <img src={bilde(v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#282b26]" />
+                {v.skilt ? <Suspense fallback={<span />}><Skiltbilde v={v} b={b} /></Suspense> : <img src={bilde(v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#282b26]" />}
                 <div>
                   <div className="flex items-start justify-between gap-3 text-white">
                     <a href={`#vare/${v.id}`} className="font-semibold text-lg leading-snug hover:underline underline-offset-4">{v.tittel}</a>
                     <span className="shrink-0">{l.feil.length ? '' : kr(l.varesum)}</span>
                   </div>
                   {b.valg && <p>{b.valg}</p>}
+                  {v.skilt && l.linjer[0] && <p className="break-words">{l.linjer[0].notat}</p>}
                   {b.notat && <p className="break-words">{b.notat}</p>}
                   {v.tilpasses && <p className="text-[15px]">Lages spesielt til deg, uten angrerett</p>}
                   {l.feil.map((f) => <p key={f} className="text-[#ff8a7d]">{f}</p>)}
@@ -369,7 +395,7 @@ function Butikk() {
   }, [ute]);
   const sett = (k: Bestilt[], l: Levering = levering) => { lager.skriv({ kurv: k, levering: l }); setKurv({ kurv: k, levering: l }); };
   const leggI = (b: Bestilt) => {
-    const i = kurv.findIndex((x) => x.id === b.id && x.valg === b.valg && x.notat === b.notat);
+    const i = kurv.findIndex((x) => x.id === b.id && x.valg === b.valg && x.notat === b.notat && JSON.stringify(x.skilt) === JSON.stringify(b.skilt));
     sett(i < 0 ? [...kurv, b] : kurv.map((x, j) => (j === i ? { ...x, antall: Math.min(maksAntall(varer.find((v) => v.id === b.id)!), x.antall + b.antall) } : x)));
   };
   const antall = kurv.reduce((s, b) => s + b.antall, 0);
