@@ -2,23 +2,22 @@
 
 Nettsiden til SÆTERBØ FOTO & PRINT.
 
-## Legge inn en post under Aktuelt
+## Endre siden
 
-1. Åpne [ny nyhet](https://github.com/sveinsa/Laviso_hjemmeside/issues/new?template=nyhet.md) (virker også på mobil).
-2. Skriv overskriften etter `Nyhet: ` i tittelfeltet.
-3. Skriv teksten, og dra inn eller lim inn bilder.
-4. Trykk **Create**. Posten er på nettsiden etter et par minutter.
+Åpne [redigeringssiden](https://sveinsa.github.io/Laviso_hjemmeside/rediger/) og lagre den som bokmerke.
 
-Det første bildet i posten blir miniatyrbildet. Testpostene i `src/testposter.json` vises bare til den første ekte posten er lagt inn.
+| Hva | Hvor | Når det vises |
+|---|---|---|
+| Tekster, priser, bilder og Aktuelt | [Pages CMS](https://app.pagescms.org/github/sveinsa/Laviso_hjemmeside/main), logg inn med GitHub | Et par minutter |
+| Galleriet | [Google Drive](https://drive.google.com/drive/folders/1LoRK6yGPm88XWR5ZUlUjNpBZ1i5XXcam). Hver undermappe er en kategori | Med en gang |
+| Utvalgte bilder øverst | Mappen «Forside» i samme Drive-mappe | Med en gang |
 
-Rediger posten på GitHub for å endre den. Trykk **Close issue** for å ta den bort fra nettsiden.
-Bare poster fra eieren av repoet, med tittel som starter med `Nyhet:`, blir vist.
-Repoet er offentlig, så teksten er synlig på GitHub også etter at posten er lukket.
+Store bilder krympes automatisk når siden bygges. Alle endringer lagres i historikken på GitHub og kan angres der.
+Testpostene under Aktuelt forsvinner når den første ekte posten er lagt inn.
 
-## Endre resten
+## For utviklere
 
-- Tekster: `src/config/siteData.ts` og filene i `src/components/pages/`
-- Bilder på Om, Produkter og Priser: `public/bilder/`
-- Galleri og karusell: legg bildene i Google Drive som før
-
-Alt som pushes til `main`, publiseres automatisk.
+- `content/`: alt innhold. `.pages.yml` beskriver skjemaene i Pages CMS.
+- `src/`: designet (React, Tailwind, Vite). `npm install`, deretter `npm run dev`.
+- Alt som havner på `main`, bygges og publiseres av `.github/workflows/deploy.yml`.
+- Den tidligere versjonen med samme layout som Google Sites ligger i historikken: `648cecb`.

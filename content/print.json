@@ -1,0 +1,22 @@
+{
+  "overskrift": "3D-print av steder du er glad i",
+  "ingress": "Nå kan du også få 3D-print hos meg, i flere farger og med eller uten ramme.",
+  "bilder": [
+    {
+      "bilde": "bilder/print-bymarka.jpg",
+      "bildetekst": "3D-printet terrengmodell av Bymarka i svart ramme"
+    },
+    {
+      "bilde": "bilder/print-samling.jpg",
+      "bildetekst": "Puslespill av Bymarka, terrengmodell av Bymarka og bymodell av Trondheim"
+    }
+  ],
+  "liste": [
+    "Terrengmodeller (f.eks. Bymarka med skiløyper, veier og vann)",
+    "Bymodeller (f.eks. Trondheim sentrum med bygninger og bruer)",
+    "Puslespill (f.eks. kart over nærområdet ditt)",
+    "Leker og andre småting",
+    "Din egen idé eller fil"
+  ],
+  "pris": "Prisen avhenger av størrelse, antall farger og hvor mye som må tegnes. Du får en pris før jeg setter i gang."
+}

@@ -1,34 +1,45 @@
 @import "tailwindcss";
 
-/* Mål og farger er tatt fra den opprinnelige Google Sites-siden */
+/* Fotodelen er et mørkt rom der motivene lyses opp. Print og kontakt ligger på et lyst bord. */
 @theme {
-  --font-sans: "Lato", system-ui, sans-serif;
-  --color-strek: #38761d;
-  --color-gronn: #6aa84f;
-  --color-tekst: #ccc;
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --color-gronn: #76b85a;
+  --color-tekst: #c4c7c2;
+  --color-strek: #2b2e2a;
+  --color-papir: #efece5;
+  --color-blekk: #1b1d1a;
 }
 
 @layer base {
-  body { background: #000; color: var(--color-tekst); font-family: var(--font-sans); font-weight: 300; font-size: 16px; line-height: 24px; }
-  a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--color-gronn); outline-offset: 3px; }
+  html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+  body { background: #000; color: var(--color-tekst); font-family: var(--font-sans); font-size: 17px; line-height: 1.6; }
+  h1, h2 { font-stretch: 118%; font-weight: 640; letter-spacing: -0.02em; line-height: 1.04; text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--color-gronn); outline-offset: 3px; }
 }
 
 @layer components {
-  .ramme { @apply mx-auto w-[calc(100%-50px)] md:w-[83%] max-w-[1130px]; }
-  /* To like halvdeler (Om, Priser, 3D-print) og 5/12 + 7/12 (Produkter, Nyheter) */
-  .halv { @apply mx-auto w-[calc(100%-50px)] md:w-[83%] max-w-[1130px] pt-6 grid gap-x-[43px] gap-y-8 md:grid-cols-2 items-start; }
-  .smal { @apply mx-auto w-[calc(100%-50px)] md:w-[83%] max-w-[1130px] pt-6 grid gap-x-[43px] gap-y-8 md:grid-cols-[minmax(0,39.4%)_minmax(0,1fr)] items-start; }
-  .tittel { @apply text-white text-[40px] md:text-[46px] leading-[1.2]; }
-  .tekst > * + * { margin-top: 16px; }
-  .tekst a { @apply text-white underline; }
+  .bredde { @apply mx-auto w-[calc(100%-40px)] md:w-[calc(100%-96px)] max-w-[1240px]; }
+  .stor { @apply text-white text-[34px] md:text-[52px]; }
+  .knapp { @apply inline-flex items-center justify-center gap-2 min-h-12 px-6 font-semibold rounded-full transition-colors cursor-pointer whitespace-nowrap; }
+  .fylt { @apply bg-gronn text-black hover:bg-white; }
+  .ramme { @apply border border-[#666] text-white hover:border-white; }
+  .lys { @apply bg-papir text-[#45483f]; }
+  .lys .stor { @apply text-blekk; }
 
-  .post > * + * { margin-top: 16px; }
-  /* Sammenklappet: hele linjer på 24 px, så teksten aldri kuttes midt i en linje */
+  .brodtekst > * + * { margin-top: 16px; }
+  .brodtekst a { @apply text-white underline underline-offset-4; }
+  .lys .brodtekst a { @apply text-blekk; }
+  .brodtekst ul { @apply list-disc pl-5; }
+
+  .post > * + * { margin-top: 14px; }
   .post.kort > * { margin-top: 0; font-size: 16px; line-height: 24px; }
   .post { overflow-wrap: anywhere; }
-  .post a { @apply text-white underline; }
-  .post img { @apply block max-w-full h-auto; }
-  .post ul { list-style: square; padding-left: 20px; }
-  .post ol { list-style: decimal; padding-left: 20px; }
-  .post h1, .post h2, .post h3, .post strong { @apply text-white font-normal; }
+  .post a { @apply text-white underline underline-offset-4; }
+  .post ul { @apply list-disc pl-5; }
+  .post ol { @apply list-decimal pl-5; }
+  .post img { @apply max-w-full h-auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }

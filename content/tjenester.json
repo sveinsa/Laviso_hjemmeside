@@ -1,0 +1,37 @@
+{
+  "bilde": "bilder/studio.jpg",
+  "bildetekst": "Katt på hvit bakgrunn i fotostudio",
+  "tjenester": [
+    {
+      "navn": "Sport",
+      "tekst": "Kamper, stevner og utøverbilder"
+    },
+    {
+      "navn": "Portrett",
+      "tekst": "Konfirmant, familie, foto av kidsa, lagfoto"
+    },
+    {
+      "navn": "Drone*",
+      "tekst": "Idrettsarrangementer, boliger, byggeplasser"
+    },
+    {
+      "navn": "Prosjekt",
+      "tekst": "Bygg, samferdsel og infrastruktur"
+    },
+    {
+      "navn": "Film",
+      "tekst": "Arrangementer og prosjekter"
+    }
+  ],
+  "merknad": "*Dronefoto utføres inntil videre gjennom [Asplan Viak AS](https://www.asplanviak.no/tjenester/landskapsarkitekt/dronetjenester/)",
+  "avsnitt": [
+    {
+      "overskrift": "Slik jobber jeg",
+      "tekst": "Jeg selger i utgangspunktet ikke enkeltbilder, men en helhetlig løsning på oppdraget. Før fotografering eller filming blir vi enige om et budsjett eller en fastpris basert på antatt tidsbruk.\n\nJeg setter ingen begrensning på antall filer eller minutter med film du som kunde får levert. Tilgang til de digitale filene inngår alltid i prisen for oppdraget."
+    },
+    {
+      "overskrift": "Enkeltbilder og print",
+      "tekst": "Det er også mulig å avtale rettigheter til å bruke enkeltbilder du finner på hjemmesiden eller andre steder. Ta bare kontakt dersom dette er aktuelt.\n\nJeg kan også hjelpe deg med print av bilder hos en lokal leverandør her i Trondheim."
+    }
+  ]
+}

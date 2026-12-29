@@ -3,24 +3,20 @@ name: Publiser nettsiden
 on:
   push:
     branches: [main]
-  issues:
-    types: [opened, edited, closed, reopened, deleted]
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
-  issues: read
   pages: write
   id-token: write
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    # Bare saker fra eieren kan starte en ny publisering
-    if: github.event_name != 'issues' || github.event.issue.user.login == github.repository_owner
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -32,18 +28,28 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Hent nyheter
-        run: npm run nyheter
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
       - name: Bygg
-        run: |
-          npm run build
-          cp dist/index.html dist/404.html
+        run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
+      # Står Settings > Pages > Source på «Deploy from a branch», publiserer GitHub også råfilene, og siden blir hvit.
+      # Da venter vi til det er ferdig, slik at den ferdige siden alltid legges ut sist.
+      - name: Vent på GitHubs egen publisering
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type || echo legacy)
+          echo "Kilde: $type"
+          if [ "$type" = "workflow" ]; then exit 0; fi
+          for i in $(seq 1 40); do
+            status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=dynamic&head_sha=$GITHUB_SHA" --jq '[.workflow_runs[].status] | if length == 0 then "mangler" elif all(. == "completed") then "ferdig" else "kjorer" end' || echo feil)
+            echo "$status"
+            if [ "$status" = "ferdig" ]; then break; fi
+            if [ "$status" = "mangler" ] && [ "$i" -ge 8 ]; then break; fi
+            sleep 5
+          done
       - name: Publiser
         id: deployment
         uses: actions/deploy-pages@v4

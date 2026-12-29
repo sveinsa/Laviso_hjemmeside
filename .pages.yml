@@ -1,0 +1,128 @@
+# Oppsett for redigering i Pages CMS (app.pagescms.org)
+media:
+  - name: bilder
+    label: Bilder
+    input: public/bilder
+    output: bilder
+    categories: [image]
+    extensions: [jpg, jpeg, png, webp]
+    rename: safe
+    maxsize: 25MB
+
+content:
+  - name: aktuelt
+    label: Aktuelt
+    type: collection
+    path: content/aktuelt
+    format: yaml-frontmatter
+    filename: "{year}-{month}-{day}-{primary}.md"
+    view:
+      primary: tittel
+      fields: [bilde, tittel, dato]
+      sort: [dato, tittel]
+      default: { sort: dato, order: desc }
+    fields:
+      - { name: tittel, label: Overskrift, type: string, required: true }
+      - { name: dato, label: Dato, type: date, required: true }
+      - { name: bilde, label: Bilde, type: image }
+      - { name: skjult, label: Skjul posten på nettsiden, type: boolean, default: false }
+      - { name: body, label: Tekst, type: rich-text }
+
+  - name: forside
+    label: Åpningen
+    type: file
+    path: content/forside.json
+    format: json
+    fields:
+      - { name: overskrift, label: Overskrift, type: string, required: true }
+      - { name: ingress, label: Tekst under overskriften, type: text }
+      - { name: bilde, label: Stort bilde, type: image, required: true, description: Bilder som toner ut i svart ser best ut her. }
+      - { name: bildetekst, label: Beskrivelse av bildet, type: string, description: Leses opp for blinde og brukes av Google. }
+
+  - name: tjenester
+    label: Tjenester
+    type: file
+    path: content/tjenester.json
+    format: json
+    fields:
+      - { name: bilde, label: Bilde, type: image }
+      - { name: bildetekst, label: Beskrivelse av bildet, type: string }
+      - name: tjenester
+        label: Tjenester
+        type: object
+        list: { collapsible: { summary: "{fields.navn}" } }
+        fields:
+          - { name: navn, label: Navn, type: string, required: true }
+          - { name: tekst, label: Tekst, type: string }
+      - { name: merknad, label: Merknad under listen, type: rich-text }
+      - name: avsnitt
+        label: Avsnitt
+        type: object
+        list: { collapsible: { summary: "{fields.overskrift}" } }
+        fields:
+          - { name: overskrift, label: Overskrift, type: string, required: true }
+          - { name: tekst, label: Tekst, type: rich-text }
+
+  - name: priser
+    label: Priser
+    type: file
+    path: content/priser.json
+    format: json
+    fields:
+      - { name: pris, label: Timepris, type: string, required: true }
+      - { name: enhet, label: Tekst under prisen, type: string }
+      - { name: garanti_overskrift, label: Garanti - overskrift, type: string }
+      - { name: garanti, label: Garanti - tekst, type: text }
+      - { name: eksempel, label: Priseksempel, type: text }
+      - name: linjer
+        label: Linjer i eksempelet
+        type: object
+        list: { collapsible: { summary: "{fields.tekst}" } }
+        fields:
+          - { name: tekst, label: Tekst, type: string, required: true }
+          - { name: verdi, label: Tid eller beløp, type: string }
+      - { name: sum_tekst, label: Sum - tekst, type: string }
+      - { name: sum_verdi, label: Sum - beløp, type: string }
+      - { name: levering, label: Hva kunden får, type: text }
+
+  - name: print
+    label: 3D-print
+    type: file
+    path: content/print.json
+    format: json
+    fields:
+      - { name: overskrift, label: Overskrift, type: string, required: true }
+      - { name: ingress, label: Innledning, type: text }
+      - name: bilder
+        label: Bilder
+        description: Det første bildet vises størst.
+        type: object
+        list: { collapsible: { summary: "{fields.bildetekst}" } }
+        fields:
+          - { name: bilde, label: Bilde, type: image, required: true }
+          - { name: bildetekst, label: Beskrivelse av bildet, type: string }
+      - { name: liste, label: Dette kan jeg lage, type: string, list: true }
+      - { name: pris, label: Om pris, type: text }
+
+  - name: om
+    label: Om
+    type: file
+    path: content/om.json
+    format: json
+    fields:
+      - { name: overskrift, label: Overskrift, type: string, required: true }
+      - { name: bilde, label: Bilde, type: image }
+      - { name: bildetekst, label: Beskrivelse av bildet, type: string }
+      - { name: tekst, label: Tekst, type: rich-text }
+
+  - name: kontakt
+    label: Kontakt
+    type: file
+    path: content/kontakt.json
+    format: json
+    fields:
+      - { name: overskrift, label: Overskrift, type: string, required: true }
+      - { name: tekst, label: Tekst, type: text }
+      - { name: telefon, label: Mobil, type: string, required: true }
+      - { name: instagram, label: Brukernavn på Instagram, type: string }
+      - { name: skjema, label: Adresse til Google-skjemaet, type: string }

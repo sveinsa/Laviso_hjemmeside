@@ -1,0 +1,20 @@
+{
+  "pris": "1 300,-",
+  "enhet": "per time, inkl. mva.",
+  "garanti_overskrift": "Fornøydgaranti",
+  "garanti": "Jeg leverer kun bilder du er strålende fornøyd med – er du ikke fornøyd, koster det deg ingenting.",
+  "eksempel": "Vi avtaler fotografering av konfirmanten din som gjerne vil ha et motiv der han svever (i dress eller bunad) på sykkel over hoppet i Nilsbyen:",
+  "linjer": [
+    {
+      "tekst": "Rigging og fotografering",
+      "verdi": "2 timer"
+    },
+    {
+      "tekst": "Etterbehandling og klargjøring",
+      "verdi": "2 timer"
+    }
+  ],
+  "sum_tekst": "Totalt 4 timer",
+  "sum_verdi": "kr 5 200,-",
+  "levering": "I dette tilfellet vil du typisk få levert 5–10 høyoppløselige JPG-filer til fri egenbruk."
+}
