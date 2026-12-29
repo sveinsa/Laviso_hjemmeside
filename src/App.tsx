@@ -195,7 +195,7 @@ export function App() {
           <div className="order-last lg:order-none">
             <h3 className="text-white text-xl font-semibold">Dette kan lages</h3>
             <ul className="mt-3">
-              {printliste.map((t) => <li key={t} className="py-2.5 border-t border-[#454941]">{t}</li>)}
+              {printliste.map((t) => <li key={t} className="py-1.5 leading-snug border-t border-[#454941]">{t}</li>)}
             </ul>
             <p className="pt-3 border-t border-[#454941]">{print3d.pris}</p>
           </div>
