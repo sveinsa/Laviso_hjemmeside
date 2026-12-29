@@ -431,7 +431,7 @@ function Butikk() {
       {!kategori && utvalg.some((v) => v.brukt) && (
         <section className={`${strek} mt-16 pt-12`}>
           <h2 className="text-white text-[28px] md:text-[36px]">{BRUKT}</h2>
-          <p className="mt-3 max-w-[34em]">Brukte varer selges uten garanti. Kjente feil står i beskrivelsen.</p>
+          <p className="mt-3 max-w-[34em]">Brukte varer selges uten garanti.</p>
           <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">{utvalg.filter((v) => v.brukt).map((v) => <Varekort key={v.id} v={v} />)}</div>
         </section>
       )}
