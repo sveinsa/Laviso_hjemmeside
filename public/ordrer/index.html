@@ -26,7 +26,7 @@ const el=(t,tekst,k)=>{const e=document.createElement(t);if(tekst!=null)e.textCo
 function knapp(tekst,gjor,p){const b=el('button',tekst,p?'p':'');b.onclick=async()=>{b.disabled=true;$('m').textContent='';try{const r=await gjor();if(r){await last();$('m').textContent='Utført.'+(r.sendt===false?' Kunden fikk ikke e-post, så gi beskjed selv.':'')}}catch(e){$('m').textContent=e.message;scrollTo(0,0)}b.disabled=false};return b}
 async function last(){const d=await api('ordrer');$('inn').hidden=true;const ut=$('ut');ut.replaceChildren();
   if(d.miljo==='test')ut.append(el('p','Testmodus. Ingen ekte betalinger.','obs'));
-  if(d.mangler.length)ut.append(el('p','Butikken er stengt. Dette mangler: '+d.mangler.join(', ')+'.','obs'));
+  if(d.mangler.length)ut.append(el('p','Nettbutikken er stengt. Dette mangler: '+d.mangler.join(', ')+'.','obs'));
   for(const a of d.angre.filter(a=>!a.ferdig)){const b=el('div',null,'o');b.append(el('h2','Angrer kjøp: '+a.ref),el('p',`${a.navn}, ${a.epost}, mottatt ${new Date(a.mottatt).toLocaleString('nb-NO')}`),el('p',a.melding));
     if(!a.treff)b.append(el('p','Ordrenummer og e-post passer ikke sammen. Sjekk med kunden.','s'));const v=el('div',null,'v');v.append(knapp('Merk som behandlet',()=>api('angre/'+a.id,{})));b.append(v);ut.append(b)}
   if(!d.ordrer.length)ut.append(el('p','Ingen ordrer ennå.'));

@@ -142,9 +142,9 @@ content:
     fields:
       - { name: tittel, label: Navn på varen, type: string, required: true }
       - { name: pris, label: Pris i kroner, type: number, description: Totalpris uten frakt. Tomt felt viser «Pris etter avtale» og en knapp for å spørre. }
-      - { name: kort, label: Kort beskrivelse, type: string, description: Vises under navnet i butikken. }
-      - { name: kategorier, label: Kategorier, type: select, options: { multiple: true, values: [3D-kart, Puslespill, Spill, Premier og medaljer, Gadgets, Nyttige ting, Unyttige ting] }, description: En kategori vises i butikken når den har minst én vare. }
-      - { name: bilder, label: Bilder, type: image, options: { multiple: true }, description: Det første bildet vises i butikken. Liggende bilder passer best. }
+      - { name: kort, label: Kort beskrivelse, type: string, description: Vises under navnet i nettbutikken. }
+      - { name: kategorier, label: Kategorier, type: select, options: { multiple: true, values: [3D-kart, Puslespill, Spill, Premier og medaljer, Gadgets, Nyttige ting, Unyttige ting] }, description: En kategori vises i nettbutikken når den har minst én vare. }
+      - { name: bilder, label: Bilder, type: image, options: { multiple: true }, description: Det første bildet vises i nettbutikken. Liggende bilder passer best. }
       - { name: body, label: Beskrivelse, type: rich-text }
       - { name: leveringstid, label: Leveringstid, type: string, description: "For eksempel: Sendes innen 1–2 uker" }
       - { name: valg_navn, label: Hva kan kunden velge, type: string, description: For eksempel Størrelse eller Farge. La stå tomt hvis varen bare finnes i én utgave. }
@@ -168,7 +168,7 @@ content:
     path: content/butikk.json
     format: json
     fields:
-      - { name: apen, label: Butikken er åpen, type: boolean, default: false, description: Åpner for kjøp. Krever også at Vipps er koblet til. }
+      - { name: apen, label: Nettbutikken er åpen, type: boolean, default: false, description: Åpner for kjøp. Krever også at Vipps er koblet til. }
       - { name: overskrift, label: Overskrift, type: string, required: true }
       - { name: ingress, label: Innledning, type: text }
       - { name: fraktpris, label: Porto i kroner, type: number, required: true }
@@ -178,8 +178,8 @@ content:
       - { name: mva, label: Mva i prosent, type: number, description: 0 hvis du ikke er mva-registrert. Prisene skal alltid være med mva. }
       - { name: selger, label: Firmanavn, type: string, required: true }
       - { name: orgnr, label: Organisasjonsnummer, type: string, required: true }
-      - { name: adresse, label: Adresse, type: text, description: Må fylles ut før butikken kan åpne. }
-      - { name: epost, label: E-post, type: string, description: Hit kommer nye ordrer. Må fylles ut før butikken kan åpne. }
+      - { name: adresse, label: Adresse, type: text, description: Må fylles ut før nettbutikken kan åpne. }
+      - { name: epost, label: E-post, type: string, description: Hit kommer nye ordrer. Må fylles ut før nettbutikken kan åpne. }
       - { name: telefon, label: Telefon, type: string }
 
   - name: vilkar

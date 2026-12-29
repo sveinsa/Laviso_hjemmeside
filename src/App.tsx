@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Mail, Menu, Phone, X } from 'lucide-react';
+import { Mail, Menu, Phone, ShoppingBag, X } from 'lucide-react';
 import { avsnitt, bilde, forside, galleri, kontakt, om, oppdatert, poster, print3d, printbilder, printliste, priser, prislinjer, tjenester, tjenesteliste } from './innhold';
 import { InstagramIkon } from './InstagramIkon';
 import { Innlegg } from './Innlegg';
@@ -35,14 +35,17 @@ function Topp() {
   return (
     <header className="sticky top-0 z-30 bg-black/95 border-b border-strek">
       <div className="bredde h-16 flex items-center justify-between gap-6">
-        <a href="#topp" onClick={() => setAapen(false)}><img src="./bilder/logo.png" alt="laviso.no" width="196" height="42" /></a>
+        <a href="#topp" onClick={() => setAapen(false)}><img src="./bilder/logo.png" alt="laviso.no" width="196" height="42" className="w-[132px] sm:w-[196px] h-auto" /></a>
         <nav className="hidden lg:flex items-center gap-4 xl:gap-7 whitespace-nowrap" aria-label="Hovedmeny">
           {lenker.map(([id, navn]) => <a key={id} href={adresse(id)} className="text-white hover:text-gronn transition-colors"><Navn id={id} navn={navn} /></a>)}
           <a href="#kontakt" className="knapp fylt min-h-10! px-5!">Kontakt</a>
         </nav>
-        <button className="lg:hidden size-11 -mr-2 grid place-items-center text-white" onClick={() => setAapen(!aapen)} aria-expanded={aapen} aria-label={aapen ? 'Lukk meny' : 'Åpne meny'}>
-          {aapen ? <X /> : <Menu />}
-        </button>
+        <div className="lg:hidden flex items-center gap-2">
+          <a href={adresse('shop')} className="knapp fylt min-h-11! px-4! gap-1.5! text-[15px]!"><ShoppingBag size={17} />Nettbutikk</a>
+          <button className="lg:hidden size-11 -mr-2 grid place-items-center text-white" onClick={() => setAapen(!aapen)} aria-expanded={aapen} aria-label={aapen ? 'Lukk meny' : 'Åpne meny'}>
+            {aapen ? <X /> : <Menu />}
+          </button>
+        </div>
       </div>
       {aapen && (
         <nav className="lg:hidden bredde pb-4" aria-label="Hovedmeny">

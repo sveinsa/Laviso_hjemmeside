@@ -34,7 +34,7 @@ function mangler(env: Env) {
   if (!env.VIPPS_CLIENT_ID || !env.VIPPS_CLIENT_SECRET || !env.VIPPS_SUBSCRIPTION_KEY || !env.VIPPS_MSN) m.push('Nøklene fra Vipps');
   if ((env.ADMIN_NOKKEL ?? '').length < 20) m.push('ADMIN_NOKKEL på minst 20 tegn');
   if (ekte(env)) {
-    if (!butikk.apen) m.push('Butikken står som stengt i Pages CMS');
+    if (!butikk.apen) m.push('Nettbutikken står som stengt i Pages CMS');
     if (!butikk.adresse) m.push('Adresse');
     if (!butikk.epost) m.push('E-postadresse');
     if (!env.RESEND_API_KEY) m.push('E-postutsending (RESEND_API_KEY)');
@@ -128,7 +128,7 @@ async function oppdater(env: Env, o: Ordre, vent?: (p: Promise<unknown>) => void
 }
 
 async function nyOrdre(env: Env, k: any, opphav: string) {
-  if (mangler(env).length) throw new Feil(503, 'Butikken er ikke åpen ennå.');
+  if (mangler(env).length) throw new Feil(503, 'Nettbutikken er ikke åpen ennå.');
   if (!['post', 'henting'].includes(k.levering)) throw new Feil(400, 'Velg levering.');
   if (k.godtatt !== true) throw new Feil(400, 'Du må godta salgsvilkårene.');
   if (!Array.isArray(k.linjer) || !k.linjer.length || k.linjer.length > 30) throw new Feil(400, 'Handlekurven er tom.');

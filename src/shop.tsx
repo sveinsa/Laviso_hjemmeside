@@ -32,7 +32,7 @@ const lager = {
 async function api(sti: string, kropp?: unknown) {
   const s = await fetch(`${rot}api/${sti}`, kropp ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(kropp) } : undefined);
   const d = await s.json().catch(() => null);
-  if (!s.ok || !d) throw new Error(d?.feil ?? 'Vi fikk ikke kontakt med butikken. Prøv igjen.');
+  if (!s.ok || !d) throw new Error(d?.feil ?? 'Vi fikk ikke kontakt med nettbutikken. Prøv igjen.');
   return d;
 }
 
@@ -290,7 +290,7 @@ function Ordrestatus({ id, tomKurv }: { id: string; tomKurv: () => void }) {
         <li className={`py-2.5 ${strek} flex justify-between gap-4 font-semibold text-blekk`}><span>Totalt</span><span>{kr(o.sum)}</span></li>
       </ul>
       {o.levering === 'henting' && o.status === 'RESERVERT' && <p className="mt-4">{butikk.henting_tekst}</p>}
-      <a href={o.status === 'AVBRUTT' ? `${shop}#kurv` : shop} className="knapp mt-7 bg-blekk text-white hover:bg-black">{o.status === 'AVBRUTT' ? 'Tilbake til handlekurven' : 'Til butikken'}</a>
+      <a href={o.status === 'AVBRUTT' ? `${shop}#kurv` : shop} className="knapp mt-7 bg-blekk text-white hover:bg-black">{o.status === 'AVBRUTT' ? 'Tilbake til handlekurven' : 'Til nettbutikken'}</a>
     </div>
   );
 }
@@ -339,7 +339,7 @@ function Angre({ status }: { status?: Status | null }) {
       ))}
       <label className="mt-5 block font-semibold text-blekk">Hvilke varer gjelder det?<textarea name="melding" rows={3} maxLength={1000} placeholder="La stå tomt hvis det gjelder hele ordren" className={`${felt} mt-1.5 font-normal`} /></label>
       <button disabled={sender || !status} className="knapp mt-6 bg-blekk text-white hover:bg-black disabled:opacity-50">Bekreft at jeg angrer kjøpet</button>
-      {status === null && <p className="mt-3">Skjemaet virker når butikken er åpnet.</p>}
+      {status === null && <p className="mt-3">Skjemaet virker når nettbutikken er åpnet.</p>}
       <p role="alert" className="mt-3 text-[#a3271b] empty:hidden">{feil}</p>
     </form>
   );
@@ -403,12 +403,12 @@ function Butikk() {
         <div className="bredde h-16 flex items-center justify-between gap-4">
           <a href={rot}><img src={`${rot}bilder/logo.png`} alt="laviso.no, til forsiden" width="196" height="42" className="max-w-[150px] sm:max-w-none h-auto" /></a>
           <nav className="flex items-center gap-5 sm:gap-7 text-white" aria-label="Nettbutikk">
-            <a href={ordre || paaVilkar ? shop : '#'} className="hover:text-gronn">Butikk</a>
+            <a href={ordre || paaVilkar ? shop : '#'} className="hover:text-gronn">Nettbutikk</a>
             <a href={paaVilkar ? `${shop}#kurv` : '#kurv'} className="inline-flex items-center gap-2 min-h-11 hover:text-gronn" aria-label={`Handlekurv, ${antall} varer`}><ShoppingBag size={20} /><span className="hidden sm:inline">Handlekurv</span><span className="tabular-nums">{antall}</span></a>
           </nav>
         </div>
       </header>
-      {ute && <p className="bg-blekk text-white text-center px-5 py-2.5 text-[15px]">{status?.apen ? 'Testbutikk. Ingen kjøp her er ekte.' : `Butikken åpner snart.${varer.some((v) => v.eksempel) ? ' Varer merket «Eksempel» kan ikke kjøpes.' : ''}`}</p>}
+      {ute && <p className="bg-blekk text-white text-center px-5 py-2.5 text-[15px]">{status?.apen ? 'Testmodus. Ingen kjøp her er ekte.' : `Nettbutikken åpner snart.${varer.some((v) => v.eksempel) ? ' Varer merket «Eksempel» kan ikke kjøpes.' : ''}`}</p>}
       <main className="bredde grow py-10 md:py-16">{innhold}</main>
       <footer className={`${strek} py-10 text-[15px]`}>
         <div className="bredde flex flex-wrap justify-between gap-x-10 gap-y-5">
