@@ -1,7 +1,7 @@
 ---
 tittel: Bymarka i ramme
 pris: 599
-kort: Terrengmodell med løyper, vann og høydekurver
+kort: Terrengmodell med løyper, vann og høydekurver, 16 × 16 cm
 kategorier:
   - 3D-kart
 bilder:
@@ -13,6 +13,10 @@ rekkefolge: 1
 eksempel: false
 ---
 Bymarka i relieff. Løypene er røde, vannene blå og veiene grå. Rammen er svart og har målestokk og nordpil.
+
+**Størrelse**
+
+Kartet er 16 × 16 cm.
 
 **Rammen**
 

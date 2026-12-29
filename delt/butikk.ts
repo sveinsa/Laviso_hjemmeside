@@ -1,6 +1,6 @@
 // Regler for varer, priser og frakt. Brukes både av nettsiden og av serveren,
 // slik at kunden alltid ser samme sum som serveren krever.
-import { beskrivUtsnitt, lesUtsnitt, type Karttype, type Utsnitt } from './kart';
+import { beskrivUtsnitt, gyldigKart, kartmaal, lesUtsnitt, plater, type Karttype, type Utsnitt } from './kart';
 import { beskriv, gyldigMaal, lesMaal, lesUtforming, skiltmaal, skiltPris, type Farge, type Utforming } from './skilt';
 
 export interface Valg { navn: string; ore: number }
@@ -15,7 +15,7 @@ export interface Vare {
   /** Kunden velger område i kartvelgeren. utsnitt er størrelsene i km. */
   kart: boolean; utsnitt: number[];
   /** Tillegg i øre: per cm² skilt, eget bilde på skilt, sommerkart */
-  cm2: number; tilleggBilde: number; tilleggSommer: number; tilleggBygg: number; karttype: Karttype;
+  cm2: number; tilleggBilde: number; tilleggSommer: number; tilleggBygg: number; tilleggFasong: number; /** Egne mål på kart: største side i cm, fast del av prisen, og pris per ekstra plate */ maksMaal: number; start: number; skjot: number; karttype: Karttype;
   /** Det kunden bør vite etter bestilling, og garanti utover loven */
   etter: string; garanti: string;
 }
@@ -46,7 +46,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     tilpasses: !!r.tilpasses, sporsmal: tekst(r.sporsmal), utsolgt: !!r.utsolgt,
     eksempel: !!r.eksempel, skjult: !!r.skjult, rekkefolge: Number(r.rekkefolge) || 100,
     kategorier, brukt: kategorier.includes(BRUKT),
-    cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
+    cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
     skilt, kart: r.verktoy === 'kart',
     utsnitt: (Array.isArray(r.utsnitt) ? r.utsnitt : []).map(Number).filter((x) => x >= 0.3 && x <= 100),
     farger: (Array.isArray(r.farger) ? r.farger : []).map((f) => ({ navn: tekst(f?.navn), hex: tekst(f?.hex) })).filter((f) => f.navn && /^#[0-9a-f]{6}$/i.test(f.hex)),
@@ -63,24 +63,30 @@ export const maksAntall = (v: Vare) => (v.brukt ? 1 : 20);
 /** Det kunden har laget i skiltbyggeren eller kartvelgeren, kontrollert. Gir en feilmelding hvis noe ikke stemmer. */
 export function lesEget(v: Vare, b: { valg?: string; skilt?: unknown; utsnitt?: unknown }): { data: Utforming | Utsnitt; notat: string } | string {
   if (!lesMaal(b.valg ?? '')) return `Velg størrelse for ${v.tittel}.`;
-  if (v.kart) { const u = lesUtsnitt(b.utsnitt, v.utsnitt, v.karttype); return typeof u === 'string' ? u : { data: u, notat: beskrivUtsnitt(u) }; }
+  if (v.kart) { const u = lesUtsnitt(b.utsnitt, v.utsnitt, v.karttype, lesMaal(b.valg ?? '')); return typeof u === 'string' ? u : { data: u, notat: beskrivUtsnitt(u) }; }
   const s = lesUtforming(b.skilt, v.farger);
   return typeof s === 'string' ? s : { data: s, notat: beskriv(s) };
 }
-/** Utgaven kunden har valgt. Skilt kan ha egne mål innenfor grensene. */
+/** Fast del, pris per kvadratcentimeter og tillegg for hver ekstra plate, rundet av til nærmeste pris som ender på 90 */
+export const kartPris = (v: Vare, m: { b: number; h: number }) => Math.max(v.ore, Math.round((v.start + m.b * m.h * v.cm2 + (plater(m) - 1) * v.skjot) / 10_000) * 10_000 - 1000);
+/** Utgaven kunden har valgt. Skilt og kart kan ha egne mål innenfor grensene. */
 export function finnValg(v: Vare, navn?: string): Valg | undefined {
   const fast = v.valg.find((x) => x.navn === navn);
-  if (fast || !v.skilt) return fast;
   const m = lesMaal(navn ?? '');
+  if (!fast && v.kart && v.maksMaal && v.cm2 && gyldigKart(m, v.maksMaal)) { const n = kartmaal(m!.b, m!.h); return v.valg.find((x) => x.navn === n) ?? { navn: n, ore: kartPris(v, m!) }; }
+  if (fast || !v.skilt) return fast;
   return m && gyldigMaal(m) ? { navn: skiltmaal(m.b, m.h), ore: skiltPris(m.b, m.h, v.ore, v.cm2) } : undefined;
 }
 /** Det prisen består av, linje for linje */
-export function prisdeler(v: Vare, b: { valg?: string; skilt?: { symbol?: string }; utsnitt?: { stil?: string; bygg?: boolean } }): [string, number][] {
-  const u = finnValg(v, b.valg), ut: [string, number][] = [[`${v.tittel}${u ? `, ${u.navn}` : ''}`, u?.ore ?? v.ore]];
+export function prisdeler(v: Vare, b: { valg?: string; skilt?: { symbol?: string }; utsnitt?: { stil?: string; bygg?: boolean; fasong?: string } }): [string, number][] {
+  const u = finnValg(v, b.valg), m = v.kart && u ? lesMaal(u.navn) : null, n = m ? plater(m) : 1, skjot = (n - 1) * v.skjot, per = n > 1 ? `, ${n} plater` : '';
+  const ut: [string, number][] = [[`${v.tittel}${u ? `, ${u.navn}` : ''}`, (u?.ore ?? v.ore) - skjot]];
+  if (skjot) ut.push([`Sammensetting av ${n} plater`, skjot]);
+  if (v.kart && b.utsnitt?.fasong && b.utsnitt.fasong !== 'firkant' && v.tilleggFasong) ut.push([b.utsnitt.fasong === 'rund' ? 'Rundt kart og ramme' : 'Sekskantet kart og ramme', v.tilleggFasong]);
   if (v.skilt && b.skilt?.symbol === 'eget' && v.tilleggBilde) ut.push(['Tilpassing av eget bilde', v.tilleggBilde]);
-  if (v.kart && b.utsnitt?.stil === 'sommer' && v.tilleggSommer) ut.push(['Sommerkart med opptil 10 farger', v.tilleggSommer]);
-  if (v.kart && b.utsnitt?.stil === 'farger' && v.tilleggSommer) ut.push(['Kart i opptil 8 farger', v.tilleggSommer]);
-  if (v.karttype === 'by' && b.utsnitt?.bygg && v.tilleggBygg) ut.push(['Bygninger i 3D', v.tilleggBygg]);
+  if (v.kart && b.utsnitt?.stil === 'sommer' && v.tilleggSommer) ut.push([`Sommerkart med opptil 10 farger${per}`, v.tilleggSommer * n]);
+  if (v.kart && b.utsnitt?.stil === 'farger' && v.tilleggSommer) ut.push([`Kart i opptil 8 farger${per}`, v.tilleggSommer * n]);
+  if (v.karttype === 'by' && b.utsnitt?.bygg && v.tilleggBygg) ut.push([`Bygninger i 3D${per}`, v.tilleggBygg * n]);
   return ut;
 }
 /** Varer som lages i et verktøy på siden */

@@ -161,10 +161,14 @@ content:
       - { name: sporsmal, label: Spørsmål kunden må svare på, type: string, description: "For eksempel: Hvilket område vil du ha?" }
       - { name: tilpasses, label: Lages spesielt til kunden (ingen angrerett), type: boolean, default: false }
       - { name: verktoy, label: Byggeverktøy, type: select, options: { values: [skilt, kart] }, description: "Skilt åpner skiltbyggeren, og kart åpner kartvelgeren. Utgavene må da hete bredde × høyde, for eksempel 160 × 70 mm eller 24 × 24 cm." }
-      - { name: pris_cm2, label: Skilt - pris per cm², type: number, description: Legges til grunnprisen over. Prisen rundes av så den ender på 9. }
+      - { name: pris_cm2, label: Pris per cm² (skilt og kart med egne mål), type: number, description: Skiltprisen rundes av så den ender på 9, og kartprisen så den ender på 90. }
       - { name: tillegg_bilde, label: Skilt - tillegg for eget bilde, type: number }
       - { name: tillegg_sommer, label: Kart - tillegg for sommerkart eller bykart i farger, type: number }
-      - { name: tillegg_bygg, label: Kart - tillegg for bygninger, type: number }
+      - { name: tillegg_bygg, label: Kart - tillegg for bygninger, type: number, description: Tilleggene for utseende og bygninger ganges med antall plater. }
+      - { name: tillegg_fasong, label: Kart - tillegg for rundt eller sekskantet, type: number }
+      - { name: maks_mal, label: Kart - største egne mål i cm, type: number, description: Tomt felt skjuler egne mål og fasong. }
+      - { name: pris_start, label: Kart - fast del av prisen ved egne mål, type: number, description: "Egne mål koster fast del + areal × pris per cm² + tillegg for hver ekstra plate. De faste størrelsene bruker prisene i lista over." }
+      - { name: pris_skjot, label: Kart - tillegg per ekstra plate, type: number }
       - { name: karttype, label: Kart - type, type: select, options: { values: [terreng, by] } }
       - { name: etter_bestilling, label: Beskjed etter bestilling, type: string, description: Står i prisberegningen og i ordrebekreftelsen. }
       - { name: garanti, label: Garanti, type: string, description: Står på varesiden og i ordrebekreftelsen. Vilkårene må si det samme. }

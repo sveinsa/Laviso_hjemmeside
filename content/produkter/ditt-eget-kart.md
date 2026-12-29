@@ -2,6 +2,11 @@
 tittel: Ditt eget kart terreng
 pris: 690
 tillegg_sommer: 200
+tillegg_fasong: 200
+maks_mal: 48
+pris_start: 210
+pris_cm2: 1.9
+pris_skjot: 250
 kort: Fjell, bymark eller hytteområde som 3D-kart i ramme
 kategorier:
   - 3D-kart
@@ -37,6 +42,10 @@ Et sted som betyr noe for deg: hytta, hjembygda eller favorittoppen. Velg områd
 1. Du velger område, utseende og størrelse, og bestiller.
 2. Kartet konstrueres i et mer avansert verktøy, og du får et forslag på e-post.
 3. Kartet printes når du har godkjent forslaget.
+
+**Størrelse og fasong**
+
+Velg en fast størrelse, eller skriv inn egne mål opptil 48 × 48 cm. Kartet kan være firkantet, rundt eller sekskantet. Er det større enn 24 × 24 cm, printes det i flere plater som settes sammen, og du vil se tynne skjøter.
 
 **Kvalitet**
 

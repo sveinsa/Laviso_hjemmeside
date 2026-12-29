@@ -1,7 +1,7 @@
 ---
 tittel: Trondheim i ramme
 pris: 799
-kort: Midtbyen med hus, bruer og elv
+kort: Midtbyen med hus, bruer og elv, 24 × 24 cm
 kategorier:
   - 3D-kart
 bilder:
@@ -14,6 +14,10 @@ rekkefolge: 2
 eksempel: false
 ---
 Midtbyen med Nidelva, bruene og bebyggelsen rundt. Nidarosdomen og de andre bygningene står opp fra kartet. Husene er grå, terrenget hvitt og vannet blått.
+
+**Størrelse**
+
+Kartet er 24 × 24 cm.
 
 **Rammen**
 

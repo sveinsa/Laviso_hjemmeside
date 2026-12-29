@@ -61,15 +61,15 @@ export async function hentBy(u: Utsnitt, signal: AbortSignal): Promise<Bydata> {
   } finally { clearTimeout(t); }
 }
 
-/** Kartet som males på terrenget. mm er bredden på modellen. */
+/** Kartet som males på terrenget. mm er lengste side på modellen. */
 export function bykart(l: HTMLCanvasElement, d: Bydata, stil: 'lys' | 'farger', km: number, mm: number, sjo: Uint8ClampedArray) {
-  const T = l.width, c = l.getContext('2d')!, m = T / (km * 1000), P = BYPALETT[stil], x = (p: P) => T / 2 + p[0] * m, y = (p: P) => T / 2 - p[1] * m;
-  c.fillStyle = P.land; c.fillRect(0, 0, T, T);
+  const W = l.width, H = l.height, T = Math.max(W, H), c = l.getContext('2d')!, m = T / (km * 1000), P = BYPALETT[stil], x = (p: P) => W / 2 + p[0] * m, y = (p: P) => H / 2 - p[1] * m;
+  c.fillStyle = P.land; c.fillRect(0, 0, W, H);
   const flater = (f: { ytre: P[][]; hull: P[][] }[], farge: string) => { c.fillStyle = farge; for (const s of f) { c.beginPath(); for (const r of [...s.ytre, ...s.hull]) { r.forEach((p, i) => (i ? c.lineTo(x(p), y(p)) : c.moveTo(x(p), y(p)))); c.closePath(); } c.fill('evenodd'); } };
   if ('park' in P) flater(d.park, P.park);
   flater(d.vann, P.vann);
   // Sjø og elver fra Kartverket
-  const b = c.getImageData(0, 0, T, T), q = b.data, V = [1, 3, 5].map((i) => parseInt(P.vann.slice(i, i + 2), 16));
+  const b = c.getImageData(0, 0, W, H), q = b.data, V = [1, 3, 5].map((i) => parseInt(P.vann.slice(i, i + 2), 16));
   for (let i = 0; i < q.length; i += 4) if (sjo[i + 3] > 127 && sjo[i + 2] > 200) [q[i], q[i + 1], q[i + 2]] = V;
   c.putImageData(b, 0, 0);
   c.lineJoin = c.lineCap = 'round';
@@ -80,10 +80,10 @@ export function bykart(l: HTMLCanvasElement, d: Bydata, stil: 'lys' | 'farger', 
   }
 }
 
-/** Bygningene som 3D-deler. Modellen er 2 enheter bred, og z gir høyden på terrenget. */
-export function byggDeler(d: Bydata, stil: 'lys' | 'farger', km: number, mm: number, z: (x: number, y: number) => number, opp: number): { deler: Del[]; med: number; alle: number } {
+/** Bygningene som 3D-deler. Lengste side er 2 enheter, og z gir høyden på terrenget. */
+export function byggDeler(d: Bydata, stil: 'lys' | 'farger', km: number, mm: number, z: (x: number, y: number) => number, opp: number, kanten: P[]): { deler: Del[]; med: number; alle: number } {
   const S = 1000, k = mm / (km * 1000), kant = mm / 2, P = BYPALETT[stil]; // k: mm på modellen per meter
-  const inn = (r: P[]) => r.map(([a, b]) => ({ X: Math.round(a * k * S), Y: Math.round(b * k * S) })), ramme = [{ X: -kant, Y: -kant }, { X: kant, Y: -kant }, { X: kant, Y: kant }, { X: -kant, Y: kant }].map((p) => ({ X: p.X * S, Y: p.Y * S }));
+  const inn = (r: P[]) => r.map(([a, b]) => ({ X: Math.round(a * k * S), Y: Math.round(b * k * S) })), ramme = kanten.map(([a, b]) => ({ X: Math.round(a * kant * S), Y: Math.round(b * kant * S) }));
   const flytt = (p: any[], v: number) => { const o = new ClipperLib.ClipperOffset(2, 20), r: any[] = []; o.AddPaths(p, ClipperLib.JoinType.jtMiter, ClipperLib.EndType.etClosedPolygon); o.Execute(r, v * S); return r; };
   const eo = ClipperLib.PolyFillType.pftEvenOdd, nett = { vanlig: { v: [] as number[][], t: [] as number[][] }, landemerke: { v: [] as number[][], t: [] as number[][] } };
   let med = 0, alle = 0;
