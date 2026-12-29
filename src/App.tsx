@@ -73,8 +73,8 @@ export function App() {
           <h2 className="stor">Utvalgte bilder</h2>
           <button className="knapp ramme" onClick={() => { setVisGalleri(true); dialog.current?.showModal(); }}>Åpne hele galleriet</button>
         </div>
-        <div className="relative overflow-hidden mt-8 mx-auto max-w-[1240px] h-[78vw] max-h-[78svh]">
-          <iframe src={galleri.forside} title="Utvalgte bilder" loading="lazy" className="absolute inset-x-0 -top-7 w-full h-[calc(100%+28px)] border-0" />
+        <div className="mt-8 mx-auto max-w-[1240px] h-[78vw] max-h-[78svh]">
+          <iframe src={galleri.forside} title="Utvalgte bilder" loading="lazy" className="block size-full border-0" />
         </div>
       </section>
 
