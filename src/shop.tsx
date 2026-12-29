@@ -4,7 +4,7 @@ import { ArrowLeft, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import '@fontsource-variable/archivo/wdth.css';
 import './index.css';
 import vilkarFil from '../content/vilkar.json';
-import { bilde, butikk, rot } from './innhold';
+import { bilde, butikk, kontakt, rot } from './innhold';
 import { fraPris, kanKjopes, kapitler, kr, lagVare, MAKS_ANTALL, regnUt, selgerLinjer, type Bestilt, type Levering, type Vare } from '../delt/butikk';
 
 const vilkar = vilkarFil as Record<string, any>;
@@ -52,7 +52,7 @@ function Varekort({ v }: { v: Vare }) {
       </div>
       <div className="mt-4 flex items-baseline justify-between gap-4 text-blekk">
         <h2 className="text-xl font-semibold leading-tight tracking-normal group-hover:underline underline-offset-4">{v.tittel}</h2>
-        <span className="shrink-0 text-lg">{v.valg.length > 1 && 'Fra '}{kr(fraPris(v))}</span>
+        <span className="shrink-0 text-lg">{fraPris(v) ? <>{v.valg.length > 1 && 'Fra '}{kr(fraPris(v))}</> : 'Pris etter avtale'}</span>
       </div>
       <p className="mt-1">{v.kort}</p>
     </a>
@@ -100,7 +100,7 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
         </div>
         <form onSubmit={send}>
           <h1 className="text-blekk text-[34px] md:text-[44px]">{v.tittel}</h1>
-          <p className="mt-3 text-2xl text-blekk">{kr(pris)}</p>
+          <p className="mt-3 text-2xl text-blekk">{pris ? kr(pris) : 'Pris etter avtale'}</p>
           <div className="mt-5"><Tekst html={v.html} /></div>
           {v.valg.length > 0 && (
             <fieldset className="mt-6">
@@ -126,6 +126,8 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
                 ? <a href="#kurv" className="knapp bg-gronn text-black hover:bg-blekk hover:text-white">Gå til handlekurven</a>
                 : <button className="knapp bg-blekk text-white hover:bg-black">Legg i handlekurven</button>}
             </div>
+          ) : !pris && !v.utsolgt ? (
+            <a href={`mailto:${kontakt.epost}?subject=${encodeURIComponent(v.tittel)}`} className="knapp mt-7 bg-blekk text-white hover:bg-black">Spør om pris</a>
           ) : <p className="mt-7 font-semibold text-blekk">{v.utsolgt ? 'Utsolgt' : 'Kan ikke kjøpes nå'}</p>}
           <p role="status" className="mt-3 min-h-7">{lagt && 'Lagt i handlekurven.'}</p>
           <ul className="mt-4">

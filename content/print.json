@@ -1,6 +1,6 @@
 {
-  "overskrift": "3D-print av steder du er glad i",
-  "ingress": "Nå kan du også få 3D-print hos meg, i flere farger og med eller uten ramme.",
+  "overskrift": "3D-print på bestilling",
+  "ingress": "Kart, bymodeller, premier, medaljer, skilt og gaver, i flere farger. Har du en idé eller en ferdig fil, ser vi på hva som er mulig.",
   "bilder": [
     {
       "bilde": "bilder/print-bymarka.jpg",
@@ -12,10 +12,11 @@
     }
   ],
   "liste": [
-    "Terrengmodeller (f.eks. Bymarka med skiløyper, veier og vann)",
-    "Bymodeller (f.eks. Trondheim sentrum med bygninger og bruer)",
-    "Puslespill (f.eks. kart over nærområdet ditt)",
-    "Leker og andre småting",
+    "Premier og medaljer til stevner, klubber og konkurranser",
+    "Terrengmodeller og bymodeller, med eller uten ramme",
+    "Puslespill med kart over et område du velger",
+    "Skilt og merking",
+    "Leker, gaver og andre småting",
     "Din egen idé eller fil"
   ],
   "pris": "Prisen avhenger av størrelse, antall farger og hvor mye som må tegnes. Du får en pris før jeg setter i gang."

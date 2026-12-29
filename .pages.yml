@@ -123,9 +123,9 @@ content:
     fields:
       - { name: overskrift, label: Overskrift, type: string, required: true }
       - { name: tekst, label: Tekst, type: text }
+      - { name: epost, label: E-post, type: string, required: true }
       - { name: telefon, label: Mobil, type: string, required: true }
       - { name: instagram, label: Brukernavn på Instagram, type: string }
-      - { name: skjema, label: Adresse til Google-skjemaet, type: string }
 
   - name: produkter
     label: Nettbutikk - varer
@@ -140,7 +140,7 @@ content:
       default: { sort: rekkefolge, order: asc }
     fields:
       - { name: tittel, label: Navn på varen, type: string, required: true }
-      - { name: pris, label: Pris i kroner, type: number, required: true, description: Totalpris uten frakt. }
+      - { name: pris, label: Pris i kroner, type: number, description: Totalpris uten frakt. Tomt felt viser «Pris etter avtale» og en knapp for å spørre. }
       - { name: kort, label: Kort beskrivelse, type: string, description: Vises under navnet i butikken. }
       - { name: bilder, label: Bilder, type: image, options: { multiple: true }, description: Det første bildet vises i butikken. Liggende bilder passer best. }
       - { name: body, label: Beskrivelse, type: rich-text }
@@ -166,7 +166,7 @@ content:
     path: content/butikk.json
     format: json
     fields:
-      - { name: apen, label: Butikken er åpen, type: boolean, default: false, description: Viser butikken i menyen. Kjøp krever også at Vipps er koblet til. }
+      - { name: apen, label: Butikken er åpen, type: boolean, default: false, description: Åpner for kjøp. Krever også at Vipps er koblet til. }
       - { name: overskrift, label: Overskrift, type: string, required: true }
       - { name: ingress, label: Innledning, type: text }
       - { name: fraktpris, label: Porto i kroner, type: number, required: true }

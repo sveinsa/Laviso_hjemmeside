@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { ExternalLink, Mail, Menu, Phone, X } from 'lucide-react';
-import { avsnitt, bilde, butikk, forside, galleri, kontakt, om, oppdatert, poster, print3d, printbilder, printliste, priser, prislinjer, tjenester, tjenesteliste } from './innhold';
+import { Mail, Menu, Phone, X } from 'lucide-react';
+import { avsnitt, bilde, forside, galleri, kontakt, om, oppdatert, poster, print3d, printbilder, printliste, priser, prislinjer, tjenester, tjenesteliste } from './innhold';
 import { InstagramIkon } from './InstagramIkon';
 import { Innlegg } from './Innlegg';
 
@@ -9,13 +9,18 @@ const lenker = [
   ['tjenester', 'Tjenester'],
   ['priser', 'Priser'],
   ['3d-print', '3D-print'],
-  ...(butikk.apen ? [['shop', 'Nettbutikk']] : []),
+  ['shop', 'Nettbutikk'],
   ['aktuelt', 'Aktuelt'],
   ['om', 'Om'],
 ];
 
 const adresse = (id: string) => (id === 'shop' ? './shop/' : `#${id}`);
 
+const Navn = ({ id, navn }: { id: string; navn: string }) => (
+  <>{navn}{id === 'shop' && <span className="ml-1.5 text-[13px] text-[#ff6b5e]">nyhet</span>}</>
+);
+
+const epost = `mailto:${kontakt.epost}`;
 const tlf = `tel:+47${kontakt.telefon.replace(/\s/g, '')}`;
 
 /** Tekst fra redigeringsverktøyet, med avsnitt og lenker */
@@ -29,8 +34,8 @@ function Topp() {
     <header className="sticky top-0 z-30 bg-black/95 border-b border-strek">
       <div className="bredde h-16 flex items-center justify-between gap-6">
         <a href="#topp" onClick={() => setAapen(false)}><img src="./bilder/logo.png" alt="laviso.no" width="196" height="42" /></a>
-        <nav className="hidden lg:flex items-center gap-7" aria-label="Hovedmeny">
-          {lenker.map(([id, navn]) => <a key={id} href={adresse(id)} className="text-white hover:text-gronn transition-colors">{navn}</a>)}
+        <nav className="hidden lg:flex items-center gap-4 xl:gap-7 whitespace-nowrap" aria-label="Hovedmeny">
+          {lenker.map(([id, navn]) => <a key={id} href={adresse(id)} className="text-white hover:text-gronn transition-colors"><Navn id={id} navn={navn} /></a>)}
           <a href="#kontakt" className="knapp fylt min-h-10! px-5!">Kontakt</a>
         </nav>
         <button className="lg:hidden size-11 -mr-2 grid place-items-center text-white" onClick={() => setAapen(!aapen)} aria-expanded={aapen} aria-label={aapen ? 'Lukk meny' : 'Åpne meny'}>
@@ -40,7 +45,7 @@ function Topp() {
       {aapen && (
         <nav className="lg:hidden bredde pb-4" aria-label="Hovedmeny">
           {[...lenker, ['kontakt', 'Kontakt']].map(([id, navn]) => (
-            <a key={id} href={adresse(id)} onClick={() => setAapen(false)} className="block py-3 text-xl text-white border-t border-strek">{navn}</a>
+            <a key={id} href={adresse(id)} onClick={() => setAapen(false)} className="block py-3 text-xl text-white border-t border-strek"><Navn id={id} navn={navn} /></a>
           ))}
         </nav>
       )}
@@ -149,8 +154,8 @@ export function App() {
             <h2 className="stor">{print3d.overskrift}</h2>
             <p className="mt-5 text-lg">{print3d.ingress}</p>
             <div className="mt-7 flex flex-wrap gap-3">
-              {butikk.apen && <a href="./shop/" className="knapp bg-blekk text-white hover:bg-black">Gå til nettbutikken</a>}
-              <a href="#kontakt" className={`knapp ${butikk.apen ? 'border border-blekk text-blekk hover:bg-white' : 'bg-blekk text-white hover:bg-black'}`}>Spør om 3D-print</a>
+              <a href="./shop/" className="knapp bg-blekk text-white hover:bg-black">Gå til nettbutikken</a>
+              <a href="#kontakt" className="knapp border border-blekk text-blekk hover:bg-white">Spør om 3D-print</a>
             </div>
           </div>
           <div className="order-last lg:order-none">
@@ -183,16 +188,15 @@ export function App() {
       </section>
 
       <section id="kontakt" className="lys py-16 md:py-28">
-        <div className="bredde grid lg:grid-cols-[1fr_1.4fr] gap-x-16 gap-y-10 items-start">
+        <div className="bredde grid lg:grid-cols-2 gap-x-16 gap-y-8 items-start">
           <div>
             <h2 className="stor">{kontakt.overskrift}</h2>
-            <p className="mt-5 text-lg">{kontakt.tekst}</p>
-            <a href={tlf} className="mt-6 inline-block text-blekk text-[34px] md:text-[40px] font-semibold tracking-tight hover:underline underline-offset-8">{kontakt.telefon}</a>
-            <p className="mt-4"><a href={`https://www.instagram.com/${kontakt.instagram}`} target="_blank" rel="noopener" className="inline-flex items-center gap-3 text-blekk text-lg hover:underline underline-offset-4"><InstagramIkon /> {kontakt.instagram}</a></p>
+            <p className="mt-5 text-lg max-w-[26em]">{kontakt.tekst}</p>
           </div>
-          <div>
-            <iframe src={`${kontakt.skjema}?embedded=true`} title="Kontaktskjema" loading="lazy" className="block w-full h-[1060px] border-0" />
-            <a href={kontakt.skjema} target="_blank" rel="noopener" className="inline-flex items-center gap-2 underline underline-offset-4">Åpne skjemaet i en ny fane <ExternalLink size={15} /></a>
+          <div className="text-blekk">
+            <a href={epost} className="block w-fit text-[30px] md:text-[40px] font-semibold tracking-tight leading-tight hover:underline underline-offset-8">{kontakt.epost}</a>
+            <a href={tlf} className="mt-4 block w-fit text-[30px] md:text-[40px] font-semibold tracking-tight leading-tight hover:underline underline-offset-8">{kontakt.telefon}</a>
+            <a href={`https://www.instagram.com/${kontakt.instagram}`} target="_blank" rel="noopener" className="mt-6 inline-flex items-center gap-3 text-lg hover:underline underline-offset-4"><InstagramIkon /> {kontakt.instagram}</a>
           </div>
         </div>
       </section>
@@ -205,7 +209,7 @@ export function App() {
       {/* Fast kontaktlinje på mobil */}
       <div className="lg:hidden fixed inset-x-0 bottom-0 z-20 bg-black border-t border-strek px-5 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))] grid grid-cols-2 gap-3">
         <a href={tlf} className="knapp ramme px-3!"><Phone size={17} className="shrink-0" /> Ring</a>
-        <a href="#kontakt" className="knapp fylt px-3!"><Mail size={17} className="shrink-0" /> Send melding</a>
+        <a href={epost} className="knapp fylt px-3!"><Mail size={17} className="shrink-0" /> Send e-post</a>
       </div>
     </div>
   );
