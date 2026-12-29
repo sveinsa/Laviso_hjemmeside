@@ -1,6 +1,0 @@
-{
-  "name": "SÆTERBØ FOTO - laviso.no",
-  "description": "Portefølje og informasjonsside for SÆTERBØ FOTO / laviso.no av Svein Sæterbø",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

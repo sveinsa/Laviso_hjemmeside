@@ -49,7 +49,7 @@ export const Logo: React.FC<{ className?: string }> = ({ className = "h-8 md:h-1
         x="235"
         y="98"
         fill="currentColor"
-        fontFamily="Outfit, 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+        fontFamily="Lato, system-ui, sans-serif"
         fontWeight="300"
         fontSize="82"
         letterSpacing="-1.5px"

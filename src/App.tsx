@@ -1,89 +1,63 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
-import { SearchModal } from './components/SearchModal';
-import { GalleryLightbox } from './components/GalleryLightbox';
+import { meny } from './config/siteData';
 import { StartPage } from './components/pages/StartPage';
 import { OmPage } from './components/pages/OmPage';
 import { ProdukterPage } from './components/pages/ProdukterPage';
 import { GalleriPage } from './components/pages/GalleriPage';
+import { Print3dPage } from './components/pages/Print3dPage';
+import { NyheterPage } from './components/pages/NyheterPage';
 import { PriserPage } from './components/pages/PriserPage';
 import { KontaktPage } from './components/pages/KontaktPage';
-import { GalleryItem } from './config/siteData';
+
+const sider: Record<string, () => React.ReactNode> = {
+  start: StartPage,
+  om: OmPage,
+  produkter: ProdukterPage,
+  galleri: GalleriPage,
+  '3d-print': Print3dPage,
+  nyheter: NyheterPage,
+  priser: PriserPage,
+  kontakt: KontaktPage,
+};
+
+function finnSide() {
+  // Gamle adresser fra Google Sites (laviso.no/priser) sendes til #priser
+  const siste = location.pathname.split('/').pop() ?? '';
+  if (siste && siste !== 'index.html') {
+    const mappe = location.pathname.slice(0, -siste.length);
+    history.replaceState(null, '', mappe + '#' + (siste in sider ? siste : 'start'));
+  }
+  const id = location.hash.slice(1);
+  return id in sider ? id : 'start';
+}
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<string>('start');
-  const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
-  const [selectedLightboxItem, setSelectedLightboxItem] = useState<GalleryItem | null>(null);
-  const [lightboxItemsList, setLightboxItemsList] = useState<GalleryItem[]>([]);
+  const [side, setSide] = useState(finnSide);
 
-  // Sync hash routing for GitHub Pages static compatibility
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.replace('#', '');
-      if (['start', 'om', 'produkter', 'galleri', 'priser', 'kontakt'].includes(hash)) {
-        setActiveTab(hash);
-      }
+    const bytt = () => {
+      setSide(finnSide());
+      window.scrollTo({ top: 0, behavior: 'instant' });
     };
-
-    handleHashChange();
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener('hashchange', bytt);
+    return () => window.removeEventListener('hashchange', bytt);
   }, []);
 
-  const handleTabChange = (tabId: string) => {
-    setActiveTab(tabId);
-    window.location.hash = tabId;
-  };
+  useEffect(() => {
+    const navn = meny.find((m) => m.id === side)?.navn;
+    document.title = side === 'start' ? 'Sportsfotograf på Byåsen i Trondheim | laviso.no' : `${navn} | laviso.no`;
+  }, [side]);
 
-  const handleOpenLightbox = (item: GalleryItem, filteredList: GalleryItem[]) => {
-    setSelectedLightboxItem(item);
-    setLightboxItemsList(filteredList);
-  };
-
+  const Side = sider[side];
   return (
-    <div className="min-h-screen bg-black text-white font-sans flex flex-col justify-between selection:bg-emerald-500 selection:text-black">
-      
-      <div>
-        {/* Universal Header */}
-        <Header
-          activeTab={activeTab}
-          setActiveTab={handleTabChange}
-          onOpenSearch={() => setIsSearchOpen(true)}
-        />
-
-        {/* Main Content Pages */}
-        <main className="min-h-[70vh]">
-          {activeTab === 'start' && (
-            <StartPage onNavigateToContact={() => handleTabChange('kontakt')} />
-          )}
-          {activeTab === 'om' && <OmPage />}
-          {activeTab === 'produkter' && <ProdukterPage />}
-          {activeTab === 'galleri' && (
-            <GalleriPage onOpenLightbox={handleOpenLightbox} />
-          )}
-          {activeTab === 'priser' && <PriserPage />}
-          {activeTab === 'kontakt' && <KontaktPage />}
-        </main>
-      </div>
-
-      {/* Universal Footer */}
+    <div className="min-h-screen flex flex-col">
+      <Header aktiv={side} />
+      <main className="flex-1">
+        <Side />
+      </main>
       <Footer />
-
-      {/* Modals */}
-      <SearchModal
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-        onSelectResult={(tabId) => handleTabChange(tabId)}
-      />
-
-      <GalleryLightbox
-        item={selectedLightboxItem}
-        items={lightboxItemsList}
-        onClose={() => setSelectedLightboxItem(null)}
-        onNavigate={(newItem) => setSelectedLightboxItem(newItem)}
-      />
-
     </div>
   );
 }

@@ -1,28 +1,39 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Lato", system-ui, sans-serif;
+  --color-gronn: #3fb950;
+  --color-tekst: #c9cdc9;
+  --color-dempet: #8f9691;
+  --color-linje: #262a27;
+  --color-flate: #0d0f0e;
+}
+
 @layer base {
-  body {
-    background-color: #000000;
-    color: #ffffff;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-    overflow-x: hidden;
-  }
+  html { scroll-behavior: smooth; }
+  body { background: #000; color: #fff; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--color-gronn); outline-offset: 4px; }
 }
 
-/* Custom sleek dark scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
+@layer components {
+  .tittel { @apply text-4xl md:text-6xl font-light tracking-tight leading-[1.08]; }
+  .undertittel { @apply text-2xl md:text-3xl font-light tracking-tight; }
+  .broed { @apply text-tekst text-lg leading-relaxed; }
+  .ramme { @apply mx-auto w-full max-w-6xl px-5 md:px-10; }
+  .lenke { @apply underline underline-offset-4 decoration-gronn decoration-2 hover:text-gronn transition-colors; }
+  .knapp { @apply inline-flex items-center gap-2 min-h-12 px-6 bg-gronn text-black font-bold rounded-sm hover:bg-white transition-colors; }
+
+  /* Innholdet i nyhetspostene kommer ferdig formatert */
+  .post { @apply text-tekst text-lg leading-relaxed space-y-4; overflow-wrap: anywhere; }
+  .post a { @apply text-white underline underline-offset-4 decoration-gronn; }
+  .post img { @apply block w-full h-auto my-6; }
+  .post ul { @apply list-disc pl-5; }
+  .post ol { @apply list-decimal pl-5; }
+  .post h1, .post h2, .post h3 { @apply text-white text-xl font-bold pt-2; }
 }
 
-::-webkit-scrollbar-track {
-  background: #000000;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #262626;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #3fb950;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
 }

@@ -1,108 +1,62 @@
-import React, { useState } from 'react';
-import { Search, Menu, X } from 'lucide-react';
-import { siteData } from '../config/siteData';
+import { useState } from 'react';
+import { Menu, X } from 'lucide-react';
+import { meny } from '../config/siteData';
 import { Logo } from './Logo';
 
-interface HeaderProps {
-  activeTab: string;
-  setActiveTab: (tabId: string) => void;
-  onOpenSearch: () => void;
-}
+const Merke = ({ tekst }: { tekst: string }) => (
+  <span className="bg-gronn text-black text-xs font-bold leading-none px-1.5 py-1 rounded-sm">{tekst}</span>
+);
 
-export const Header: React.FC<HeaderProps> = ({ activeTab, setActiveTab, onOpenSearch }) => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const handleNavClick = (id: string) => {
-    setActiveTab(id);
-    setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
+export function Header({ aktiv }: { aktiv: string }) {
+  const [aapen, setAapen] = useState(false);
   return (
-    <header className="sticky top-0 z-40 bg-black/95 backdrop-blur-sm border-b border-neutral-900 px-4 md:px-12 py-3.5">
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
-        
-        {/* Logo Left */}
-        <button
-          onClick={() => handleNavClick('start')}
-          className="flex items-center text-white group focus:outline-none"
-          aria-label="Gå til forside"
-        >
-          <Logo className="h-9 md:h-11 w-auto text-white group-hover:text-emerald-400 transition-colors" />
-        </button>
-
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center space-x-8">
-          {siteData.navigation.map((item) => {
-            const isActive = activeTab === item.id;
-            return (
-              <div key={item.id} className="relative flex flex-col items-center">
-                <button
-                  onClick={() => handleNavClick(item.id)}
-                  className={`text-base font-normal transition-colors py-1 ${
-                    isActive ? 'text-white font-medium' : 'text-gray-300 hover:text-white'
-                  }`}
-                >
-                  {item.label}
-                </button>
-                {/* Active Indicator: Bright Green Line under active menu item */}
-                {isActive && (
-                  <div className="w-8 h-[5px] bg-[#3fb950] rounded-sm mt-1 animate-in fade-in duration-200" />
-                )}
-              </div>
-            );
-          })}
-
-          {/* Search Button */}
-          <button
-            onClick={onOpenSearch}
-            aria-label="Søk på siden"
-            className="text-white hover:text-emerald-400 transition-colors ml-2 p-1 focus:outline-none"
-          >
-            <Search className="w-5 h-5" />
-          </button>
+    <header className="sticky top-0 z-40 bg-black border-b border-linje">
+      <div className="mx-auto max-w-7xl px-5 md:px-10 h-18 flex items-center justify-between gap-6">
+        <a href="#start" aria-label="laviso.no, til forsiden" onClick={() => setAapen(false)}>
+          <Logo className="h-9 md:h-10 w-auto" />
+        </a>
+        <nav className="hidden lg:flex h-full items-stretch gap-7" aria-label="Hovedmeny">
+          {meny.map((m) => (
+            <a
+              key={m.id}
+              href={`#${m.id}`}
+              aria-current={aktiv === m.id ? 'page' : undefined}
+              className={`flex items-center gap-2 border-b-4 pt-1 whitespace-nowrap transition-colors ${
+                aktiv === m.id ? 'border-gronn text-white' : 'border-transparent text-tekst hover:text-white'
+              }`}
+            >
+              {m.navn}
+              {m.merke && <Merke tekst={m.merke} />}
+            </a>
+          ))}
         </nav>
-
-        {/* Mobile controls */}
-        <div className="flex md:hidden items-center gap-3">
-          <button
-            onClick={onOpenSearch}
-            className="text-white p-2 hover:text-emerald-400"
-            aria-label="Søk"
-          >
-            <Search className="w-6 h-6" />
-          </button>
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="text-white p-2 focus:outline-none"
-            aria-label="Meny"
-          >
-            {mobileMenuOpen ? <X className="w-7 h-7" /> : <Menu className="w-7 h-7" />}
-          </button>
-        </div>
-
+        <button
+          className="lg:hidden size-11 -mr-2 grid place-items-center"
+          onClick={() => setAapen(!aapen)}
+          aria-expanded={aapen}
+          aria-label={aapen ? 'Lukk meny' : 'Åpne meny'}
+        >
+          {aapen ? <X /> : <Menu />}
+        </button>
       </div>
-
-      {/* Mobile Menu Dropdown */}
-      {mobileMenuOpen && (
-        <div className="md:hidden mt-4 pb-6 border-t border-neutral-800 pt-4 px-2 space-y-3 bg-black">
-          {siteData.navigation.map((item) => {
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleNavClick(item.id)}
-                className={`w-full text-left px-4 py-3 text-lg rounded-lg flex items-center justify-between ${
-                  isActive ? 'text-white bg-neutral-900 font-medium' : 'text-neutral-300 hover:bg-neutral-900/50'
-                }`}
-              >
-                <span>{item.label}</span>
-                {isActive && <div className="w-3 h-3 rounded-full bg-[#3fb950]" />}
-              </button>
-            );
-          })}
-        </div>
+      {aapen && (
+        <nav className="lg:hidden border-t border-linje px-5 pb-4" aria-label="Hovedmeny">
+          {meny.map((m) => (
+            <a
+              key={m.id}
+              href={`#${m.id}`}
+              onClick={() => setAapen(false)}
+              aria-current={aktiv === m.id ? 'page' : undefined}
+              className={`flex items-center gap-3 py-3.5 text-lg border-b border-linje last:border-0 ${
+                aktiv === m.id ? 'text-gronn' : 'text-white'
+              }`}
+            >
+              {m.navn}
+              {m.merke && <Merke tekst={m.merke} />}
+            </a>
+          ))}
+        </nav>
       )}
     </header>
   );
-};
+}

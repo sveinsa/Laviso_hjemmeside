@@ -1,157 +1,61 @@
-import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Play, Pause, Code, ExternalLink } from 'lucide-react';
-import { siteData } from '../../config/siteData';
+import { galleri, kontakt } from '../../config/siteData';
+import { poster, Print3dTips, visDato } from '../PostListe';
 
-interface StartPageProps {
-  onNavigateToContact: () => void;
-}
+const innganger = [
+  { id: 'produkter', navn: 'Produkter og tjenester', tekst: 'Sport, portrett, drone, prosjekt og film', bilde: 'studio.jpg', alt: 'Katt på hvit bakgrunn i fotostudio' },
+  { id: 'priser', navn: 'Priser', tekst: 'Kr 1 300,- per time, med fornøydgaranti', bilde: 'hopp.jpg', alt: 'Konfirmant i dress svever på terrengsykkel' },
+  { id: 'om', navn: 'Om fotografen', tekst: 'Svein Sæterbø, Byåsen', bilde: 'svein.jpg', alt: 'Svein Sæterbø med kamera' },
+];
 
-export const StartPage: React.FC<StartPageProps> = ({ onNavigateToContact }) => {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(true);
-  const [useIframeEmbed, setUseIframeEmbed] = useState(false);
-
-  const slides = siteData.start.carouselImages;
-
-  useEffect(() => {
-    if (!isPlaying || useIframeEmbed) return;
-    const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % slides.length);
-    }, 4500);
-    return () => clearInterval(timer);
-  }, [isPlaying, useIframeEmbed, slides.length]);
-
-  const handlePrev = () => {
-    setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length);
-  };
-
-  const handleNext = () => {
-    setCurrentIndex((prev) => (prev + 1) % slides.length);
-  };
-
+export function StartPage() {
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 space-y-10 animate-in fade-in duration-300">
-      
-      {/* Top Header Text matching Screenshot #7 */}
-      <div className="text-center space-y-2 max-w-2xl mx-auto font-sans">
-        <h1 className="text-lg md:text-xl text-gray-200 font-light tracking-wide leading-relaxed">
-          {siteData.start.headingLine1}
-        </h1>
-        <p className="text-base md:text-lg text-gray-300 font-light">
-          {siteData.start.headingLine2}
-        </p>
-        <p className="text-base md:text-lg text-gray-200 font-light pt-0.5">
-          {siteData.start.headingLine3Prefix}
-          <button
-            onClick={onNavigateToContact}
-            className="underline underline-offset-4 decoration-emerald-500 hover:text-emerald-400 font-normal transition-colors focus:outline-none"
-          >
-            {siteData.start.linkText}
-          </button>
-          {siteData.start.headingLine3Suffix}
-        </p>
+    <>
+      {/* Karusellen henter bildene fra mappen «Forside» i Google Drive. Toppen med hjelpeknapper beskjæres bort. */}
+      <div className="relative overflow-hidden h-[70vw] max-h-[calc(100svh-13rem)] min-h-72">
+        <iframe src={galleri.forside} title="Utvalgte bilder" className="absolute inset-x-0 -top-8 w-full h-[calc(100%+2rem)] border-0" />
       </div>
 
-      {/* Main Feature Image Carousel */}
-      <div className="relative max-w-2xl mx-auto bg-black rounded-3xl overflow-hidden border border-neutral-900 shadow-2xl">
-        
-        {/* Top Right Controls Overlay matching screenshot #7: < /> and Pause/Play */}
-        <div className="absolute top-4 right-4 z-20 flex items-center gap-2 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-neutral-800">
-          <button
-            onClick={() => setUseIframeEmbed(!useIframeEmbed)}
-            title={useIframeEmbed ? "Vis interaktiv karusell" : "Vis GitHub Pages iframe embed"}
-            className={`p-1 rounded-full transition-colors ${
-              useIframeEmbed ? 'text-emerald-400' : 'text-neutral-400 hover:text-white'
-            }`}
-          >
-            <Code className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => setIsPlaying(!isPlaying)}
-            title={isPlaying ? "Pausesidevisning" : "Spill av sidevisning"}
-            className="text-neutral-400 hover:text-white p-1 rounded-full transition-colors"
-          >
-            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-          </button>
+      <section className="ramme pt-10 md:pt-14 grid lg:grid-cols-[1.6fr_1fr] gap-8 lg:items-end">
+        <div>
+          <h1 className="tittel">Behov for sportsfotograf på Byåsen/Trondheim?</h1>
+          <p className="broed mt-5 md:text-xl">Sport, portrett, konfirmant, eller kanskje sporty konfirmant?</p>
         </div>
+        <div className="flex flex-wrap items-center gap-x-7 gap-y-4 lg:justify-end">
+          <a href="#kontakt" className="knapp">Kontakt Svein</a>
+          <a href={`tel:+47${kontakt.telefon.replace(/\s/g, '')}`} className="lenke text-lg whitespace-nowrap">{kontakt.telefon}</a>
+        </div>
+      </section>
 
-        {/* Carousel Content */}
-        {useIframeEmbed ? (
-          <div className="w-full h-[650px] relative bg-neutral-950 flex flex-col">
-            <iframe
-              src={siteData.meta.externalCarouselUrl}
-              title="Laviso Galleri Forside Embed"
-              className="w-full h-full border-0"
-              loading="lazy"
-            />
-            <div className="p-3 bg-neutral-900 border-t border-neutral-800 text-center text-xs text-neutral-400 flex items-center justify-center gap-2">
-              <span>Viser direkte fra GitHub Pages repository</span>
-              <a
-                href={siteData.meta.externalCarouselUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-emerald-400 hover:underline flex items-center gap-1"
-              >
-                Åpne eksternt <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
-          </div>
+      <section className="ramme mt-20 md:mt-28 grid sm:grid-cols-3 gap-8" aria-label="Snarveier">
+        {innganger.map((i) => (
+          <a key={i.id} href={`#${i.id}`} className="group">
+            <img src={`./bilder/${i.bilde}`} alt={i.alt} className="w-full aspect-[4/3] object-cover opacity-90 group-hover:opacity-100 transition-opacity" />
+            <h2 className="text-xl mt-4 group-hover:text-gronn transition-colors">{i.navn}</h2>
+            <p className="text-dempet mt-1">{i.tekst}</p>
+          </a>
+        ))}
+      </section>
+
+      <section className="ramme mt-20 md:mt-28">
+        <div className="flex items-baseline justify-between border-b border-linje pb-4 mb-8">
+          <h2 className="undertittel">Nyheter</h2>
+          {poster.length > 0 && <a href="#nyheter" className="lenke">Alle nyheter</a>}
+        </div>
+        {poster.length === 0 ? (
+          <Print3dTips />
         ) : (
-          <div className="relative flex flex-col items-center">
-            
-            {/* Image Slide */}
-            <div className="relative w-full h-[580px] sm:h-[650px] bg-black flex items-center justify-center overflow-hidden">
-              <img
-                src={slides[currentIndex].url}
-                alt={slides[currentIndex].caption}
-                className="w-full h-full object-cover transition-opacity duration-500 animate-in fade-in"
-              />
-
-              {/* Left Arrow Button */}
-              <button
-                onClick={handlePrev}
-                aria-label="Forrige bilde"
-                className="absolute left-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center border border-neutral-800 hover:border-emerald-500/50 transition-all focus:outline-none"
-              >
-                <ChevronLeft className="w-6 h-6" />
-              </button>
-
-              {/* Right Arrow Button */}
-              <button
-                onClick={handleNext}
-                aria-label="Neste bilde"
-                className="absolute right-4 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center border border-neutral-800 hover:border-emerald-500/50 transition-all focus:outline-none"
-              >
-                <ChevronRight className="w-6 h-6" />
-              </button>
-
-              {/* Watermark Overlay */}
-              <div className="absolute bottom-12 right-6 text-white/50 text-sm font-sans tracking-wide pointer-events-none drop-shadow">
-                laviso.no
-              </div>
-            </div>
-
-            {/* Pagination Dots Container matching screenshot #7 */}
-            <div className="w-full py-3 bg-black/90 flex items-center justify-center border-t border-neutral-900">
-              <div className="flex items-center gap-2">
-                {slides.map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setCurrentIndex(idx)}
-                    aria-label={`Gå til lysbilde ${idx + 1}`}
-                    className={`h-2 rounded-full transition-all duration-300 ${
-                      idx === currentIndex ? 'w-7 bg-[#3fb950]' : 'w-2 bg-neutral-700 hover:bg-neutral-500'
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-
-          </div>
+          <ul>
+            {poster.slice(0, 3).map((p) => (
+              <li key={p.id} className="border-b border-linje">
+                <a href="#nyheter" className="group grid sm:grid-cols-[11rem_1fr] gap-1 py-5">
+                  <span className="text-dempet">{visDato(p.dato)}</span>
+                  <span className="text-xl group-hover:text-gronn transition-colors">{p.tittel}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         )}
-
-      </div>
-
-    </div>
+      </section>
+    </>
   );
-};
+}
