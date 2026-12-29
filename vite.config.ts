@@ -7,4 +7,6 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
+  // forslag.html er et designforslag og kan slettes når designet er valgt
+  build: { rollupOptions: { input: ['index.html', 'forslag.html'] } },
 });

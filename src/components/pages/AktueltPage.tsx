@@ -4,7 +4,7 @@ import { poster, type Post } from '../../config/siteData';
 const visDato = (iso: string) =>
   new Date(iso).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Oslo' });
 
-function Innlegg({ post }: { post: Post }) {
+export function Innlegg({ post }: { post: Post }) {
   const tekst = useRef<HTMLDivElement>(null);
   const [aapen, setAapen] = useState(false);
   const [lang, setLang] = useState(false);
