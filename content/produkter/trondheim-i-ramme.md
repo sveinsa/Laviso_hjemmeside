@@ -15,9 +15,9 @@ eksempel: false
 ---
 Midtbyen med Nidelva, bruene og bebyggelsen rundt. Nidarosdomen og de andre bygningene står opp fra kartet. Husene er grå, terrenget hvitt og vannet blått.
 
-**Egenutviklet ramme**
+**Rammen**
 
-Rammen er tegnet og utviklet på Byåsen. To løse føtter klikkes fast bak, og du velger hvordan modellen skal stå:
+Rammen er eget design. To løse føtter klikkes fast bak, og du velger hvordan modellen skal stå:
 
 - **Bratt**, nesten som et bilde på hylla
 - **Slakt**, mer tilbakelent, så du ser ned på landskapet
