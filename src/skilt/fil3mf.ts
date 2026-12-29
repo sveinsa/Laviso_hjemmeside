@@ -1,4 +1,4 @@
-// Lager en 3MF-fil med to deler: platen (filament 1) og tekst, symbol og kant (filament 2).
+// Lager en 3MF-fil med platen (filament 1), tekst, motiv og kant (filament 2) og aksent (filament 3).
 import earcut from 'earcut';
 import { strToU8, zipSync } from 'fflate';
 import { ellipse, HODE, LOMME, RELIEFF, SKRUE, TYKKELSE, type Flate, type P, type Skilt } from './geometri';
@@ -39,39 +39,74 @@ class Nett {
   }
 }
 
+const flateinnhold = (p: P[]) => { let s = 0; p.forEach(([x, y], i) => { const q = p[(i + 1) % p.length]; s += x * q[1] - q[0] * y; }); return Math.abs(s / 2); };
+const inni = ([x, y]: P, p: P[]) => { let i = false; for (let a = 0, b = p.length - 1; a < p.length; b = a++) if (p[a][1] > y !== p[b][1] > y && x < ((p[b][0] - p[a][0]) * (y - p[a][1])) / (p[b][1] - p[a][1]) + p[a][0]) i = !i; return i; };
+/** Toppen av platen rundt innfelt tekst, med øyene inni bokstavene */
+function rundt(plate: P[], flater: Flate[], hull: P[][]): Flate[] {
+  const omraader = [plate, ...flater.flatMap((f) => f.hull)].map((ytre) => ({ ytre, hull: [] as P[][], a: flateinnhold(ytre) })).sort((x, y) => x.a - y.a);
+  for (const h of [...flater.map((f) => f.ytre), ...hull]) { const a = flateinnhold(h); omraader.find((o) => o.a > a && inni(h[0], o.ytre))?.hull.push(h); }
+  return omraader;
+}
+/** Hver kant skal deles av nøyaktig to trekanter */
+function tett(n: Nett) {
+  const k = new Map<number, number>(), N = n.v.length;
+  for (const [a, b, c] of n.t) for (const [p, q] of [[a, b], [b, c], [c, a]]) { const i = p * N + q; if (k.has(i)) return false; k.set(i, 1); }
+  for (const i of k.keys()) if (!k.has((i % N) * N + Math.floor(i / N))) return false;
+  return true;
+}
+/** Bygger 3D-modellen. Skulle noe ikke bli helt tett, prøves det på nytt med en annen forskyvning. */
 export function lagNett(s: Skilt) {
-  const plate = new Nett(), tekst = new Nett();
-  const ring = (r: number) => s.skruer.map(([x, y]) => ellipse(x, y, r, r, 40));
-  const smaa = ring(SKRUE), store = ring(HODE), knekk = TYKKELSE - (HODE - SKRUE); // 45 graders forsenkning
+  let r = bygg(s, 1);
+  for (let i = 2; i < 18 && ![r.plate, r.tekst, r.aksent].every(tett); i++) r = bygg(s, i);
+  return r;
+}
+
+function bygg(s: Skilt, fro: number) {
+  const plate = new Nett(), tekst = new Nett(), aksent = new Nett();
+  const hel = (p: P[]) => p.map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000] as P);
+  const ring = (r: number) => s.skruer.map(([x, y]) => hel(ellipse(x, y, r, r, 40)));
+  const kant = hel(s.plate), smaa = ring(SKRUE), store = ring(HODE), knekk = TYKKELSE - (HODE - SKRUE); // 45 graders forsenkning
   const lommer = s.lommer.map((l): P[] => [[l.x, l.y], [l.x + l.b, l.y], [l.x + l.b, l.y + l.h], [l.x, l.y + l.h]]);
-  plate.lokk({ ytre: s.plate, hull: [...smaa, ...lommer] }, 0, false);
-  plate.lokk({ ytre: s.plate, hull: store }, TYKKELSE, true);
-  plate.vegg(s.plate, 0, s.plate, TYKKELSE, true);
+  // Noen bokstaver har kanter på nøyaktig samme linje, og da kan trekantene bomme på hverandre. En forskyvning på 2 tusendels mm løser det.
+  let nr = fro * 1013;
+  const str = 0.0014 + 0.001 * Math.min(fro, 6);
+  // Hjelper ikke det, fjernes også punkter som knapt flytter linjen
+  const eps = 0.008 * Math.max(0, fro - 4);
+  const glatt = (p: P[]) => { if (!eps) return p; const r = [...p]; for (let i = 0; i < r.length && r.length > 4;) { const a = r[(i + r.length - 1) % r.length], b = r[i], c = r[(i + 1) % r.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > 1e-6 && Math.abs((c[0] - a[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (c[1] - a[1])) / l < eps) r.splice(i, 1); else i++; } return r; };
+  const rist = (p: P[]) => hel(glatt(p).map(([x, y]) => { nr++; return [x + str * Math.sin(nr * 12.9898), y + str * Math.sin(nr * 78.233)] as P; }));
+  const deler = ([[tekst, s.relieff], [aksent, s.aksent]] as const).map(([n, f]) => [n, f.map((x) => ({ ytre: rist(x.ytre), hull: x.hull.map(rist) }))] as const);
+  const [z0, z1] = s.innfelt ? [TYKKELSE - RELIEFF, TYKKELSE] : [TYKKELSE, TYKKELSE + RELIEFF];
+
+  plate.lokk({ ytre: kant, hull: [...smaa, ...lommer] }, 0, false);
+  plate.vegg(kant, 0, kant, TYKKELSE, true);
   smaa.forEach((r, i) => { plate.vegg(r, 0, r, knekk, false); plate.vegg(r, knekk, store[i], TYKKELSE, false); });
   for (const l of lommer) { plate.vegg(l, 0, l, LOMME, false); plate.lokk({ ytre: l, hull: [] }, LOMME, false); }
-  // Noen bokstaver har kanter på nøyaktig samme linje, og da kan trekantene bomme på hverandre. En forskyvning på 2 tusendels mm løser det.
-  let nr = 0;
-  const rist = (p: P[]) => p.map(([x, y]) => { nr++; return [x + 0.002 * Math.sin(nr * 12.9898), y + 0.002 * Math.sin(nr * 78.233)] as P; });
-  for (const flate of s.relieff) {
-    const f = { ytre: rist(flate.ytre), hull: flate.hull.map(rist) };
-    tekst.lokk(f, TYKKELSE, false); tekst.lokk(f, TYKKELSE + RELIEFF, true);
-    tekst.vegg(f.ytre, TYKKELSE, f.ytre, TYKKELSE + RELIEFF, true);
-    for (const h of f.hull) tekst.vegg(h, TYKKELSE, h, TYKKELSE + RELIEFF, false);
+  if (s.innfelt) for (const f of rundt(kant, deler.flatMap(([, fl]) => fl), store)) plate.lokk(f, TYKKELSE, true);
+  else plate.lokk({ ytre: kant, hull: store }, TYKKELSE, true);
+  for (const [n, flater] of deler) for (const f of flater) {
+    n.lokk(f, z0, false); n.lokk(f, z1, true);
+    n.vegg(f.ytre, z0, f.ytre, z1, true);
+    for (const h of f.hull) n.vegg(h, z0, h, z1, false);
+    if (s.innfelt) { // fordypningen i platen
+      plate.lokk(f, z0, true); plate.vegg(f.ytre, z0, f.ytre, z1, false);
+      for (const h of f.hull) plate.vegg(h, z0, h, z1, true);
+    }
   }
-  return { plate, tekst };
+  return { plate, tekst, aksent };
 }
 
 const trygg = (s: string) => s.replace(/[<>&"']/g, '');
-export function lag3mf(s: Skilt, farger: { bunn: string; farge: string }): Uint8Array {
-  const { plate, tekst } = lagNett(s), n1 = trygg(`Plate, ${farger.bunn}`), n2 = trygg(`Tekst, ${farger.farge}`);
+export function lag3mf(s: Skilt, farger: { bunn: string; farge: string; aksent: string }): Uint8Array {
+  const nett = lagNett(s);
+  const deler = ([[nett.plate, `Plate, ${farger.bunn}`], [nett.tekst, `Tekst og motiv, ${farger.farge}`], [nett.aksent, `Aksent, ${farger.aksent}`]] as const).filter(([n]) => n.t.length).map(([n, navn], i) => ({ n, navn: trygg(navn), id: i + 1 }));
   const hode = '<?xml version="1.0" encoding="UTF-8"?>\n';
   const del = (id: number, navn: string, f: number) => `<part id="${id}" subtype="normal_part"><metadata key="name" value="${navn}"/><metadata key="extruder" value="${f}"/></part>`;
   const filer = {
     '[Content_Types].xml': `${hode}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`,
     '_rels/.rels': `${hode}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`,
     // Midt på en byggeplate på 256 × 256 mm
-    '3D/3dmodel.model': `${hode}<model unit="millimeter" xml:lang="nb-NO" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">Navneskilt</metadata><metadata name="Designer">Sæterbø Foto &amp; Print, laviso.no</metadata><resources>${plate.xml(1, n1)}${tekst.xml(2, n2)}<object id="3" type="model" name="Navneskilt"><components><component objectid="1"/><component objectid="2"/></components></object></resources><build><item objectid="3" transform="1 0 0 0 1 0 0 0 1 128 128 0"/></build></model>`,
-    'Metadata/model_settings.config': `${hode}<config><object id="3"><metadata key="name" value="Navneskilt"/><metadata key="extruder" value="1"/>${del(1, n1, 1)}${del(2, n2, 2)}</object></config>`,
+    '3D/3dmodel.model': `${hode}<model unit="millimeter" xml:lang="nb-NO" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">Navneskilt</metadata><metadata name="Designer">Sæterbø Foto &amp; Print, laviso.no</metadata><resources>${deler.map((d) => d.n.xml(d.id, d.navn)).join('')}<object id="9" type="model" name="Navneskilt"><components>${deler.map((d) => `<component objectid="${d.id}"/>`).join('')}</components></object></resources><build><item objectid="9" transform="1 0 0 0 1 0 0 0 1 128 128 0"/></build></model>`,
+    'Metadata/model_settings.config': `${hode}<config><object id="9"><metadata key="name" value="Navneskilt"/><metadata key="extruder" value="1"/>${deler.map((d) => del(d.id, d.navn, d.id)).join('')}</object></config>`,
   };
   return zipSync(Object.fromEntries(Object.entries(filer).map(([k, v]) => [k, strToU8(v)])), { level: 6 });
 }

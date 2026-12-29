@@ -1,7 +1,7 @@
 // Butikkserver for laviso.no. Kjører på Cloudflare og svarer på /api/*.
 // Kunden velger varer på nettsiden, men pris og frakt regnes alltid ut her.
 import data from './data.json';
-import { egen, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Levering, type Linje } from '../delt/butikk';
+import { egen, finnValg, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Levering, type Linje } from '../delt/butikk';
 import * as vipps from './vipps';
 
 export interface Env {
@@ -71,7 +71,7 @@ async function epost(env: Env, til: string, emne: string, tekst: string, nokkel:
 const selger = () => selgerLinjer(butikk).join('\n');
 const vilkarstekst = () => kapitler.map(([id, navn]) => `${navn.toUpperCase()}\n${vilkar[id]}`).join('\n\n');
 const varetekst = (o: Ordre) => [
-  ...(JSON.parse(o.linjer) as Linje[]).map((l) => `${l.antall} x ${l.tittel}${l.valg ? `, ${l.valg}` : ''}: ${kr(l.sum)}${l.notat ? `\n    ${l.notat}` : ''}${l.tilpasses ? '\n    Lages etter dine ønsker, uten angrerett' : ''}`),
+  ...(JSON.parse(o.linjer) as Linje[]).map((l) => `${l.antall} x ${l.tittel}${l.valg ? `, ${l.valg}` : ''}: ${kr(l.sum)}${l.notat ? `\n    ${l.notat}` : ''}${l.tilpasses ? '\n    Lages etter dine ønsker, uten angrerett' : ''}${l.info ? `\n    ${l.info}` : ''}`),
   summer(o),
 ].join('\n');
 const summer = (o: Ordre) => [
@@ -95,14 +95,14 @@ async function ordreEpost(env: Env, o: Ordre) {
     const s = skilt.find((x) => x.id === l.skiltId), vare = varer.find((v) => v.id === l.id);
     if (s) bilder.push({ filename: `${s.vare}-${bilder.length + 1}.${s.bilde.startsWith('/9j/') ? 'jpg' : 'png'}`, content: s.bilde, content_id: `bilde-${bilder.length + 1}` });
     const src = s ? `cid:bilde-${bilder.length}` : vare?.bilder[0] ? `${env.NETTSTED || 'https://laviso.svein-saterbo.workers.dev'}/${vare.bilder[0]}` : '';
-    return `<tr><td style="padding:12px 16px 12px 0;vertical-align:top;border-top:1px solid #ddd">${src ? `<img src="${rens(src)}" width="${s ? 280 : 140}" alt="${rens(l.tittel)}" style="display:block;border-radius:6px;max-width:100%">` : ''}</td><td style="padding:12px 0;vertical-align:top;border-top:1px solid #ddd"><strong>${l.antall} × ${rens(l.tittel)}</strong>${l.valg ? `<br>${rens(l.valg)}` : ''}${l.notat ? `<br>${rens(l.notat)}` : ''}${l.tilpasses ? '<br>Lages etter dine ønsker, uten angrerett' : ''}<br>${kr(l.sum)}</td></tr>`;
+    return `<tr><td style="padding:12px 16px 12px 0;vertical-align:top;border-top:1px solid #ddd">${src ? `<img src="${rens(src)}" width="${s ? 280 : 140}" alt="${rens(l.tittel)}" style="display:block;border-radius:6px;max-width:100%">` : ''}</td><td style="padding:12px 0;vertical-align:top;border-top:1px solid #ddd"><strong>${l.antall} × ${rens(l.tittel)}</strong>${l.valg ? `<br>${rens(l.valg)}` : ''}${l.notat ? `<br>${rens(l.notat)}` : ''}${l.tilpasses ? '<br>Lages etter dine ønsker, uten angrerett' : ''}${l.info ? `<br>${rens(l.info)}` : ''}<br>${kr(l.sum)}</td></tr>`;
   }).join('');
   const html = `<div style="font:16px/1.5 Arial,sans-serif;color:#222;max-width:640px">${avsnitt(hei)}<table style="border-collapse:collapse;width:100%">${rader}</table>${avsnitt(summer(o))}${avsnitt(slutt)}</div>`;
   const kunde = await epost(env, k.epost, `Ordrebekreftelse ${o.ref}`, `${hei}\n${varetekst(o)}\n${slutt}`, `${o.ref}-kunde`, { html, ...(bilder.length && { attachments: bilder }) });
   // Skilt ligger ved som 3MF, kartutsnitt som GeoJSON. Begge med bilde.
   const kart = skilt.filter((s) => s.bilde.startsWith('/9j/'));
   const filer = skilt.flatMap((s, i) => { const k = kart.includes(s), n = `${o.ref}-${k ? 'kart' : 'skilt'}-${i + 1}`; return [{ filename: `${n}.${k ? 'geojson' : '3mf'}`, content: s.fil }, { filename: `${n}.${k ? 'jpg' : 'png'}`, content: s.bilde }]; });
-  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}`, `${varetekst(o)}\n${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${skilt.length > kart.length ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og symbol.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
+  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}`, `${varetekst(o)}\n${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${skilt.length > kart.length ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og motiv, og filament 3 er aksentfargen hvis motivet har en.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
   if (kunde && meg) await env.DB.prepare('UPDATE ordre SET epost_sendt = 1 WHERE ref = ?').bind(o.ref).run();
 }
 
@@ -150,9 +150,9 @@ const nyId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.
 /** Tar imot et skilt eller et kartutsnitt rett før betaling: valgene, filen og bildet */
 async function nyttSkilt(env: Env, k: any) {
   if (mangler(env).length) throw new Feil(503, 'Nettbutikken er ikke åpen ennå.');
-  const vare = varer.find((v) => v.id === k.id && egen(v)), valg = vare?.valg.find((x) => x.navn === k.valg)?.navn;
+  const vare = varer.find((v) => v.id === k.id && egen(v)), valg = vare && finnValg(vare, k.valg)?.navn;
   if (!vare || !valg) throw new Feil(400, 'Velg størrelse.');
-  const u = lesEget(vare, k);
+  const u = lesEget(vare, { ...k, valg });
   if (typeof u === 'string') throw new Feil(400, u);
   const ok = (v: unknown, start: string, maks: number): v is string => typeof v === 'string' && v.startsWith(start) && v.length <= maks && /^[A-Za-z0-9+/]+={0,2}$/.test(v);
   // Skilt er 3MF og PNG. Kart er GeoJSON og JPEG.

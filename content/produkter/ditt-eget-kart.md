@@ -1,7 +1,8 @@
 ---
 tittel: Ditt eget kart
-pris: 990
-kort: Velg et område i Norge
+pris: 690
+tillegg_sommer: 200
+kort: Velg et område i Norge, og få det som 3D-kart i ramme
 kategorier:
   - 3D-kart
 bilder:
@@ -9,12 +10,16 @@ bilder:
   - bilder/butikk/i-printeren.jpg
 valg_navn: Størrelse
 valg:
+  - navn: 16 × 16 cm
+    pris: 690
   - navn: 20 × 20 cm
     pris: 990
   - navn: 24 × 24 cm
     pris: 1290
-leveringstid: Sendes innen 3–4 uker
+leveringstid: Sendes innen 3–4 uker etter at du har godkjent forslaget
 tilpasses: true
+etter_bestilling: Du får et forslag på e-post, og kartet printes først når du har godkjent det.
+garanti: "Fornøydgaranti: Er du ikke fornøyd med kartet, får du pengene tilbake."
 verktoy: kart
 utsnitt:
   - 3
@@ -24,12 +29,22 @@ utsnitt:
 rekkefolge: 4
 eksempel: false
 ---
-Et sted som betyr noe for deg: hytta, hjembygda eller favorittoppen. Velg området på kartet, så printes terrenget i 3D. Du blir kontaktet før printingen starter hvis noe i utsnittet bør justeres.
+Et sted som betyr noe for deg: hytta, hjembygda eller favorittoppen. Velg området på kartet, så printes terrenget i 3D.
 
-Du får bilde av kartutsnittet i ordrebekreftelsen.
+**Slik går det til**
+
+1. Du velger område, utseende og størrelse, og bestiller.
+2. Du får et forslag på e-post.
+3. Kartet printes når du har godkjent forslaget.
+
+**Kvalitet**
+
+Kartet lages på en moderne 3D-printer som får fram små høydeforskjeller, veger og løyper. Det bygges lag for lag, så på nært hold ser og kjenner du fine linjer. Overflaten er matt, og blir ikke like glatt som på en lakkert modell.
 
 **Materiale**
 
 Printet i PLA, en bioplast som lages av planter som mais i stedet for olje. Kartet er kortreist også: Det printes på Byåsen.
 
 PLA tåler ikke sterk varme. Ikke la kartet stå i direkte sol, i en varm bil eller tett på ovn og peis.
+
+Høydedata © Kartverket (CC BY 4.0). Kartdata © Kartverket og OpenStreetMap-bidragsytere (ODbL).

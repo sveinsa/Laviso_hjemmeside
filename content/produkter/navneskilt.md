@@ -1,6 +1,8 @@
 ---
 tittel: Navneskilt
-pris: 199
+pris: 149
+pris_cm2: 1.35
+tillegg_bilde: 50
 kort: Lag ditt eget skilt til dør, postkasse eller hytte
 kategorier:
   - Skilt
@@ -10,11 +12,9 @@ leveringstid: Sendes innen 1–2 uker
 valg_navn: Størrelse
 valg:
   - navn: 100 × 40 mm
-    pris: 199
   - navn: 160 × 70 mm
-    pris: 299
-  - navn: 220 × 100 mm
-    pris: 449
+  - navn: 160 × 110 mm
+  - navn: 200 × 100 mm
 verktoy: skilt
 farger:
   - navn: Svart
@@ -36,14 +36,15 @@ farger:
 tilpasses: true
 rekkefolge: 5
 ---
-Utform skiltet selv, og se resultatet mens du velger. Teksten er opphøyd og printet i sin egen farge, så den verken flasser av eller må males.
+Utform skiltet selv, og se det i 3D mens du velger. Motivene er tegnet for denne nettbutikken, og du kan også bruke din egen tegning.
 
-Skiltet printes i et værbestandig materiale som tåler sol, regn og frost.
+Tekst og motiv printes i egen farge, så de verken flasser av eller må males. Skiltet lages i et værbestandig materiale som tåler sol, regn og frost.
 
 **Dette går å printe**
 
-- Opptil tre linjer med 24 tegn, og to farger
-- Bokstaver på minst 4,5 mm. Blir teksten for liten, får du beskjed.
-- Streker på minst 0,7 mm. Tynnere detaljer i eget bilde faller bort.
+- Fra 60 × 30 mm til 200 × 200 mm
+- Opptil seks linjer med 24 tegn, og tre farger
+- Bokstaver på minst 4,5 mm. Blir teksten eller motivet for lite, får du beskjed.
+- Streker på minst 0,7 mm i egne bilder. Tynnere detaljer faller bort.
 
 Du får bilde av skiltet i ordrebekreftelsen.
