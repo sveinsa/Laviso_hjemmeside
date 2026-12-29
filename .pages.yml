@@ -160,7 +160,9 @@ content:
       - { name: verktoy, label: Byggeverktøy, type: select, options: { values: [skilt, kart] }, description: "Skilt åpner skiltbyggeren, og kart åpner kartvelgeren. Utgavene må da hete bredde × høyde, for eksempel 160 × 70 mm eller 24 × 24 cm." }
       - { name: pris_cm2, label: Skilt - pris per cm², type: number, description: Legges til grunnprisen over. Prisen rundes av så den ender på 9. }
       - { name: tillegg_bilde, label: Skilt - tillegg for eget bilde, type: number }
-      - { name: tillegg_sommer, label: Kart - tillegg for sommerkart, type: number }
+      - { name: tillegg_sommer, label: Kart - tillegg for sommerkart eller bykart i farger, type: number }
+      - { name: tillegg_bygg, label: Kart - tillegg for bygninger, type: number }
+      - { name: karttype, label: Kart - type, type: select, options: { values: [terreng, by] } }
       - { name: etter_bestilling, label: Beskjed etter bestilling, type: string, description: Står i prisberegningen og i ordrebekreftelsen. }
       - { name: garanti, label: Garanti, type: string, description: Står på varesiden og i ordrebekreftelsen. Vilkårene må si det samme. }
       - { name: utsnitt, label: Områdestørrelser i kartvelgeren (km), type: number, list: true }

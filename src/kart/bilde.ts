@@ -9,7 +9,7 @@ const hent = (z: number, x: number, y: number) => new Promise<HTMLImageElement>(
 });
 export async function tegnKart(u: Utsnitt, str: number) {
   const h = hjorner(u); let z = 5;
-  while (z < 17 && px(h.s, h.o, z)[0] - px(h.s, h.v, z)[0] < str * 0.8) z++;
+  while (z < 18 && px(h.s, h.o, z)[0] - px(h.s, h.v, z)[0] < str * 0.8) z++;
   const [x0, y0] = px(h.n, h.v, z), [x1, y1] = px(h.s, h.o, z), l = Object.assign(document.createElement('canvas'), { width: str, height: str }), c = l.getContext('2d')!;
   const kx = str / (x1 - x0), ky = str / (y1 - y0), jobb: Promise<void>[] = [];
   for (let x = Math.floor(x0 / 256); x <= x1 / 256; x++) for (let y = Math.floor(y0 / 256); y <= y1 / 256; y++)

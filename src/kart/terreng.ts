@@ -1,13 +1,16 @@
 // Lager en enkel 3D-modell av utsnittet, med ekte høyder, vann, veger og skiløyper.
-import { hjorner, type Utsnitt } from '../../delt/kart';
+import { hjorner, lengde, type Utsnitt } from '../../delt/kart';
 import { flate, trekanter, type Del } from '../vis3d';
+import { bykart, BYPALETT, byggDeler, hentBy, type Bydata } from './by';
 
 /** Fargene i modellen. Rammen er svart i begge. */
 export const PALETT = {
   sommer: { vann: '#2f6ea5', skog: '#557f38', myr: '#9aa77d', dyrka: '#d8c25f', fjell: '#b7ad95', tettsted: '#c98f74', park: '#86ac45', veg: '#383a37', hovedveg: '#b93a2c' },
   vinter: { vann: '#3a78ad', land: '#f3f2ee', veg: '#55585a', loype: '#d3342b' },
+  ...BYPALETT,
 } as const;
-export const FARGENAVN: Record<string, string> = { vann: 'Vann', skog: 'Skog', myr: 'Myr', dyrka: 'Dyrka mark', fjell: 'Fjell og åpent land', tettsted: 'Tettsted', park: 'Park', veg: 'Veger', hovedveg: 'Hovedveger', land: 'Snø', loype: 'Skiløyper' };
+export const FARGENAVN: Record<string, string> = { vann: 'Vann', skog: 'Skog', myr: 'Myr', dyrka: 'Dyrka mark', fjell: 'Fjell og åpent land', tettsted: 'Tettsted', park: 'Park', veg: 'Veger', hovedveg: 'Hovedveger', land: 'Snø', loype: 'Skiløyper', bane: 'Bane', bygg: 'Bygninger', landemerke: 'Kirker og landemerker' };
+export const fargenavn = (stil: string, k: string) => (k === 'land' && stil !== 'vinter' ? 'Bakken' : k === 'veg' && stil in BYPALETT ? 'Gater' : FARGENAVN[k]);
 const T = 1024, G = 210, RAMME = 0.075; // bildepunkter, ruter i terrenget, rammebredde
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
@@ -20,7 +23,7 @@ const meter = (lat: number, lon: number) => [(lon * Math.PI) / 180 * 6378137, Ma
 
 async function hoyder(u: Utsnitt, signal: AbortSignal) {
   const h = hjorner(u); let z = 7; const px = (lat: number, lon: number) => { const n = 256 * 2 ** z, f = (lat * Math.PI) / 180; return [((lon + 180) / 360) * n, ((1 - Math.log(Math.tan(f) + 1 / Math.cos(f)) / Math.PI) / 2) * n]; };
-  while (z < 14 && px(h.s, h.o)[0] - px(h.s, h.v)[0] < G * 1.15) z++;
+  while (z < 15 && px(h.s, h.o)[0] - px(h.s, h.v)[0] < G * 1.15) z++;
   const [x0, y0] = px(h.n, h.v), [x1, y1] = px(h.s, h.o), X = Math.floor(x0 / 256), Y = Math.floor(y0 / 256), nx = Math.floor(x1 / 256) - X + 1, ny = Math.floor(y1 / 256) - Y + 1;
   const [, c] = lerret(nx * 256, ny * 256), jobb: Promise<void>[] = [];
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) jobb.push(bildeFra(`https://elevation-tiles-prod.s3.amazonaws.com/terrarium/${z}/${X + i}/${Y + j}.png`, signal).then((b) => { c.drawImage(b, i * 256, j * 256); }));
@@ -80,22 +83,29 @@ export function tegnRamme(str: number, navn: string, km: number) {
   c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = Math.max(1, str / 700); c.strokeRect(r, r, str - 2 * r, str - 2 * r);
   c.fillStyle = '#efeee9'; c.textBaseline = 'middle'; c.textAlign = 'center';
   if (navn) { const t = navn.toUpperCase(); let s = r * 0.5; c.letterSpacing = `${s * 0.16}px`; do { c.font = `600 ${s}px "Hanken Grotesk Variable", sans-serif`; s *= 0.94; } while (c.measureText(t).width > str * 0.8); c.fillText(t, str / 2, r * 0.54); c.letterSpacing = '0px'; }
-  const steg = [0.5, 1, 2, 5].find((x) => x >= km / 8) ?? 5, lb = (steg / km) * (str - 2 * r), y = str - r * 0.52, x = r * 1.35, s = r * 0.36;
+  const steg = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5].find((x) => x >= km / 8) ?? 5, lb = (steg / km) * (str - 2 * r), y = str - r * 0.52, x = r * 1.35, s = r * 0.36;
   c.font = `600 ${s}px "Hanken Grotesk Variable", sans-serif`; c.textAlign = 'right'; c.fillText('0', x - s * 0.3, y); c.strokeStyle = '#efeee9'; c.lineWidth = Math.max(1, r * 0.05); c.strokeRect(x, y - s * 0.22, lb, s * 0.44); c.fillRect(x, y - s * 0.22, lb / 2, s * 0.44);
-  c.textAlign = 'left'; c.fillText(`${String(steg).replace('.', ',')} km`, x + lb + s * 0.35, y);
+  c.textAlign = 'left'; c.fillText(lengde(steg), x + lb + s * 0.35, y);
   const nx = str - r * 1.5; c.textAlign = 'right'; c.fillText('N', nx - s * 0.2, y); c.beginPath(); c.moveTo(nx + s * 0.42, y - s * 0.5); c.lineTo(nx + s * 0.8, y + s * 0.42); c.lineTo(nx + s * 0.42, y + s * 0.2); c.lineTo(nx + s * 0.04, y + s * 0.42); c.closePath(); c.fill();
   return l;
 }
 
-export interface Terreng { h: Float32Array; farger: HTMLCanvasElement; km: number }
+export interface Terreng { h: Float32Array; farger: HTMLCanvasElement; km: number; by?: { d: Bydata; sjo: Uint8ClampedArray; stil: 'lys' | 'farger'; bygg: boolean } }
 export async function hentTerreng(u: Utsnitt, signal: AbortSignal): Promise<Terreng> {
+  if (u.stil === 'lys' || u.stil === 'farger') {
+    const k = hjorner(u), [vx, sy] = meter(k.s, k.v), [ox, ny] = meter(k.n, k.o);
+    const [h, d, vann] = await Promise.all([hoyder(u, signal), hentBy(u, signal), bildeFra(`https://wms.geonorge.no/skwms1/wms.topo?service=WMS&version=1.3.0&request=GetMap&layers=kd_vannflate,fkb_vann,vann_omrade&styles=&crs=EPSG:3857&bbox=${vx},${sy},${ox},${ny}&width=${T}&height=${T}&format=image/png&transparent=true`, signal)]);
+    const [l, c] = lerret(T); c.drawImage(vann, 0, 0, T, T);
+    return { h, farger: l, km: u.km, by: { d, sjo: c.getImageData(0, 0, T, T).data, stil: u.stil, bygg: !!u.bygg } };
+  }
   const [h, farger] = await Promise.all([hoyder(u, signal), fargekart(u, signal)]);
   return { h, farger, km: u.km };
 }
-/** Modellen er 2 enheter bred uten ramme */
-export function terrengDeler(t: Terreng, navn: string): Del[] {
+export interface Modell { deler: Del[]; /** Bygg som er store nok, og alle i utsnittet */ med?: number; alle?: number }
+/** Modellen er 2 enheter bred uten ramme. mm er bredden når den er printet. */
+export function terrengDeler(t: Terreng, navn: string, mm: number): Modell {
   let lav = 1e9, hoy = -1e9; for (const x of t.h) { lav = Math.min(lav, x); hoy = Math.max(hoy, x); }
-  const pr = 2 / (t.km * 1000), bunn = 0.1, ov = Math.min(2.4, 0.46 / Math.max(0.02, (hoy - lav) * pr)), n = G + 1; // høydene overdrives litt, som i modellene
+  const pr = 2 / (t.km * 1000), bunn = 0.1, ov = Math.min(t.by ? 1.35 : 2.4, 0.46 / Math.max(0.02, (hoy - lav) * pr)), n = G + 1; // høydene overdrives litt, som i modellene
   const z = (i: number, j: number) => bunn + (t.h[Math.min(G, Math.max(0, j)) * n + Math.min(G, Math.max(0, i))] - lav) * pr * ov;
   const pos = new Float32Array(G * G * 18), norm = new Float32Array(G * G * 18), uv = new Float32Array(G * G * 12); let p = 0, q = 0;
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) for (const [a, b] of [[0, 1], [1, 1], [1, 0], [0, 1], [1, 0], [0, 0]]) {
@@ -106,5 +116,10 @@ export function terrengDeler(t: Terreng, navn: string): Del[] {
   const R = 1 + 2 * RAMME, topp = 0.17, v: number[][] = [], tr: number[][] = [];
   for (const [r, ut] of [[R - 0.004, 1], [1, 0]] as const) { const o = v.length; for (const [x, y] of [[-r, -r], [r, -r], [r, r], [-r, r]]) v.push([x, y, 0], [x, y, topp]); for (let i = 0; i < 4; i++) { const a = o + i * 2, b = o + ((i + 1) % 4) * 2; tr.push(...(ut ? [[a, b, b + 1], [a, b + 1, a + 1]] : [[a, b + 1, b], [a, a + 1, b + 1]])); } }
   const [s, c] = lerret(512); c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 46; c.shadowOffsetX = 12; c.shadowOffsetY = 18; c.fillRect(92, 92, 328, 328);
-  return [flate((2 * R * 512) / 328, (2 * R * 512) / 328, -0.004, s, true), { pos, norm, uv, tekstur: t.farger }, { ...trekanter(v, tr), farge: '#1b1c1a' }, flate(2 * R, 2 * R, topp, tegnRamme(1024, navn, t.km))];
+  let farger = t.farger, by: ReturnType<typeof byggDeler> | undefined;
+  if (t.by) {
+    const [l] = lerret(T); farger = l; bykart(l, t.by.d, t.by.stil, t.km, mm, t.by.sjo);
+    if (t.by.bygg) by = byggDeler(t.by.d, t.by.stil, t.km, mm, (x, y) => z(Math.round(((x + 1) / 2) * G), Math.round(((1 - y) / 2) * G)), 1.35);
+  }
+  return { med: by?.med, alle: by?.alle, deler: [flate((2 * R * 512) / 328, (2 * R * 512) / 328, -0.004, s, true), { pos, norm, uv, tekstur: farger }, ...(by?.deler ?? []), { ...trekanter(v, tr), farge: '#1b1c1a' }, flate(2 * R, 2 * R, topp, tegnRamme(1024, navn, t.km))] };
 }
