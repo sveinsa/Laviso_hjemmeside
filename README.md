@@ -4,7 +4,7 @@ Nettsiden til SÆTERBØ FOTO & PRINT.
 
 ## Endre siden
 
-Åpne [redigeringssiden](https://sveinsa.github.io/Laviso_hjemmeside/rediger/) og lagre den som bokmerke.
+Åpne [redigeringssiden](https://laviso.no/rediger/) og lagre den som bokmerke.
 
 | Hva | Hvor | Når det vises |
 |---|---|---|
