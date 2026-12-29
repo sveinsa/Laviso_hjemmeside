@@ -7,6 +7,6 @@ bilder:
   - bilder/print-samling.jpg
 leveringstid: Sendes innen 1–2 uker
 rekkefolge: 2
-eksempel: true
+eksempel: false
 ---
 Midtbyen med Nidelva, bruene og bebyggelsen rundt. Husene er grå, terrenget hvitt og vannet blått.

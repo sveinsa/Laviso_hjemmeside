@@ -385,7 +385,7 @@ function Butikk() {
           </nav>
         </div>
       </header>
-      {ute && <p className="bg-blekk text-white text-center px-5 py-2.5 text-[15px]">{status?.apen ? 'Testbutikk. Ingen kjøp her er ekte.' : 'Butikken er ikke åpnet ennå. Varer og priser er eksempler.'}</p>}
+      {ute && <p className="bg-blekk text-white text-center px-5 py-2.5 text-[15px]">{status?.apen ? 'Testbutikk. Ingen kjøp her er ekte.' : `Butikken åpner snart.${varer.some((v) => v.eksempel) ? ' Varer merket «Eksempel» kan ikke kjøpes.' : ''}`}</p>}
       <main className="bredde grow py-10 md:py-16">{innhold}</main>
       <footer className={`${strek} py-10 text-[15px]`}>
         <div className="bredde flex flex-wrap justify-between gap-x-10 gap-y-5">

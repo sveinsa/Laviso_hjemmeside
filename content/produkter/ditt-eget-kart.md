@@ -14,6 +14,6 @@ leveringstid: Sendes innen 3–4 uker
 tilpasses: true
 sporsmal: Hvilket område vil du ha?
 rekkefolge: 4
-eksempel: true
+eksempel: false
 ---
 Et sted som betyr noe for deg: hytta, hjembygda eller favorittoppen. Skriv hvilket område du vil ha, så tar jeg kontakt før jeg printer.
