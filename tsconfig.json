@@ -25,6 +25,7 @@
   },
   "include": [
     "src",
+    "delt",
     "vite.config.ts"
   ]
 }

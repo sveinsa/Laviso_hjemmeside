@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000",
-    "build": "tsc --noEmit && vite build && node scripts/krymp-bilder.mjs && cp dist/index.html dist/404.html",
+    "build": "node scripts/lag-varer.mjs && tsc --noEmit && tsc --noEmit -p worker && vite build && node scripts/krymp-bilder.mjs && cp dist/index.html dist/404.html",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -15,6 +15,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261225.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
@@ -25,6 +26,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "5.8",
     "vite": "^6.4.6",
+    "wrangler": "^4.177.0",
     "yaml": "^2.9.1"
   }
 }

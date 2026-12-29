@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ExternalLink, Mail, Menu, Phone, X } from 'lucide-react';
-import { avsnitt, bilde, forside, galleri, kontakt, om, oppdatert, poster, print3d, printbilder, printliste, priser, prislinjer, tjenester, tjenesteliste } from './innhold';
+import { avsnitt, bilde, butikk, forside, galleri, kontakt, om, oppdatert, poster, print3d, printbilder, printliste, priser, prislinjer, tjenester, tjenesteliste } from './innhold';
 import { InstagramIkon } from './InstagramIkon';
 import { Innlegg } from './Innlegg';
 
@@ -9,9 +9,12 @@ const lenker = [
   ['tjenester', 'Tjenester'],
   ['priser', 'Priser'],
   ['3d-print', '3D-print'],
+  ...(butikk.apen ? [['shop', 'Nettbutikk']] : []),
   ['aktuelt', 'Aktuelt'],
   ['om', 'Om'],
 ];
+
+const adresse = (id: string) => (id === 'shop' ? './shop/' : `#${id}`);
 
 const tlf = `tel:+47${kontakt.telefon.replace(/\s/g, '')}`;
 
@@ -27,7 +30,7 @@ function Topp() {
       <div className="bredde h-16 flex items-center justify-between gap-6">
         <a href="#topp" onClick={() => setAapen(false)}><img src="./bilder/logo.png" alt="laviso.no" width="196" height="42" /></a>
         <nav className="hidden lg:flex items-center gap-7" aria-label="Hovedmeny">
-          {lenker.map(([id, navn]) => <a key={id} href={`#${id}`} className="text-white hover:text-gronn transition-colors">{navn}</a>)}
+          {lenker.map(([id, navn]) => <a key={id} href={adresse(id)} className="text-white hover:text-gronn transition-colors">{navn}</a>)}
           <a href="#kontakt" className="knapp fylt min-h-10! px-5!">Kontakt</a>
         </nav>
         <button className="lg:hidden size-11 -mr-2 grid place-items-center text-white" onClick={() => setAapen(!aapen)} aria-expanded={aapen} aria-label={aapen ? 'Lukk meny' : 'Åpne meny'}>
@@ -37,7 +40,7 @@ function Topp() {
       {aapen && (
         <nav className="lg:hidden bredde pb-4" aria-label="Hovedmeny">
           {[...lenker, ['kontakt', 'Kontakt']].map(([id, navn]) => (
-            <a key={id} href={`#${id}`} onClick={() => setAapen(false)} className="block py-3 text-xl text-white border-t border-strek">{navn}</a>
+            <a key={id} href={adresse(id)} onClick={() => setAapen(false)} className="block py-3 text-xl text-white border-t border-strek">{navn}</a>
           ))}
         </nav>
       )}
@@ -145,7 +148,10 @@ export function App() {
           <div>
             <h2 className="stor">{print3d.overskrift}</h2>
             <p className="mt-5 text-lg">{print3d.ingress}</p>
-            <a href="#kontakt" className="knapp mt-7 bg-blekk text-white hover:bg-black">Spør om 3D-print</a>
+            <div className="mt-7 flex flex-wrap gap-3">
+              {butikk.apen && <a href="./shop/" className="knapp bg-blekk text-white hover:bg-black">Gå til nettbutikken</a>}
+              <a href="#kontakt" className={`knapp ${butikk.apen ? 'border border-blekk text-blekk hover:bg-white' : 'bg-blekk text-white hover:bg-black'}`}>Spør om 3D-print</a>
+            </div>
           </div>
           <div className="order-last lg:order-none">
             <h3 className="text-blekk text-xl font-semibold">Dette kan jeg lage</h3>

@@ -126,3 +126,73 @@ content:
       - { name: telefon, label: Mobil, type: string, required: true }
       - { name: instagram, label: Brukernavn på Instagram, type: string }
       - { name: skjema, label: Adresse til Google-skjemaet, type: string }
+
+  - name: produkter
+    label: Nettbutikk - varer
+    type: collection
+    path: content/produkter
+    format: yaml-frontmatter
+    filename: "{primary}.md"
+    view:
+      primary: tittel
+      fields: [bilder, tittel, pris, utsolgt]
+      sort: [tittel, pris, rekkefolge]
+      default: { sort: rekkefolge, order: asc }
+    fields:
+      - { name: tittel, label: Navn på varen, type: string, required: true }
+      - { name: pris, label: Pris i kroner, type: number, required: true, description: Totalpris uten frakt. }
+      - { name: kort, label: Kort beskrivelse, type: string, description: Vises under navnet i butikken. }
+      - { name: bilder, label: Bilder, type: image, options: { multiple: true }, description: Det første bildet vises i butikken. Liggende bilder passer best. }
+      - { name: body, label: Beskrivelse, type: rich-text }
+      - { name: leveringstid, label: Leveringstid, type: string, description: "For eksempel: Sendes innen 1–2 uker" }
+      - { name: valg_navn, label: Hva kan kunden velge, type: string, description: For eksempel Størrelse eller Farge. La stå tomt hvis varen bare finnes i én utgave. }
+      - name: valg
+        label: Utgaver
+        type: object
+        list: { collapsible: { summary: "{fields.navn}" } }
+        fields:
+          - { name: navn, label: Navn, type: string, required: true }
+          - { name: pris, label: Pris i kroner, type: number, description: Tomt felt gir samme pris som varen. }
+      - { name: sporsmal, label: Spørsmål kunden må svare på, type: string, description: "For eksempel: Hvilket område vil du ha?" }
+      - { name: tilpasses, label: Lages spesielt til kunden (ingen angrerett), type: boolean, default: false }
+      - { name: utsolgt, label: Utsolgt, type: boolean, default: false }
+      - { name: skjult, label: Skjul varen, type: boolean, default: false }
+      - { name: rekkefolge, label: Plassering, type: number, description: Lave tall vises først. }
+      - { name: eksempel, label: Eksempelvare (kan ikke kjøpes på ordentlig), type: boolean, default: false }
+
+  - name: butikk
+    label: Nettbutikk - oppsett
+    type: file
+    path: content/butikk.json
+    format: json
+    fields:
+      - { name: apen, label: Butikken er åpen, type: boolean, default: false, description: Viser butikken i menyen. Kjøp krever også at Vipps er koblet til. }
+      - { name: overskrift, label: Overskrift, type: string, required: true }
+      - { name: ingress, label: Innledning, type: text }
+      - { name: fraktpris, label: Porto i kroner, type: number, required: true }
+      - { name: gratis_frakt_fra, label: Gratis frakt fra (kroner), type: number, description: La stå tomt hvis kunden alltid betaler frakt. }
+      - { name: henting_navn, label: Navn på henting, type: string, required: true }
+      - { name: henting_tekst, label: Om henting, type: text }
+      - { name: mva, label: Mva i prosent, type: number, description: 0 hvis du ikke er mva-registrert. Prisene skal alltid være med mva. }
+      - { name: selger, label: Firmanavn, type: string, required: true }
+      - { name: orgnr, label: Organisasjonsnummer, type: string, required: true }
+      - { name: adresse, label: Adresse, type: text, description: Må fylles ut før butikken kan åpne. }
+      - { name: epost, label: E-post, type: string, description: Hit kommer nye ordrer. Må fylles ut før butikken kan åpne. }
+      - { name: telefon, label: Telefon, type: string }
+
+  - name: vilkar
+    label: Nettbutikk - vilkår
+    type: file
+    path: content/vilkar.json
+    format: json
+    fields:
+      - { name: godkjent, label: Jeg har lest og godkjent vilkårene, type: boolean, default: false }
+      - { name: avtalen, label: Avtalen, type: rich-text }
+      - { name: betaling, label: Pris og betaling, type: rich-text }
+      - { name: levering, label: Levering, type: rich-text }
+      - { name: angrerett, label: Angrerett, type: rich-text }
+      - { name: retur, label: Retur, type: rich-text }
+      - { name: reklamasjon, label: Reklamasjon, type: rich-text }
+      - { name: konflikt, label: Konfliktløsning, type: rich-text }
+      - { name: personvern, label: Personvern, type: rich-text }
+      - { name: angreskjema, label: Angreskjema, type: rich-text }

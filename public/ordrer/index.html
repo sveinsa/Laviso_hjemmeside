@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Ordrer | laviso.no</title><link rel="icon" href="../favicon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#efece5;color:#33362f;font:17px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:32px 20px 80px}h1{font-size:32px;margin:0 0 20px;color:#1b1d1a}h2{font-size:20px;margin:0;color:#1b1d1a}
+.o{background:#fff;border-radius:10px;padding:20px;margin:16px 0}.rad{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+ul{padding-left:20px;margin:12px 0}.k{white-space:pre-line}.obs{background:#1b1d1a;color:#fff;border-radius:10px;padding:14px 18px}
+button,input{font:inherit;min-height:46px;border-radius:8px;padding:0 18px}button{border:1px solid #1b1d1a;background:#fff;color:#1b1d1a;cursor:pointer}
+button.p{background:#1b1d1a;color:#fff}input{border:1px solid #8d8a80;width:100%}form{max-width:460px;display:grid;gap:12px}.v{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+[hidden]{display:none!important}#m{min-height:26px;color:#a3271b}.s{font-weight:600}
+</style>
+</head>
+<body><main><h1>Ordrer</h1>
+<form id="inn"><label>Nøkkel til ordrelisten<input id="n" type="password" autocomplete="current-password" required></label><button class="p">Åpne</button></form>
+<p id="m" role="status"></p><div id="ut"></div></main>
+<script>
+const $=(i)=>document.getElementById(i),kr=(o)=>(o/100).toLocaleString('nb-NO',{minimumFractionDigits:o%100?2:0})+' kr';
+let nokkel='';
+const navn={RESERVERT:'Ny',FULLFORT:'Fullført',KANSELLERT:'Kansellert',REFUNDERT:'Betalt tilbake'};
+async function api(sti,kropp){const s=await fetch('../api/admin/'+sti,{method:kropp?'POST':'GET',headers:{Authorization:'Bearer '+nokkel,'Content-Type':'application/json'},body:kropp&&JSON.stringify(kropp)});
+  const d=await s.json().catch(()=>null);if(!s.ok||!d)throw Error(d?.feil||'Butikkserveren svarer ikke her.');return d}
+const el=(t,tekst,k)=>{const e=document.createElement(t);if(tekst!=null)e.textContent=tekst;if(k)e.className=k;return e};
+function knapp(tekst,gjor,p){const b=el('button',tekst,p?'p':'');b.onclick=async()=>{b.disabled=true;$('m').textContent='';try{const r=await gjor();if(r){await last();$('m').textContent='Utført.'+(r.sendt===false?' Kunden fikk ikke e-post, så gi beskjed selv.':'')}}catch(e){$('m').textContent=e.message;scrollTo(0,0)}b.disabled=false};return b}
+async function last(){const d=await api('ordrer');$('inn').hidden=true;const ut=$('ut');ut.replaceChildren();
+  if(d.miljo==='test')ut.append(el('p','Testmodus. Ingen ekte betalinger.','obs'));
+  if(d.mangler.length)ut.append(el('p','Butikken er stengt. Dette mangler: '+d.mangler.join(', ')+'.','obs'));
+  for(const a of d.angre.filter(a=>!a.ferdig)){const b=el('div',null,'o');b.append(el('h2','Angrer kjøp: '+a.ref),el('p',`${a.navn}, ${a.epost}, mottatt ${new Date(a.mottatt).toLocaleString('nb-NO')}`),el('p',a.melding));
+    if(!a.treff)b.append(el('p','Ordrenummer og e-post passer ikke sammen. Sjekk med kunden.','s'));const v=el('div',null,'v');v.append(knapp('Merk som behandlet',()=>api('angre/'+a.id,{})));b.append(v);ut.append(b)}
+  if(!d.ordrer.length)ut.append(el('p','Ingen ordrer ennå.'));
+  for(const o of d.ordrer){const b=el('div',null,'o'),r=el('div',null,'rad');r.append(el('h2',o.kunde.navn||'Uten navn'),el('span',navn[o.status]||o.status,'s'));
+    b.append(r,el('div',`${new Date(o.opprettet).toLocaleString('nb-NO')} · ${o.ref}${o.miljo==='test'?' · test':''}`));
+    const u=el('ul');for(const l of o.linjer)u.append(el('li',`${l.antall} × ${l.tittel}${l.valg?', '+l.valg:''}: ${kr(l.sum)}${l.notat?' – '+l.notat:''}`));b.append(u);
+    b.append(el('div',`${o.levering==='post'?'Sendes i posten':'Hentes på Byåsen'} · reservert ${kr(o.reservert)}${o.trukket?' · trukket '+kr(o.trukket):''}${o.refundert?' · betalt tilbake '+kr(o.refundert):''}`));
+    b.append(el('p',[o.kunde.adresse,o.kunde.telefon,o.kunde.epost].filter(Boolean).join('\n'),'k'));if(o.merknad)b.append(el('p',o.merknad,'s'));
+    const v=el('div',null,'v'),post=o.levering==='post',gjor=(h,x)=>api('ordre/'+o.ref,{handling:h,...x});
+    if(o.status==='RESERVERT'){
+      if(!post)v.append(knapp('Klar til henting, send e-post',()=>gjor('klar')));
+      v.append(knapp((post?'Sendt':'Hentet')+`, trekk ${kr(o.reservert)}`,()=>{const s=post?prompt('Sporingsnummer (kan stå tomt)',''):'';if(s===null||(!post&&!confirm(`Trekke ${kr(o.reservert)}?`)))return;return gjor('fullfor',{sporing:s})},1));
+      v.append(knapp('Kanseller',()=>confirm('Kansellere ordren? Reservasjonen slettes.')&&gjor('kanseller')))}
+    if(o.trukket>o.refundert)v.append(knapp('Betal tilbake',()=>{const s=prompt('Hvor mange kroner skal betales tilbake?',(o.trukket-o.refundert)/100);if(!s)return;const t=s.replace(/\s/g,'').replace(',','.');if(!/^\d+(\.\d{1,2})?$/.test(t))throw Error('Skriv beløpet som et tall.');const ore=Math.round(+t*100);return confirm(`Betale tilbake ${kr(ore)} til ${o.kunde.navn}?`)&&gjor('refunder',{ore})}));
+    b.append(v);ut.append(b)}}
+$('inn').onsubmit=async(e)=>{e.preventDefault();nokkel=$('n').value.trim();$('m').textContent='';try{await last()}catch(x){$('m').textContent=x.message}};
+</script></body></html>
