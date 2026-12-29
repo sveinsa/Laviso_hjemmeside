@@ -26,6 +26,15 @@
   .lys { @apply bg-papir text-[#45483f]; }
   .lys .stor { @apply text-blekk; }
 
+  /* Byggeplaten i en 3D-printer: grafitt med fint rutenett */
+  .byggeplate {
+    background-color: #171916;
+    background-image:
+      linear-gradient(#ffffff0d 1px, transparent 1px), linear-gradient(90deg, #ffffff0d 1px, transparent 1px),
+      linear-gradient(#ffffff06 1px, transparent 1px), linear-gradient(90deg, #ffffff06 1px, transparent 1px);
+    background-size: 140px 140px, 140px 140px, 28px 28px, 28px 28px;
+  }
+
   .brodtekst > * + * { margin-top: 16px; }
   .brodtekst a { @apply text-white underline underline-offset-4; }
   .lys .brodtekst a { @apply text-blekk; }

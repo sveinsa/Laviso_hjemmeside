@@ -3,6 +3,7 @@ import { Mail, Menu, Phone, X } from 'lucide-react';
 import { avsnitt, bilde, forside, galleri, kontakt, om, oppdatert, poster, print3d, printbilder, printliste, priser, prislinjer, tjenester, tjenesteliste } from './innhold';
 import { InstagramIkon } from './InstagramIkon';
 import { Innlegg } from './Innlegg';
+import { Printer } from './Printer';
 import { Bildevisning, type Visning } from './Bildevisning';
 
 const lenker = [
@@ -149,23 +150,24 @@ export function App() {
         </div>
       </section>
 
-      <section id="3d-print" className="lys mt-20 md:mt-32 py-16 md:py-28">
-        <div className="bredde grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-10 items-center">
+      <section id="3d-print" className="relative mt-20 md:mt-32 pt-24 pb-20 md:pt-40 md:pb-32">
+        <Printer />
+        <div className="bredde relative grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-10 items-center">
           {printbilder[0] && <img src={bilde(printbilder[0].bilde)} alt={printbilder[0].bildetekst} loading="lazy" className="w-full h-auto rounded-md" />}
           <div>
             <h2 className="stor">{print3d.overskrift}</h2>
             <p className="mt-5 text-lg">{print3d.ingress}</p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <a href="./shop/" className="knapp bg-blekk text-white hover:bg-black">Gå til nettbutikken</a>
-              <a href="#kontakt" className="knapp border border-blekk text-blekk hover:bg-white">Spør om 3D-print</a>
+              <a href="./shop/" className="knapp fylt">Gå til nettbutikken</a>
+              <a href="#kontakt" className="knapp ramme bg-black/60">Spør om 3D-print</a>
             </div>
           </div>
           <div className="order-last lg:order-none">
-            <h3 className="text-blekk text-xl font-semibold">Dette kan jeg lage</h3>
+            <h3 className="text-white text-xl font-semibold">Dette kan jeg lage</h3>
             <ul className="mt-3">
-              {printliste.map((t) => <li key={t} className="py-2.5 border-t border-[#cdc8bc]">{t}</li>)}
+              {printliste.map((t) => <li key={t} className="py-2.5 border-t border-[#454941]">{t}</li>)}
             </ul>
-            <p className="pt-3 border-t border-[#cdc8bc]">{print3d.pris}</p>
+            <p className="pt-3 border-t border-[#454941]">{print3d.pris}</p>
           </div>
           {printbilder.slice(1).map((b) => (
             <img key={b.bilde} src={bilde(b.bilde)} alt={b.bildetekst} loading="lazy" className="w-full h-64 lg:h-80 object-cover rounded-md" />
