@@ -127,6 +127,14 @@ async function oppdater(env: Env, o: Ordre, vent?: (p: Promise<unknown>) => void
   return (await finn(env, o.ref))!;
 }
 
+/** Brukte varer som er kjøpt */
+async function solgte(env: Env) {
+  if (mangler(env).length) return [];
+  await database(env);
+  const r = await env.DB.prepare("SELECT linjer FROM ordre WHERE miljo = ? AND status IN ('RESERVERT','FULLFORT')").bind(ekte(env) ? 'produksjon' : 'test').all<{ linjer: string }>();
+  return varer.filter((v) => v.brukt && r.results.some((o) => o.linjer.includes(`"id":"${v.id}"`))).map((v) => v.id);
+}
+
 async function nyOrdre(env: Env, k: any, opphav: string) {
   if (mangler(env).length) throw new Feil(503, 'Nettbutikken er ikke åpen ennå.');
   if (!['post', 'henting'].includes(k.levering)) throw new Feil(400, 'Velg levering.');
@@ -139,8 +147,13 @@ async function nyOrdre(env: Env, k: any, opphav: string) {
 
   const tilfeldig = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => 'abcdefghjkmnpqrstuvwxyz23456789+'[b & 31].replace('+', 'w')).join('');
   const ref = `lav-${na().slice(2, 10).replace(/-/g, '')}-${tilfeldig}`;
-  await env.DB.prepare('INSERT INTO ordre (ref, opprettet, status, miljo, levering, linjer, varesum, frakt) VALUES (?,?,?,?,?,?,?,?)')
-    .bind(ref, na(), 'OPPRETTET', ekte(env) ? 'produksjon' : 'test', levering, JSON.stringify(u.linjer), u.varesum, u.frakt).run();
+  // En brukt vare finnes i ett eksemplar. Sjekk og lagring skjer i samme setning, så to kunder ikke kan få den samtidig.
+  const miljo = ekte(env) ? 'produksjon' : 'test';
+  const brukte = u.linjer.filter((l) => varer.find((v) => v.id === l.id)?.brukt);
+  const ledig = brukte.map(() => ` AND NOT EXISTS (SELECT 1 FROM ordre WHERE miljo = ? AND status IN ('OPPRETTET','RESERVERT','FULLFORT') AND instr(linjer, ?) > 0)`).join('');
+  const lagret = await env.DB.prepare(`INSERT INTO ordre (ref, opprettet, status, miljo, levering, linjer, varesum, frakt) SELECT ?,?,?,?,?,?,?,? WHERE 1=1${ledig}`)
+    .bind(ref, na(), 'OPPRETTET', miljo, levering, JSON.stringify(u.linjer), u.varesum, u.frakt, ...brukte.flatMap((l) => [miljo, `"id":"${l.id}"`])).run();
+  if (!lagret.meta.changes) throw new Feil(409, `${brukte.map((l) => l.tittel).join(' eller ')} er solgt, eller holdes av til en annen kunde akkurat nå. Prøv igjen om litt, eller fjern varen fra handlekurven.`);
 
   const sats = Number(butikk.mva) || 0;
   const betaling = {
@@ -249,7 +262,7 @@ export default {
         if (req.headers.get('Origin') !== url.origin) throw new Feil(403, 'Ikke tillatt.');
         if (Number(req.headers.get('Content-Length') ?? 0) > 50_000) throw new Feil(413, 'For mye innhold.');
       }
-      if (deler[0] === 'butikk') return svar({ apen: !mangler(env).length, test: !ekte(env) });
+      if (deler[0] === 'butikk') return svar({ apen: !mangler(env).length, test: !ekte(env), solgt: await solgte(env).catch((e) => { console.error(e); return []; }) });
       const ip = req.headers.get('CF-Connecting-IP') ?? '';
       const stopp = async (navn: string) => { if (env.SPERRE && !(await env.SPERRE.limit({ key: navn + ip })).success) throw new Feil(429, 'For mange forsøk. Vent et minutt.'); };
       if (deler[0] === 'admin') {

@@ -5,6 +5,8 @@ export interface Vare {
   id: string; tittel: string; kort: string; ore: number; bilder: string[];
   valgNavn: string; valg: Valg[]; leveringstid: string;
   tilpasses: boolean; sporsmal: string; utsolgt: boolean; eksempel: boolean; skjult: boolean; rekkefolge: number; kategorier: string[];
+  /** Brukt vare: finnes i ett eksemplar og selges uten garanti */
+  brukt: boolean;
 }
 export type Levering = 'post' | 'henting';
 export interface Bestilt { id: string; valg?: string; antall: number; notat?: string }
@@ -18,7 +20,10 @@ export const tilOre = (kr: unknown) => {
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
 };
 
+export const BRUKT = 'Brukt fotoutstyr';
+
 export function lagVare(id: string, r: Record<string, any>): Vare {
+  const kategorier = (Array.isArray(r.kategorier) ? r.kategorier : [r.kategorier]).map(tekst).filter(Boolean);
   const valg = (Array.isArray(r.valg) ? r.valg : []).filter((v) => v?.navn)
     .map((v) => ({ navn: tekst(v.navn), ore: tilOre(v.pris) || tilOre(r.pris) }));
   return {
@@ -27,16 +32,16 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     valgNavn: tekst(r.valg_navn) || 'Velg', valg, leveringstid: tekst(r.leveringstid),
     tilpasses: !!r.tilpasses, sporsmal: tekst(r.sporsmal), utsolgt: !!r.utsolgt,
     eksempel: !!r.eksempel, skjult: !!r.skjult, rekkefolge: Number(r.rekkefolge) || 100,
-    kategorier: (Array.isArray(r.kategorier) ? r.kategorier : [r.kategorier]).map(tekst).filter(Boolean),
+    kategorier, brukt: kategorier.includes(BRUKT),
   };
 }
 
 /** Rekkefølgen kategoriene vises i. Samme liste står i .pages.yml. */
-export const KATEGORIER = ['3D-kart', 'Puslespill', 'Spill', 'Premier og medaljer', 'Gadgets', 'Nyttige ting', 'Unyttige ting'];
+export const KATEGORIER = ['3D-kart', 'Puslespill', 'Spill', 'Premier og medaljer', 'Gadgets', 'Nyttige ting', 'Unyttige ting', BRUKT];
 
 export const kanKjopes = (v: Vare) => !v.skjult && !v.utsolgt && (v.valg.length ? v.valg.every((x) => x.ore >= 100) : v.ore >= 100);
 export const fraPris = (v: Vare) => (v.valg.length ? Math.min(...v.valg.map((x) => x.ore)) : v.ore);
-export const MAKS_ANTALL = 20;
+export const maksAntall = (v: Vare) => (v.brukt ? 1 : 20);
 
 export function regnUt(bestilt: Bestilt[], levering: Levering, varer: Vare[], butikk: Record<string, any>): Utregning {
   const feil: string[] = [];
@@ -46,7 +51,8 @@ export function regnUt(bestilt: Bestilt[], levering: Levering, varer: Vare[], bu
     if (!v || !kanKjopes(v)) { feil.push(`${v?.tittel ?? 'En vare'} kan ikke kjøpes nå.`); continue; }
     const valgt = v.valg.find((x) => x.navn === b.valg);
     if (v.valg.length && !valgt) { feil.push(`Velg ${v.valgNavn.toLowerCase()} for ${v.tittel}.`); continue; }
-    if (!Number.isInteger(b.antall) || b.antall < 1 || b.antall > MAKS_ANTALL) { feil.push(`Antallet av ${v.tittel} må være mellom 1 og ${MAKS_ANTALL}.`); continue; }
+    if (!Number.isInteger(b.antall) || b.antall < 1 || b.antall > maksAntall(v)) { feil.push(v.brukt ? `${v.tittel} finnes bare i ett eksemplar.` : `Antallet av ${v.tittel} må være mellom 1 og ${maksAntall(v)}.`); continue; }
+    if (v.brukt && linjer.some((l) => l.id === v.id)) { feil.push(`${v.tittel} finnes bare i ett eksemplar.`); continue; }
     const notat = tekst(b.notat).slice(0, 500);
     if (v.sporsmal && !notat) { feil.push(`Svar på «${v.sporsmal}» for ${v.tittel}.`); continue; }
     const ore = valgt?.ore ?? v.ore;

@@ -6,7 +6,7 @@ import './index.css';
 import vilkarFil from '../content/vilkar.json';
 import { Bildevisning } from './Bildevisning';
 import { bilde, butikk, kontakt, rot } from './innhold';
-import { fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, MAKS_ANTALL, regnUt, selgerLinjer, type Bestilt, type Levering, type Vare } from '../delt/butikk';
+import { fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, regnUt, selgerLinjer, type Bestilt, type Levering, type Vare } from '../delt/butikk';
 
 const vilkar = vilkarFil as Record<string, any>;
 const filer = import.meta.glob('../content/produkter/*.md', { eager: true, import: 'default' }) as Record<string, any>;
@@ -40,7 +40,7 @@ const shop = `${rot}shop/`;
 const vilkarside = `${shop}vilkar/`;
 const paaVilkar = /\/vilkar\/?$/.test(location.pathname);
 
-type Status = { apen: boolean; test: boolean };
+type Status = { apen: boolean; test: boolean; solgt?: string[] };
 const felt = 'w-full rounded-md border border-[#777b73] bg-[#262924] px-4 py-3 text-white';
 const strek = 'border-t border-[#3a3d38]';
 const Tekst = ({ html }: { html: string }) => <div className="brodtekst" dangerouslySetInnerHTML={{ __html: html }} />;
@@ -53,7 +53,7 @@ function Varekort({ v }: { v: Vare }) {
     <a href={`#vare/${v.id}`} className="group block">
       <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-[#282b26]">
         {v.bilder[0] && <img src={bilde(v.bilder[0])} alt="" className="size-full object-cover" />}
-        {(v.utsolgt || v.eksempel) && <span className="absolute left-3 top-3 rounded-full bg-black px-3 py-1 text-sm text-white">{v.utsolgt ? 'Utsolgt' : 'Eksempel'}</span>}
+        {(v.utsolgt || v.eksempel) && <span className="absolute left-3 top-3 rounded-full bg-black px-3 py-1 text-sm text-white">{v.utsolgt ? (v.brukt ? 'Solgt' : 'Utsolgt') : 'Eksempel'}</span>}
       </div>
       <div className="mt-4 flex items-baseline justify-between gap-4 text-white">
         <h2 className="text-xl font-semibold leading-tight tracking-normal group-hover:underline underline-offset-4">{v.tittel}</h2>
@@ -64,13 +64,14 @@ function Varekort({ v }: { v: Vare }) {
   );
 }
 
-function Antall({ verdi, sett, navn }: { verdi: number; sett: (n: number) => void; navn: string }) {
+function Antall({ verdi, sett, navn, maks }: { verdi: number; sett: (n: number) => void; navn: string; maks: number }) {
+  if (maks === 1) return null;
   const k = 'size-11 grid place-items-center text-white disabled:opacity-35 cursor-pointer disabled:cursor-default';
   return (
     <div className="inline-flex items-center rounded-full border border-[#777b73]" role="group" aria-label={`Antall ${navn}`}>
       <button type="button" className={k} disabled={verdi <= 1} onClick={() => sett(verdi - 1)} aria-label="Færre"><Minus size={17} /></button>
       <span className="w-6 text-center text-white tabular-nums" aria-live="polite">{verdi}</span>
-      <button type="button" className={k} disabled={verdi >= MAKS_ANTALL} onClick={() => sett(verdi + 1)} aria-label="Flere"><Plus size={17} /></button>
+      <button type="button" className={k} disabled={verdi >= maks} onClick={() => sett(verdi + 1)} aria-label="Flere"><Plus size={17} /></button>
     </div>
   );
 }
@@ -132,16 +133,17 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
           )}
           {kanKjopes(v) ? (
             <div className="mt-7 flex flex-wrap items-center gap-4">
-              <Antall verdi={antall} sett={(n) => { setAntall(n); setLagt(false); }} navn={v.tittel} />
+              <Antall verdi={antall} sett={(n) => { setAntall(n); setLagt(false); }} navn={v.tittel} maks={maksAntall(v)} />
               {lagt
                 ? <a href="#kurv" className="knapp fylt">Gå til handlekurven</a>
                 : <button className="knapp fylt">Legg i handlekurven</button>}
             </div>
           ) : !pris && !v.utsolgt ? (
             <a href={`mailto:${kontakt.epost}?subject=${encodeURIComponent(v.tittel)}`} className="knapp mt-7 fylt">Spør om pris</a>
-          ) : <p className="mt-7 font-semibold text-white">{v.utsolgt ? 'Utsolgt' : 'Kan ikke kjøpes nå'}</p>}
+          ) : <p className="mt-7 font-semibold text-white">{v.utsolgt ? (v.brukt ? 'Solgt' : 'Utsolgt') : 'Kan ikke kjøpes nå'}</p>}
           <p role="status" className="mt-3 min-h-7">{lagt && 'Lagt i handlekurven.'}</p>
           <ul className="mt-4">
+            {v.brukt && <li className={`py-2.5 ${strek}`}>Finnes i ett eksemplar. Selges uten garanti. Reklamasjonsretten din etter loven gjelder.</li>}
             {v.leveringstid && <li className={`py-2.5 ${strek}`}>{v.leveringstid}</li>}
             <li className={`py-2.5 ${strek}`}>Sending i posten {kr(regnUt([], 'post', [], butikk).frakt || Number(butikk.fraktpris) * 100)}, eller {String(butikk.henting_navn).toLowerCase().replace('byåsen', 'Byåsen')} gratis</li>
             <li className={`py-2.5 ${strek}`}>{v.tilpasses ? 'Lages spesielt til deg, og har derfor ikke angrerett' : '14 dagers angrerett'}</li>
@@ -207,7 +209,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
                   {v.tilpasses && <p className="text-[15px]">Lages spesielt til deg, uten angrerett</p>}
                   {l.feil.map((f) => <p key={f} className="text-[#ff8a7d]">{f}</p>)}
                   <div className="mt-3 flex items-center gap-4">
-                    <Antall verdi={b.antall} sett={(n) => sett(kurv.map((x, j) => (j === i ? { ...x, antall: n } : x)))} navn={v.tittel} />
+                    <Antall verdi={b.antall} sett={(n) => sett(kurv.map((x, j) => (j === i ? { ...x, antall: n } : x)))} navn={v.tittel} maks={maksAntall(v)} />
                     <button onClick={() => sett(kurv.filter((_, j) => j !== i))} className="inline-flex items-center gap-1 min-h-11 text-white cursor-pointer hover:underline underline-offset-4"><X size={17} /> Fjern</button>
                   </div>
                 </div>
@@ -368,10 +370,11 @@ function Butikk() {
   const sett = (k: Bestilt[], l: Levering = levering) => { lager.skriv({ kurv: k, levering: l }); setKurv({ kurv: k, levering: l }); };
   const leggI = (b: Bestilt) => {
     const i = kurv.findIndex((x) => x.id === b.id && x.valg === b.valg && x.notat === b.notat);
-    sett(i < 0 ? [...kurv, b] : kurv.map((x, j) => (j === i ? { ...x, antall: Math.min(MAKS_ANTALL, x.antall + b.antall) } : x)));
+    sett(i < 0 ? [...kurv, b] : kurv.map((x, j) => (j === i ? { ...x, antall: Math.min(maksAntall(varer.find((v) => v.id === b.id)!), x.antall + b.antall) } : x)));
   };
   const antall = kurv.reduce((s, b) => s + b.antall, 0);
-  const vare = hash.startsWith('vare/') ? varer.find((v) => v.id === decodeURIComponent(hash.slice(5))) : undefined;
+  const liste = varer.map((v) => (status?.solgt?.includes(v.id) ? { ...v, utsolgt: true } : v));
+  const vare = hash.startsWith('vare/') ? liste.find((v) => v.id === decodeURIComponent(hash.slice(5))) : undefined;
 
   const kategori = hash.startsWith('kategori/') ? kategorier.find((k) => encodeURIComponent(k) === hash.slice(9) || k === hash.slice(9)) : undefined;
 
@@ -393,7 +396,7 @@ function Butikk() {
           ))}
         </nav>
       )}
-      <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">{varer.filter((v) => !kategori || v.kategorier.includes(kategori)).map((v) => <Varekort key={v.id} v={v} />)}</div>
+      <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">{liste.filter((v) => !kategori || v.kategorier.includes(kategori)).map((v) => <Varekort key={v.id} v={v} />)}</div>
     </>
   );
 

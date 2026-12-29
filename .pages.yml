@@ -143,7 +143,7 @@ content:
       - { name: tittel, label: Navn på varen, type: string, required: true }
       - { name: pris, label: Pris i kroner, type: number, description: Totalpris uten frakt. Tomt felt viser «Pris etter avtale» og en knapp for å spørre. }
       - { name: kort, label: Kort beskrivelse, type: string, description: Vises under navnet i nettbutikken. }
-      - { name: kategorier, label: Kategorier, type: select, options: { multiple: true, values: [3D-kart, Puslespill, Spill, Premier og medaljer, Gadgets, Nyttige ting, Unyttige ting] }, description: En kategori vises i nettbutikken når den har minst én vare. }
+      - { name: kategorier, label: Kategorier, type: select, options: { multiple: true, values: [3D-kart, Puslespill, Spill, Premier og medaljer, Gadgets, Nyttige ting, Unyttige ting, Brukt fotoutstyr] }, description: En kategori vises i nettbutikken når den har minst én vare. Varer i Brukt fotoutstyr finnes i ett eksemplar og merkes «Selges uten garanti». }
       - { name: bilder, label: Bilder, type: image, options: { multiple: true }, description: Det første bildet vises i nettbutikken. Liggende bilder passer best. }
       - { name: body, label: Beskrivelse, type: rich-text }
       - { name: leveringstid, label: Leveringstid, type: string, description: "For eksempel: Sendes innen 1–2 uker" }
