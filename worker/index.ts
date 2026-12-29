@@ -59,7 +59,7 @@ async function epost(env: Env, til: string, emne: string, tekst: string, nokkel:
   const s = await fetch(`${env.RESEND_URL || 'https://api.resend.com'}/emails`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': nokkel },
-    body: JSON.stringify({ from: env.MAIL_FRA || 'laviso.no <butikk@laviso.no>', to: [til], subject: emne, text: tekst, ...(butikk.epost && { reply_to: butikk.epost }) }),
+    body: JSON.stringify({ from: env.MAIL_FRA || 'laviso.no <ordre@laviso.no>', to: [til], subject: emne, text: tekst, ...(butikk.epost && { reply_to: butikk.epost }) }),
   });
   if (!s.ok) console.error('E-post feilet', s.status, await s.text());
   return s.ok;

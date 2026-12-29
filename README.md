@@ -25,7 +25,7 @@ GitHub Pages viser bare en forhåndsvisning. Handel krever at siden kjører på 
 | `VIPPS_CLIENT_ID`, `VIPPS_CLIENT_SECRET`, `VIPPS_SUBSCRIPTION_KEY`, `VIPPS_MSN` | Nøklene fra Vipps-portalen |
 | `VIPPS_MILJO` | `test` eller `produksjon`. Uten verdi brukes test |
 | `ADMIN_NOKKEL` | Et langt passord til ordrelisten, minst 20 tegn |
-| `RESEND_API_KEY`, `MAIL_FRA` | E-post til kunder, for eksempel `laviso.no <butikk@laviso.no>` |
+| `RESEND_API_KEY`, `MAIL_FRA` | E-post til kunder, for eksempel `laviso.no <ordre@laviso.no>` |
 
 Legg aldri nøklene i koden eller i Pages CMS. Eksempelvarer kan bare kjøpes i testmodus. `/ordrer` viser hva som mangler før butikken kan åpne.
 Cloudflare: Build command `npm run build`, Deploy command `npx wrangler deploy`.
