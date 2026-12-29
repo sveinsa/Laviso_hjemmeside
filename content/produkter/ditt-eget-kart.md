@@ -45,7 +45,9 @@ Et sted som betyr noe for deg: hytta, hjembygda eller favorittoppen. Velg områd
 
 **Størrelse og fasong**
 
-Velg en fast størrelse, eller skriv inn egne mål opptil 48 × 48 cm. Kartet kan være firkantet, rundt eller sekskantet. Er det større enn 24 × 24 cm, printes det i flere plater som settes sammen, og du vil se tynne skjøter.
+Velg en fast størrelse, eller skriv inn egne mål opptil 48 × 48 cm. Kartet kan være firkantet, rundt eller sekskantet.
+
+Prisen gjør et hopp når en av sidene er over 24 cm. Da må kartet printes i to eller fire plater som settes sammen, og du vil se tynne skjøter.
 
 **Kvalitet**
 

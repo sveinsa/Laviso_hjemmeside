@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Search } from 'lucide-react';
-import { prisdeler, regnUt, type Bestilt, type Vare } from '../../delt/butikk';
+import { finnValg, kr, prisdeler, regnUt, type Bestilt, type Vare } from '../../delt/butikk';
 import { FASONGER, flatemaal, geojson, gyldigKart, halv, hjorner, hoydeFor, KARTSTILER, kartmaal, lengde, lesUtsnitt, MAKS_NAVN, malestokk, MIN_KART, omriss, PLATE, plater, type Fasong, type Flate, type Stil } from '../../delt/kart';
 import { lesMaal } from '../../delt/skilt';
 import { butikk } from '../innhold';
@@ -58,6 +58,7 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
   const [mal, setMal] = useState(faste[0] ?? { b: 20, h: 20 }); // det kunden har skrevet, også når det ikke er gyldig ennå
   const [egne, setEgne] = useState(false);
   const riktig = gyldigKart({ b: mal.b, h: hoydeFor(fasong, mal.b, mal.h) }, v.maksMaal || PLATE), sisteMal = useRef(mal); if (riktig) sisteMal.current = mal;
+  const [under, over] = [PLATE, PLATE + 1].map((x) => finnValg(v, kartmaal(x, x))?.ore), hopp = under && over ? [under, over] : null;
   const f: Flate = { b: sisteMal.current.b, h: hoydeFor(fasong, sisteMal.current.b, sisteMal.current.h), fasong }, valg = kartmaal(f.b, f.h), antPlater = plater(f), form = f.b / f.h;
   const [km, setKm] = useState([12, 1].find((x) => v.utsnitt.includes(x)) ?? v.utsnitt[0]);
   const by = v.karttype === 'by', stiler = KARTSTILER[v.karttype];
@@ -197,7 +198,12 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
           </div>
         )}
         <p className="mt-2 text-[15px]">Målestokken blir omtrent {malestokk(valg, km)}.</p>
-        {antPlater > 1 && <p className="mt-3 text-[15px]"><span className="text-white">Kartet printes i {antPlater} plater som settes sammen.</span> Du vil se tynne skjøter mellom platene. Opptil {PLATE} × {PLATE} cm lages i ett stykke.</p>}
+        {v.maksMaal > PLATE && (
+          <div className="mt-3 rounded-md border border-[#4a4e46] bg-[#22251f] px-4 py-3 text-[15px]">
+            <p><strong className="text-white">Prisen gjør et hopp når en side er over {PLATE} cm.</strong> Da må kartet printes i flere plater som settes sammen, og du vil se tynne skjøter mellom dem.{hopp && ` ${kartmaal(PLATE, PLATE)} koster fra ${kr(hopp[0])}, mens ${kartmaal(PLATE + 1, PLATE + 1)} koster fra ${kr(hopp[1])}.`}</p>
+            {antPlater > 1 && <p className="mt-1.5 text-white">Kartet ditt printes i {antPlater} plater.</p>}
+          </div>
+        )}
         {by && bygg && antall && lager === 'klar' && (
           <p className="mt-3 text-[15px]" aria-live="polite"><span className="text-white">{antall.med.toLocaleString('nb-NO')} av {antall.alle.toLocaleString('nb-NO')} bygg er store nok til å printes.</span> Et bygg må være minst {String(MINSTE_BYGG).replace('.', ',')} mm bredt på modellen, det vil si {((MINSTE_BYGG / (Math.max(f.b, f.h) * 10)) * km * 1000).toLocaleString('nb-NO', { maximumFractionDigits: 1 })} meter i virkeligheten.{antall.med < antall.alle * 0.8 && ' Velg et mindre område eller en større modell for å få med flere.'}</p>
         )}
