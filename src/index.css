@@ -23,6 +23,8 @@
   .tekst a { @apply text-white underline; }
 
   .post > * + * { margin-top: 16px; }
+  /* Sammenklappet: hele linjer på 24 px, så teksten aldri kuttes midt i en linje */
+  .post.kort > * { margin-top: 0; font-size: 16px; line-height: 24px; }
   .post { overflow-wrap: anywhere; }
   .post a { @apply text-white underline; }
   .post img { @apply block max-w-full h-auto; }

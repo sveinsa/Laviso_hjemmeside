@@ -7,7 +7,7 @@ import { OmPage } from './components/pages/OmPage';
 import { ProdukterPage } from './components/pages/ProdukterPage';
 import { GalleriPage } from './components/pages/GalleriPage';
 import { Print3dPage } from './components/pages/Print3dPage';
-import { NyheterPage } from './components/pages/NyheterPage';
+import { AktueltPage } from './components/pages/AktueltPage';
 import { PriserPage } from './components/pages/PriserPage';
 import { KontaktPage } from './components/pages/KontaktPage';
 
@@ -17,7 +17,7 @@ const sider: Record<string, () => React.ReactNode> = {
   produkter: ProdukterPage,
   galleri: GalleriPage,
   '3d-print': Print3dPage,
-  nyheter: NyheterPage,
+  aktuelt: AktueltPage,
   priser: PriserPage,
   kontakt: KontaktPage,
 };
@@ -29,7 +29,7 @@ function finnSide() {
     const mappe = location.pathname.slice(0, -siste.length);
     history.replaceState(null, '', mappe + '#' + (siste in sider ? siste : 'start'));
   }
-  const id = location.hash.slice(1);
+  const id = location.hash.slice(1).replace('nyheter', 'aktuelt');
   return id in sider ? id : 'start';
 }
 

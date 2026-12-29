@@ -2,12 +2,14 @@
 
 Nettsiden til SÆTERBØ FOTO & PRINT.
 
-## Legge inn en nyhet
+## Legge inn en post under Aktuelt
 
 1. Åpne [ny nyhet](https://github.com/sveinsa/Laviso_hjemmeside/issues/new?template=nyhet.md) (virker også på mobil).
 2. Skriv overskriften etter `Nyhet: ` i tittelfeltet.
 3. Skriv teksten, og dra inn eller lim inn bilder.
 4. Trykk **Create**. Posten er på nettsiden etter et par minutter.
+
+Det første bildet i posten blir miniatyrbildet. Testpostene i `src/testposter.json` vises bare til den første ekte posten er lagt inn.
 
 Rediger posten på GitHub for å endre den. Trykk **Close issue** for å ta den bort fra nettsiden.
 Bare poster fra eieren av repoet, med tittel som starter med `Nyhet:`, blir vist.

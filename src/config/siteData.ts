@@ -1,5 +1,6 @@
 // All fast tekst på siden ligger her. Nyhetene skrives på GitHub, se README.
 import nyheter from '../nyheter.json';
+import testposter from '../testposter.json';
 
 export const oppdatert = '29.12.2026';
 
@@ -20,7 +21,7 @@ export const meny = [
   { id: 'produkter', navn: 'Produkter' },
   { id: 'galleri', navn: 'Galleri' },
   { id: '3d-print', navn: '3D-print', merke: 'Nyhet' },
-  { id: 'nyheter', navn: 'Nyheter' },
+  { id: 'aktuelt', navn: 'Aktuelt' },
   { id: 'priser', navn: 'Priser' },
   { id: 'kontakt', navn: 'Kontakt' },
 ];
@@ -74,8 +75,9 @@ export const priser = {
   garanti: 'Jeg leverer kun bilder du er strålende fornøyd med – er du ikke fornøyd, koster det deg ingenting.',
 };
 
-export interface Post { id: number; tittel: string; dato: string; html: string }
-export const poster = nyheter as Post[];
+export interface Post { id: number; tittel: string; dato: string; html: string; test?: boolean }
+// Testpostene forsvinner av seg selv når den første ekte posten er lagt inn
+export const poster: Post[] = nyheter.length > 0 ? (nyheter as Post[]) : testposter;
 
 /** Teksten søkefeltet leter i, per side. */
 export const sokbart: Record<string, string[]> = {
@@ -84,7 +86,7 @@ export const sokbart: Record<string, string[]> = {
   produkter: [...oppdrag, ...slikJobberJeg, ...enkeltbilder],
   galleri: ['Sport & action, portrett, drone, astro og andre bilder'],
   '3d-print': [print3d.innledning, ...print3d.liste, print3d.pris],
-  nyheter: poster.map((p) => `${p.tittel}: ${p.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}`),
+  aktuelt: poster.map((p) => `${p.tittel}: ${p.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}`),
   priser: [`Timepris: ${priser.timepris}`, priser.eksempel, ...priser.regnestykke, priser.levering, `Fornøydgaranti: ${priser.garanti}`],
   kontakt: [`Kontaktskjema eller mobil ${kontakt.telefon}`],
 };
