@@ -1,10 +1,11 @@
-import { useDeferredValue, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useDeferredValue, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Upload } from 'lucide-react';
 import { kr, type Bestilt, type Vare } from '../../delt/butikk';
 import { FESTER, FORMER, lesMaal, lesUtforming, MAKS_LINJER, MAKS_TEGN, PLASSER, SKRIFTER, type Utforming } from '../../delt/skilt';
 import { finnOmriss, lesBilde, type Raster } from './bilde';
 import { lagSkilt, lastSkrift, type Skilt } from './geometri';
 import { tegnSkilt } from './tegn';
+import { ramme, Valg, valgt } from './Valg';
 import symboler from './symboler.json';
 
 const hex = (v: Vare, navn: string) => v.farger.find((f) => f.navn === navn)?.hex ?? '#888888';
@@ -34,21 +35,6 @@ export async function lagFiler(v: Vare, b: Bestilt) {
   return { fil: btoa(bin), bilde: l.toDataURL('image/png').split(',')[1] };
 }
 
-const ramme = 'border-[#777b73] text-white hover:border-white', valgt = 'bg-white text-black border-white';
-function Valg<T extends string>({ navn, tittel, valg, verdi, sett, vis }: { navn: string; tittel: string; valg: [T, string][]; verdi: T; sett: (v: T) => void; vis?: (v: T, n: string) => ReactNode }) {
-  return (
-    <fieldset className="mt-7">
-      <legend className="font-semibold text-white">{tittel}</legend>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {valg.map(([id, n]) => (
-          <label key={id} className={`rounded-md border px-4 py-2 cursor-pointer has-focus-visible:outline-2 outline-offset-2 outline-white ${id === verdi ? valgt : ramme}`}>
-            <input type="radio" name={navn} className="sr-only" checked={id === verdi} onChange={() => sett(id)} />{vis ? vis(id, n) : n}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 function Farger({ navn, tittel, v, verdi, sett }: { navn: string; tittel: string; v: Vare; verdi: string; sett: (f: string) => void }) {
   return (
     <fieldset className="mt-7">

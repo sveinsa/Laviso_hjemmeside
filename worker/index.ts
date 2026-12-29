@@ -1,8 +1,7 @@
 // Butikkserver for laviso.no. Kjører på Cloudflare og svarer på /api/*.
 // Kunden velger varer på nettsiden, men pris og frakt regnes alltid ut her.
 import data from './data.json';
-import { kapitler, kr, lagVare, regnUt, selgerLinjer, type Levering, type Linje } from '../delt/butikk';
-import { lesMaal, lesUtforming } from '../delt/skilt';
+import { egen, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Levering, type Linje } from '../delt/butikk';
 import * as vipps from './vipps';
 
 export interface Env {
@@ -87,22 +86,23 @@ async function ordreEpost(env: Env, o: Ordre) {
   const k = JSON.parse(o.kunde || '{}');
   const adresse = o.levering === 'post' ? `\nSendes til:\n${k.navn}\n${k.adresse}\n` : `\n${butikk.henting_navn}. ${butikk.henting_tekst || ''}\n`;
   const linjer = JSON.parse(o.linjer) as Linje[];
-  const { results: skilt } = await env.DB.prepare('SELECT id, fil, bilde FROM skilt WHERE ref = ?').bind(o.ref).all<{ id: string; fil: string; bilde: string }>();
+  const { results: skilt } = await env.DB.prepare('SELECT id, vare, fil, bilde FROM skilt WHERE ref = ?').bind(o.ref).all<{ id: string; vare: string; fil: string; bilde: string }>();
   const hei = `Hei ${k.navn}!\n\nTakk for bestillingen. Beløpet er reservert i Vipps og trekkes når varen er sendt eller hentet.\n\nOrdre ${o.ref}`;
   const slutt = `${adresse}\nHilsen\n${selger()}\n\nSALGSVILKÅR\n\nPARTER\nSelger er oppført over. Kjøper er den som har bestilt.\n\n${vilkarstekst()}`;
   // Samme innhold som HTML, med bilde av hver vare. Skilt vises slik kunden utformet dem.
   const bilder: { filename: string; content: string; content_id: string }[] = [];
   const rader = linjer.map((l) => {
     const s = skilt.find((x) => x.id === l.skiltId), vare = varer.find((v) => v.id === l.id);
-    if (s) bilder.push({ filename: `skilt-${bilder.length + 1}.png`, content: s.bilde, content_id: `skilt-${bilder.length + 1}` });
-    const src = s ? `cid:skilt-${bilder.length}` : vare?.bilder[0] ? `${env.NETTSTED || 'https://laviso.svein-saterbo.workers.dev'}/${vare.bilder[0]}` : '';
+    if (s) bilder.push({ filename: `${s.vare}-${bilder.length + 1}.${s.bilde.startsWith('/9j/') ? 'jpg' : 'png'}`, content: s.bilde, content_id: `bilde-${bilder.length + 1}` });
+    const src = s ? `cid:bilde-${bilder.length}` : vare?.bilder[0] ? `${env.NETTSTED || 'https://laviso.svein-saterbo.workers.dev'}/${vare.bilder[0]}` : '';
     return `<tr><td style="padding:12px 16px 12px 0;vertical-align:top;border-top:1px solid #ddd">${src ? `<img src="${rens(src)}" width="${s ? 280 : 140}" alt="${rens(l.tittel)}" style="display:block;border-radius:6px;max-width:100%">` : ''}</td><td style="padding:12px 0;vertical-align:top;border-top:1px solid #ddd"><strong>${l.antall} × ${rens(l.tittel)}</strong>${l.valg ? `<br>${rens(l.valg)}` : ''}${l.notat ? `<br>${rens(l.notat)}` : ''}${l.tilpasses ? '<br>Lages etter dine ønsker, uten angrerett' : ''}<br>${kr(l.sum)}</td></tr>`;
   }).join('');
   const html = `<div style="font:16px/1.5 Arial,sans-serif;color:#222;max-width:640px">${avsnitt(hei)}<table style="border-collapse:collapse;width:100%">${rader}</table>${avsnitt(summer(o))}${avsnitt(slutt)}</div>`;
   const kunde = await epost(env, k.epost, `Ordrebekreftelse ${o.ref}`, `${hei}\n${varetekst(o)}\n${slutt}`, `${o.ref}-kunde`, { html, ...(bilder.length && { attachments: bilder }) });
-  // Skiltene ligger ved som ferdige 3MF-filer
-  const filer = skilt.flatMap((s, i) => [{ filename: `${o.ref}-skilt-${i + 1}.3mf`, content: s.fil }, { filename: `${o.ref}-skilt-${i + 1}.png`, content: s.bilde }]);
-  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}`, `${varetekst(o)}\n${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${skilt.length ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og symbol.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
+  // Skilt ligger ved som 3MF, kartutsnitt som GeoJSON. Begge med bilde.
+  const kart = skilt.filter((s) => s.bilde.startsWith('/9j/'));
+  const filer = skilt.flatMap((s, i) => { const k = kart.includes(s), n = `${o.ref}-${k ? 'kart' : 'skilt'}-${i + 1}`; return [{ filename: `${n}.${k ? 'geojson' : '3mf'}`, content: s.fil }, { filename: `${n}.${k ? 'jpg' : 'png'}`, content: s.bilde }]; });
+  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}`, `${varetekst(o)}\n${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${skilt.length > kart.length ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og symbol.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
   if (kunde && meg) await env.DB.prepare('UPDATE ordre SET epost_sendt = 1 WHERE ref = ?').bind(o.ref).run();
 }
 
@@ -147,17 +147,18 @@ async function solgte(env: Env) {
 
 const nyId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
-/** Tar imot et ferdig skilt rett før betaling: utformingen, 3MF-filen og bildet */
+/** Tar imot et skilt eller et kartutsnitt rett før betaling: valgene, filen og bildet */
 async function nyttSkilt(env: Env, k: any) {
   if (mangler(env).length) throw new Feil(503, 'Nettbutikken er ikke åpen ennå.');
-  const vare = varer.find((v) => v.id === k.id && v.skilt), valg = vare?.valg.find((x) => x.navn === k.valg)?.navn;
-  if (!vare || !valg || !lesMaal(valg)) throw new Feil(400, 'Velg størrelse på skiltet.');
-  const u = lesUtforming(k.skilt, vare.farger);
+  const vare = varer.find((v) => v.id === k.id && egen(v)), valg = vare?.valg.find((x) => x.navn === k.valg)?.navn;
+  if (!vare || !valg) throw new Feil(400, 'Velg størrelse.');
+  const u = lesEget(vare, k);
   if (typeof u === 'string') throw new Feil(400, u);
   const ok = (v: unknown, start: string, maks: number): v is string => typeof v === 'string' && v.startsWith(start) && v.length <= maks && /^[A-Za-z0-9+/]+={0,2}$/.test(v);
-  if (!ok(k.fil, 'UEsDB', 1_100_000) || !ok(k.bilde, 'iVBORw0KGgo', 700_000)) throw new Feil(400, 'Skiltet kunne ikke lagres. Prøv et enklere bilde.');
+  // Skilt er 3MF og PNG. Kart er GeoJSON og JPEG.
+  if (!ok(k.fil, vare.kart ? 'eyJ' : 'UEsDB', 1_100_000) || !ok(k.bilde, vare.kart ? '/9j/' : 'iVBORw0KGgo', 700_000)) throw new Feil(400, vare.kart ? 'Kartutsnittet kunne ikke lagres. Prøv igjen.' : 'Skiltet kunne ikke lagres. Prøv et enklere bilde.');
   const id = nyId();
-  await env.DB.prepare('INSERT INTO skilt (id, opprettet, vare, valg, utforming, fil, bilde) VALUES (?,?,?,?,?,?,?)').bind(id, na(), vare.id, valg, JSON.stringify(u), k.fil, k.bilde).run();
+  await env.DB.prepare('INSERT INTO skilt (id, opprettet, vare, valg, utforming, fil, bilde) VALUES (?,?,?,?,?,?,?)').bind(id, na(), vare.id, valg, JSON.stringify(u.data), k.fil, k.bilde).run();
   return { id };
 }
 
@@ -170,10 +171,11 @@ async function nyOrdre(env: Env, k: any, opphav: string) {
   // Skilt hentes fra det som ble lagret, så ordren alltid stemmer med filen
   const ider: string[] = [];
   for (const l of k.linjer) {
-    if (!varer.find((v) => v.id === l?.id)?.skilt) continue;
+    const vare = varer.find((v) => v.id === l?.id);
+    if (!vare || !egen(vare)) continue;
     const s = await env.DB.prepare('SELECT vare, valg, utforming FROM skilt WHERE id = ? AND ref IS NULL').bind(String(l.skiltId ?? '')).first<{ vare: string; valg: string; utforming: string }>();
-    if (!s || s.vare !== l.id || ider.includes(l.skiltId)) throw new Feil(400, 'Skiltet må lagres på nytt. Prøv en gang til.');
-    ider.push(l.skiltId); l.valg = s.valg; l.skilt = JSON.parse(s.utforming);
+    if (!s || s.vare !== l.id || ider.includes(l.skiltId)) throw new Feil(400, `${vare.tittel} må lagres på nytt. Prøv en gang til.`);
+    ider.push(l.skiltId); l.valg = s.valg; l[vare.kart ? 'utsnitt' : 'skilt'] = JSON.parse(s.utforming);
   }
   const u = regnUt(k.linjer, levering, ekte(env) ? varer.filter((v) => !v.eksempel) : varer, butikk);
   if (u.feil.length) throw new Feil(400, u.feil.join(' '));

@@ -1,5 +1,6 @@
 // Regler for varer, priser og frakt. Brukes både av nettsiden og av serveren,
 // slik at kunden alltid ser samme sum som serveren krever.
+import { beskrivUtsnitt, lesUtsnitt, type Utsnitt } from './kart';
 import { beskriv, lesMaal, lesUtforming, type Farge, type Utforming } from './skilt';
 
 export interface Valg { navn: string; ore: number }
@@ -11,9 +12,11 @@ export interface Vare {
   brukt: boolean;
   /** Varen utformes i skiltbyggeren */
   skilt: boolean; farger: Farge[];
+  /** Kunden velger område i kartvelgeren. utsnitt er størrelsene i km. */
+  kart: boolean; utsnitt: number[];
 }
 export type Levering = 'post' | 'henting';
-export interface Bestilt { id: string; valg?: string; antall: number; notat?: string; skilt?: Utforming; skiltId?: string }
+export interface Bestilt { id: string; valg?: string; antall: number; notat?: string; skilt?: Utforming; utsnitt?: Utsnitt; skiltId?: string }
 export interface Linje { id: string; tittel: string; valg: string; antall: number; ore: number; sum: number; notat: string; tilpasses: boolean; skiltId?: string }
 export interface Utregning { linjer: Linje[]; varesum: number; frakt: number; sum: number; feil: string[] }
 
@@ -37,7 +40,8 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     tilpasses: !!r.tilpasses, sporsmal: tekst(r.sporsmal), utsolgt: !!r.utsolgt,
     eksempel: !!r.eksempel, skjult: !!r.skjult, rekkefolge: Number(r.rekkefolge) || 100,
     kategorier, brukt: kategorier.includes(BRUKT),
-    skilt: r.verktoy === 'skilt',
+    skilt: r.verktoy === 'skilt', kart: r.verktoy === 'kart',
+    utsnitt: (Array.isArray(r.utsnitt) ? r.utsnitt : []).map(Number).filter((x) => x >= 1 && x <= 100),
     farger: (Array.isArray(r.farger) ? r.farger : []).map((f) => ({ navn: tekst(f?.navn), hex: tekst(f?.hex) })).filter((f) => f.navn && /^#[0-9a-f]{6}$/i.test(f.hex)),
   };
 }
@@ -48,6 +52,16 @@ export const KATEGORIER = ['3D-kart', 'Puslespill', 'Spill', 'Premier og medalje
 export const kanKjopes = (v: Vare) => !v.skjult && !v.utsolgt && (v.valg.length ? v.valg.every((x) => x.ore >= 100) : v.ore >= 100);
 export const fraPris = (v: Vare) => (v.valg.length ? Math.min(...v.valg.map((x) => x.ore)) : v.ore);
 export const maksAntall = (v: Vare) => (v.brukt ? 1 : 20);
+
+/** Det kunden har laget i skiltbyggeren eller kartvelgeren, kontrollert. Gir en feilmelding hvis noe ikke stemmer. */
+export function lesEget(v: Vare, b: { valg?: string; skilt?: unknown; utsnitt?: unknown }): { data: Utforming | Utsnitt; notat: string } | string {
+  if (!lesMaal(b.valg ?? '')) return `Velg størrelse for ${v.tittel}.`;
+  if (v.kart) { const u = lesUtsnitt(b.utsnitt, v.utsnitt); return typeof u === 'string' ? u : { data: u, notat: beskrivUtsnitt(u) }; }
+  const s = lesUtforming(b.skilt, v.farger);
+  return typeof s === 'string' ? s : { data: s, notat: beskriv(s) };
+}
+/** Varer som lages i et verktøy på siden */
+export const egen = (v: Vare) => v.skilt || v.kart;
 
 export function regnUt(bestilt: Bestilt[], levering: Levering, varer: Vare[], butikk: Record<string, any>): Utregning {
   const feil: string[] = [];
@@ -60,15 +74,14 @@ export function regnUt(bestilt: Bestilt[], levering: Levering, varer: Vare[], bu
     if (!Number.isInteger(b.antall) || b.antall < 1 || b.antall > maksAntall(v)) { feil.push(v.brukt ? `${v.tittel} finnes bare i ett eksemplar.` : `Antallet av ${v.tittel} må være mellom 1 og ${maksAntall(v)}.`); continue; }
     if (v.brukt && linjer.some((l) => l.id === v.id)) { feil.push(`${v.tittel} finnes bare i ett eksemplar.`); continue; }
     let notat = tekst(b.notat).slice(0, 500);
-    if (v.skilt) {
-      const s = lesUtforming(b.skilt, v.farger);
-      if (typeof s === 'string') { feil.push(s); continue; }
-      if (!lesMaal(valgt?.navn ?? '')) { feil.push('Velg størrelse på skiltet.'); continue; }
-      notat = beskriv(s);
+    if (egen(v)) {
+      const e = lesEget(v, b);
+      if (typeof e === 'string') { feil.push(e); continue; }
+      notat = e.notat;
     }
     if (v.sporsmal && !notat) { feil.push(`Svar på «${v.sporsmal}» for ${v.tittel}.`); continue; }
     const ore = valgt?.ore ?? v.ore;
-    linjer.push({ id: v.id, tittel: v.tittel, valg: valgt?.navn ?? '', antall: b.antall, ore, sum: ore * b.antall, notat: v.sporsmal || v.skilt ? notat : '', tilpasses: v.tilpasses, ...(v.skilt && b.skiltId && { skiltId: b.skiltId }) });
+    linjer.push({ id: v.id, tittel: v.tittel, valg: valgt?.navn ?? '', antall: b.antall, ore, sum: ore * b.antall, notat: v.sporsmal || egen(v) ? notat : '', tilpasses: v.tilpasses, ...(egen(v) && b.skiltId && { skiltId: b.skiltId }) });
   }
   const varesum = linjer.reduce((s, l) => s + l.sum, 0);
   const gratisFra = tilOre(butikk.gratis_frakt_fra);

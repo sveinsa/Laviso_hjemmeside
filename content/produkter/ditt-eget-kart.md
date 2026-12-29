@@ -15,11 +15,18 @@ valg:
     pris: 1290
 leveringstid: Sendes innen 3–4 uker
 tilpasses: true
-sporsmal: Hvilket område vil du ha?
+verktoy: kart
+utsnitt:
+  - 3
+  - 6
+  - 12
+  - 20
 rekkefolge: 4
 eksempel: false
 ---
-Et sted som betyr noe for deg: hytta, hjembygda eller favorittoppen. Skriv hvilket område du vil ha. Utsnittet avklares med deg før printingen starter.
+Et sted som betyr noe for deg: hytta, hjembygda eller favorittoppen. Velg området på kartet, så printes terrenget i 3D. Du blir kontaktet før printingen starter hvis noe i utsnittet bør justeres.
+
+Du får bilde av kartutsnittet i ordrebekreftelsen.
 
 **Materiale**
 

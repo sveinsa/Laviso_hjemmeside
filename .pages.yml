@@ -157,7 +157,8 @@ content:
           - { name: pris, label: Pris i kroner, type: number, description: Tomt felt gir samme pris som varen. }
       - { name: sporsmal, label: Spørsmål kunden må svare på, type: string, description: "For eksempel: Hvilket område vil du ha?" }
       - { name: tilpasses, label: Lages spesielt til kunden (ingen angrerett), type: boolean, default: false }
-      - { name: verktoy, label: Byggeverktøy, type: select, options: { values: [skilt] }, description: "Skilt åpner skiltbyggeren på varesiden. Utgavene må da hete bredde × høyde, for eksempel 160 × 70 mm." }
+      - { name: verktoy, label: Byggeverktøy, type: select, options: { values: [skilt, kart] }, description: "Skilt åpner skiltbyggeren, og kart åpner kartvelgeren. Utgavene må da hete bredde × høyde, for eksempel 160 × 70 mm eller 24 × 24 cm." }
+      - { name: utsnitt, label: Områdestørrelser i kartvelgeren (km), type: number, list: true }
       - name: farger
         label: Farger i skiltbyggeren
         type: object

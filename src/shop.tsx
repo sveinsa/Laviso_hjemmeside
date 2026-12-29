@@ -6,7 +6,7 @@ import './index.css';
 import vilkarFil from '../content/vilkar.json';
 import { Bildevisning } from './Bildevisning';
 import { bilde, butikk, kontakt, rot } from './innhold';
-import { fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, regnUt, selgerLinjer, type Bestilt, type Levering, type Vare } from '../delt/butikk';
+import { egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, regnUt, selgerLinjer, type Bestilt, type Levering, type Vare } from '../delt/butikk';
 
 const vilkar = vilkarFil as Record<string, any>;
 const filer = import.meta.glob('../content/produkter/*.md', { eager: true, import: 'default' }) as Record<string, any>;
@@ -22,6 +22,9 @@ const kategorier = [...new Set(varer.flatMap((v) => v.kategorier))].sort((a, b) 
 // Skiltbyggeren lastes først når noen åpner den
 const Skiltbygger = lazy(() => import('./skilt/Skiltbygger'));
 const Skiltbilde = lazy(() => import('./skilt/Skiltbygger').then((m) => ({ default: m.Skiltbilde })));
+
+const Kartvelger = lazy(() => import('./kart/Kartvelger'));
+const Kartbilde = lazy(() => import('./kart/Kartvelger').then((m) => ({ default: m.Kartbilde })));
 
 const lager = {
   les: (): { kurv: Bestilt[]; levering: Levering } => {
@@ -107,9 +110,9 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
   return (
     <>
       <Tilbake />
-      {v.skilt ? (
-        <Suspense fallback={<p className="mt-10 min-h-[60vh]">Åpner skiltbyggeren …</p>}>
-          <Skiltbygger v={v} leggI={leggI} />
+      {egen(v) ? (
+        <Suspense fallback={<p className="mt-10 min-h-[60vh]">Åpner {v.kart ? 'kartet' : 'skiltbyggeren'} …</p>}>
+          {v.kart ? <Kartvelger v={v} leggI={leggI} /> : <Skiltbygger v={v} leggI={leggI} />}
           <div className="mt-10 grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-6"><Tekst html={v.html} /><Fakta v={v} /></div>
         </Suspense>
       ) : <div className="mt-6 grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-8 items-start">
@@ -204,9 +207,9 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
       const linjer: Bestilt[] = [];
       for (const b of kurv) {
         const v = varer.find((x) => x.id === b.id)!;
-        if (!v.skilt) { linjer.push(b); continue; }
-        const filer = await (await import('./skilt/Skiltbygger')).lagFiler(v, b);
-        linjer.push({ id: b.id, valg: b.valg, antall: b.antall, skiltId: (await api('skilt', { id: b.id, valg: b.valg, skilt: b.skilt, ...filer })).id });
+        if (!egen(v)) { linjer.push(b); continue; }
+        const filer = await (v.kart ? await import('./kart/Kartvelger') : await import('./skilt/Skiltbygger')).lagFiler(v, b);
+        linjer.push({ id: b.id, valg: b.valg, antall: b.antall, skiltId: (await api('skilt', { id: b.id, valg: b.valg, skilt: b.skilt, utsnitt: b.utsnitt, ...filer })).id });
       }
       location.href = (await api('ordre', { linjer, levering, godtatt, sum: u.sum })).url;
     }
@@ -223,14 +226,14 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
             const l = regnUt([b], levering, varer, butikk);
             return (
               <li key={i} className={`py-5 ${strek} grid grid-cols-[88px_1fr] sm:grid-cols-[120px_1fr] gap-x-5`}>
-                {v.skilt ? <Suspense fallback={<span />}><Skiltbilde v={v} b={b} /></Suspense> : <img src={bilde(v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#282b26]" />}
+                {egen(v) ? <Suspense fallback={<span />}>{v.kart ? <Kartbilde v={v} b={b} /> : <Skiltbilde v={v} b={b} />}</Suspense> : <img src={bilde(v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#282b26]" />}
                 <div>
                   <div className="flex items-start justify-between gap-3 text-white">
                     <a href={`#vare/${v.id}`} className="font-semibold text-lg leading-snug hover:underline underline-offset-4">{v.tittel}</a>
                     <span className="shrink-0">{l.feil.length ? '' : kr(l.varesum)}</span>
                   </div>
                   {b.valg && <p>{b.valg}</p>}
-                  {v.skilt && l.linjer[0] && <p className="break-words">{l.linjer[0].notat}</p>}
+                  {egen(v) && l.linjer[0] && <p className="break-words">{l.linjer[0].notat}</p>}
                   {b.notat && <p className="break-words">{b.notat}</p>}
                   {v.tilpasses && <p className="text-[15px]">Lages spesielt til deg, uten angrerett</p>}
                   {l.feil.map((f) => <p key={f} className="text-[#ff8a7d]">{f}</p>)}
@@ -395,7 +398,7 @@ function Butikk() {
   }, [ute]);
   const sett = (k: Bestilt[], l: Levering = levering) => { lager.skriv({ kurv: k, levering: l }); setKurv({ kurv: k, levering: l }); };
   const leggI = (b: Bestilt) => {
-    const i = kurv.findIndex((x) => x.id === b.id && x.valg === b.valg && x.notat === b.notat && JSON.stringify(x.skilt) === JSON.stringify(b.skilt));
+    const i = kurv.findIndex((x) => x.id === b.id && x.valg === b.valg && x.notat === b.notat && JSON.stringify([x.skilt, x.utsnitt]) === JSON.stringify([b.skilt, b.utsnitt]));
     sett(i < 0 ? [...kurv, b] : kurv.map((x, j) => (j === i ? { ...x, antall: Math.min(maksAntall(varer.find((v) => v.id === b.id)!), x.antall + b.antall) } : x)));
   };
   const antall = kurv.reduce((s, b) => s + b.antall, 0);
