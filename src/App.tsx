@@ -3,6 +3,7 @@ import { Mail, Menu, Phone, X } from 'lucide-react';
 import { avsnitt, bilde, forside, galleri, kontakt, om, oppdatert, poster, print3d, printbilder, printliste, priser, prislinjer, tjenester, tjenesteliste } from './innhold';
 import { InstagramIkon } from './InstagramIkon';
 import { Innlegg } from './Innlegg';
+import { Bildevisning, type Visning } from './Bildevisning';
 
 const lenker = [
   ['bilder', 'Bilder'],
@@ -17,7 +18,7 @@ const lenker = [
 const adresse = (id: string) => (id === 'shop' ? './shop/' : `#${id}`);
 
 const Navn = ({ id, navn }: { id: string; navn: string }) => (
-  <>{navn}{id === 'shop' && <span className="ml-1.5 text-[13px] text-[#ff6b5e]">nyhet</span>}</>
+  <>{navn}{id === 'shop' && ' '}{id === 'shop' && <span className="ml-0.5 text-[13px] text-[#ff6b5e]">nyhet</span>}</>
 );
 
 const epost = `mailto:${kontakt.epost}`;
@@ -57,6 +58,7 @@ export function App() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [visGalleri, setVisGalleri] = useState(false);
   const [alle, setAlle] = useState(false);
+  const [visning, setVisning] = useState<Visning | null>(null);
 
   return (
     <div id="topp" className="pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0">
@@ -124,7 +126,7 @@ export function App() {
         <h2 className="stor">Priser</h2>
         <div className="mt-8 grid lg:grid-cols-2 gap-x-20 gap-y-12">
           <div>
-            <p className="text-white font-semibold tracking-tight leading-none text-[64px] md:text-[96px] [font-stretch:118%]">{priser.pris}</p>
+            <p className="text-white font-semibold tracking-tight leading-none text-[64px] md:text-[96px]">{priser.pris}</p>
             <p className="mt-3 text-lg">{priser.enhet}</p>
             <div className="mt-10 border-l-4 border-gronn pl-5 max-w-[32em]">
               <h3 className="text-white text-xl font-semibold">{priser.garanti_overskrift}</h3>
@@ -174,7 +176,7 @@ export function App() {
       <section id="aktuelt" className="bredde pt-20 md:pt-32 grid lg:grid-cols-[1fr_2fr] gap-x-20">
         <h2 className="stor mb-4">Aktuelt</h2>
         <div>
-          {poster.slice(0, alle ? undefined : 3).map((p) => <Innlegg key={p.id} post={p} />)}
+          {poster.slice(0, alle ? undefined : 3).map((p) => <Innlegg key={p.id} post={p} visBilde={(bilder, nr, tittel) => setVisning({ bilder, nr, tittel })} />)}
           {poster.length > 3 && <button onClick={() => setAlle(!alle)} className="knapp ramme mt-7">{alle ? 'Vis færre' : 'Vis flere'}</button>}
         </div>
       </section>
@@ -200,6 +202,8 @@ export function App() {
           </div>
         </div>
       </section>
+
+      <Bildevisning visning={visning} sett={setVisning} />
 
       <footer className="bredde py-10 text-[15px] flex flex-wrap justify-between gap-4">
         <p>SÆTERBØ FOTO &amp; PRINT, org. nr. 933 287 343</p>

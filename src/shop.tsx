@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowLeft, Minus, Plus, ShoppingBag, X } from 'lucide-react';
-import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/hanken-grotesk';
 import './index.css';
 import vilkarFil from '../content/vilkar.json';
 import { bilde, butikk, kontakt, rot } from './innhold';

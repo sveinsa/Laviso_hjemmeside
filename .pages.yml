@@ -24,7 +24,8 @@ content:
     fields:
       - { name: tittel, label: Overskrift, type: string, required: true }
       - { name: dato, label: Dato, type: date, required: true }
-      - { name: bilde, label: Bilde, type: image }
+      - { name: bilde, label: Bilde, type: image, description: Vises lite ved siden av teksten og stort når noen trykker på det. }
+      - { name: flere_bilder, label: Flere bilder, type: image, options: { multiple: true }, description: Leseren kan bla i dem når bildet er åpnet. }
       - { name: skjult, label: Skjul posten på nettsiden, type: boolean, default: false }
       - { name: body, label: Tekst, type: rich-text }
 

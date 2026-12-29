@@ -2,7 +2,7 @@
 
 /* Fotodelen er et mørkt rom der motivene lyses opp. Print og kontakt ligger på et lyst bord. */
 @theme {
-  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
   --color-gronn: #76b85a;
   --color-tekst: #c4c7c2;
   --color-strek: #2b2e2a;
@@ -13,7 +13,7 @@
 @layer base {
   html { scroll-behavior: smooth; scroll-padding-top: 64px; }
   body { background: #000; color: var(--color-tekst); font-family: var(--font-sans); font-size: 17px; line-height: 1.6; }
-  h1, h2 { font-stretch: 118%; font-weight: 640; letter-spacing: -0.02em; line-height: 1.04; text-wrap: balance; }
+  h1, h2 { font-weight: 600; letter-spacing: -0.025em; line-height: 1.04; text-wrap: balance; }
   :focus-visible { outline: 2px solid var(--color-gronn); outline-offset: 3px; }
 }
 
@@ -37,7 +37,7 @@
   .post a { @apply text-white underline underline-offset-4; }
   .post ul { @apply list-disc pl-5; }
   .post ol { @apply list-decimal pl-5; }
-  .post img { @apply max-w-full h-auto; }
+  .post img { @apply max-w-full h-auto rounded-sm cursor-zoom-in; }
 }
 
 @media (prefers-reduced-motion: reduce) {

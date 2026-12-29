@@ -38,12 +38,12 @@ export const galleri = {
   alle: 'https://sveinsa.github.io/Galleri/',
 };
 
-export interface Post { id: string; tittel: string; dato: string; bilde: string; html: string; test: boolean }
+export interface Post { id: string; tittel: string; dato: string; bilder: string[]; html: string; test: boolean }
 
 const filer = import.meta.glob('../content/aktuelt/*.md', { eager: true, import: 'default' }) as Record<string, Rad>;
 const allePoster: Post[] = Object.entries(filer)
   .filter(([, p]) => !p.skjult)
-  .map(([id, p]) => ({ id, tittel: String(p.tittel ?? ''), dato: String(p.dato ?? ''), bilde: bilde(p.bilde), html: String(p.html ?? ''), test: !!p.test }))
+  .map(([id, p]) => ({ id, tittel: String(p.tittel ?? ''), dato: String(p.dato ?? ''), bilder: [p.bilde, ...liste(p.flere_bilder)].filter(Boolean).map(bilde), html: String(p.html ?? ''), test: !!p.test }))
   .sort((a, b) => b.dato.localeCompare(a.dato) || b.id.localeCompare(a.id));
 const ekte = allePoster.filter((p) => !p.test);
 
