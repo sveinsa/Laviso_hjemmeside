@@ -1,6 +1,6 @@
 # laviso.no
 
-Nettsiden til SÆTERBØ FOTO.
+Nettsiden til SÆTERBØ FOTO & PRINT.
 
 ## Legge inn en nyhet
 

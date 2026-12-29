@@ -54,9 +54,9 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header aktiv={side} />
-      <main className="flex-1">
+      <div className="flex-1">
         <Side />
-      </main>
+      </div>
       <Footer />
     </div>
   );
