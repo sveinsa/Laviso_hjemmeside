@@ -2,6 +2,8 @@
 tittel: Trondheim i ramme
 pris: 799
 kort: Midtbyen med hus, bruer og elv
+kategorier:
+  - 3D-kart
 bilder:
   - bilder/butikk/trondheim-nidarosdomen.jpg
   - bilder/butikk/trondheim.jpg
@@ -13,6 +15,13 @@ eksempel: false
 ---
 Midtbyen med Nidelva, bruene og bebyggelsen rundt. Nidarosdomen og de andre bygningene står opp fra kartet. Husene er grå, terrenget hvitt og vannet blått.
 
-Sett den på en hylle med føttene som klikkes fast bak, eller heng den på veggen i nøkkelhullene i rammen.
+**Egenutviklet ramme**
+
+Rammen har jeg tegnet og utviklet selv. To løse føtter klikkes fast bak, og du velger hvordan modellen skal stå:
+
+- **Bratt**, nesten som et bilde på hylla
+- **Slakt**, mer tilbakelent, så du ser ned på landskapet
+
+Vil du heller ha den på veggen, henger du den i nøkkelhullene på baksiden.
 
 Høydedata © Kartverket (CC BY 4.0). Kartdata © OpenStreetMap-bidragsytere (ODbL).

@@ -4,7 +4,7 @@ export interface Valg { navn: string; ore: number }
 export interface Vare {
   id: string; tittel: string; kort: string; ore: number; bilder: string[];
   valgNavn: string; valg: Valg[]; leveringstid: string;
-  tilpasses: boolean; sporsmal: string; utsolgt: boolean; eksempel: boolean; skjult: boolean; rekkefolge: number;
+  tilpasses: boolean; sporsmal: string; utsolgt: boolean; eksempel: boolean; skjult: boolean; rekkefolge: number; kategorier: string[];
 }
 export type Levering = 'post' | 'henting';
 export interface Bestilt { id: string; valg?: string; antall: number; notat?: string }
@@ -27,8 +27,12 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     valgNavn: tekst(r.valg_navn) || 'Velg', valg, leveringstid: tekst(r.leveringstid),
     tilpasses: !!r.tilpasses, sporsmal: tekst(r.sporsmal), utsolgt: !!r.utsolgt,
     eksempel: !!r.eksempel, skjult: !!r.skjult, rekkefolge: Number(r.rekkefolge) || 100,
+    kategorier: (Array.isArray(r.kategorier) ? r.kategorier : [r.kategorier]).map(tekst).filter(Boolean),
   };
 }
+
+/** Rekkefølgen kategoriene vises i. Samme liste står i .pages.yml. */
+export const KATEGORIER = ['3D-kart', 'Puslespill', 'Spill', 'Premier og medaljer', 'Gadgets', 'Nyttige ting', 'Unyttige ting'];
 
 export const kanKjopes = (v: Vare) => !v.skjult && !v.utsolgt && (v.valg.length ? v.valg.every((x) => x.ore >= 100) : v.ore >= 100);
 export const fraPris = (v: Vare) => (v.valg.length ? Math.min(...v.valg.map((x) => x.ore)) : v.ore);

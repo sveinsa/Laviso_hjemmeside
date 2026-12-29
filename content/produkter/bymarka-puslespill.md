@@ -2,6 +2,8 @@
 tittel: Bymarka som puslespill
 pris: 399
 kort: Kartet over Bymarka, delt i brikker
+kategorier:
+  - Puslespill
 bilder:
   - bilder/butikk/puslespill.jpg
 leveringstid: Sendes innen 1–2 uker

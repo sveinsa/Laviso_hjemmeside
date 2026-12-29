@@ -6,7 +6,7 @@ import './index.css';
 import vilkarFil from '../content/vilkar.json';
 import { Bildevisning } from './Bildevisning';
 import { bilde, butikk, kontakt, rot } from './innhold';
-import { fraPris, kanKjopes, kapitler, kr, lagVare, MAKS_ANTALL, regnUt, selgerLinjer, type Bestilt, type Levering, type Vare } from '../delt/butikk';
+import { fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, MAKS_ANTALL, regnUt, selgerLinjer, type Bestilt, type Levering, type Vare } from '../delt/butikk';
 
 const vilkar = vilkarFil as Record<string, any>;
 const filer = import.meta.glob('../content/produkter/*.md', { eager: true, import: 'default' }) as Record<string, any>;
@@ -14,6 +14,10 @@ const varer: (Vare & { html: string })[] = Object.entries(filer)
   .map(([sti, r]) => ({ ...lagVare(sti.split('/').pop()!.slice(0, -3), r), html: String(r.html ?? '') }))
   .filter((v) => !v.skjult)
   .sort((a, b) => a.rekkefolge - b.rekkefolge || a.tittel.localeCompare(b.tittel, 'nb'));
+
+// Bare kategorier som har varer, vises
+const plass = (k: string) => (KATEGORIER.includes(k) ? KATEGORIER.indexOf(k) : 99);
+const kategorier = [...new Set(varer.flatMap((v) => v.kategorier))].sort((a, b) => plass(a) - plass(b) || a.localeCompare(b, 'nb'));
 
 const lager = {
   les: (): { kurv: Bestilt[]; levering: Levering } => {
@@ -347,7 +351,7 @@ function Butikk() {
   const [status, setStatus] = useState<Status | null>(); // null: ingen butikkserver her
   const ordre = new URLSearchParams(location.search).get('ordre');
   useEffect(() => {
-    const endret = () => { setHash(location.hash.slice(1)); if (!paaVilkar) window.scrollTo(0, 0); };
+    const endret = () => { const ny = location.hash.slice(1); setHash(ny); if (!paaVilkar && !ny.startsWith('kategori/')) window.scrollTo(0, 0); };
     const annenFane = (e: StorageEvent) => { if (e.key === 'laviso-kurv') setKurv(lager.les()); };
     addEventListener('hashchange', endret);
     addEventListener('storage', annenFane);
@@ -369,6 +373,8 @@ function Butikk() {
   const antall = kurv.reduce((s, b) => s + b.antall, 0);
   const vare = hash.startsWith('vare/') ? varer.find((v) => v.id === decodeURIComponent(hash.slice(5))) : undefined;
 
+  const kategori = hash.startsWith('kategori/') ? kategorier.find((k) => encodeURIComponent(k) === hash.slice(9) || k === hash.slice(9)) : undefined;
+
   let innhold: ReactNode;
   if (paaVilkar) innhold = <Vilkar />;
   else if (hash === 'kurv') innhold = <Kurv {...{ kurv, levering, sett, status }} />;
@@ -379,7 +385,15 @@ function Butikk() {
     <>
       <h1 className="stor">{butikk.overskrift}</h1>
       <p className="mt-4 text-lg max-w-[34em]">{butikk.ingress}</p>
-      <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">{varer.map((v) => <Varekort key={v.id} v={v} />)}</div>
+      {kategorier.length > 1 && (
+        <nav aria-label="Kategorier" className="mt-8 -mx-5 px-5 md:mx-0 md:px-0 flex md:flex-wrap gap-2 overflow-x-auto [scrollbar-width:none]">
+          {[undefined, ...kategorier].map((k) => (
+            <a key={k ?? 'alle'} href={k ? `#kategori/${encodeURIComponent(k)}` : '#'} aria-current={k === kategori ? 'true' : undefined}
+              className={`shrink-0 rounded-full border px-4 py-2 ${k === kategori ? 'bg-blekk border-blekk text-white' : 'border-[#8d8a80] text-blekk hover:border-blekk hover:bg-white'}`}>{k ?? 'Alle varer'}</a>
+          ))}
+        </nav>
+      )}
+      <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">{varer.filter((v) => !kategori || v.kategorier.includes(kategori)).map((v) => <Varekort key={v.id} v={v} />)}</div>
     </>
   );
 

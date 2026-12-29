@@ -2,6 +2,8 @@
 tittel: Ditt eget kart
 pris: 990
 kort: Velg et område i Norge
+kategorier:
+  - 3D-kart
 bilder:
   - bilder/print-samling.jpg
   - bilder/butikk/i-printeren.jpg

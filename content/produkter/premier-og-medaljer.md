@@ -1,6 +1,8 @@
 ---
 tittel: Premier og medaljer
 kort: Til stevner, klubber og konkurranser
+kategorier:
+  - Premier og medaljer
 bilder:
   - bilder/butikk/premier.png
 leveringstid: Leveringstid etter avtale
