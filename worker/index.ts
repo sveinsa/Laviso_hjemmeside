@@ -57,12 +57,12 @@ const database = (env: Env) => (klar ??= env.DB.batch([
 
 const finn = (env: Env, ref: string) => env.DB.prepare('SELECT * FROM ordre WHERE ref = ?').bind(ref).first<Ordre>();
 
-async function epost(env: Env, til: string, emne: string, tekst: string, nokkel: string, mer: { html?: string; attachments?: { filename: string; content: string; content_id?: string }[] } = {}) {
+async function epost(env: Env, til: string, emne: string, tekst: string, nokkel: string, mer: { html?: string; attachments?: { filename: string; content: string; content_id?: string }[]; from?: string; reply_to?: string } = {}) {
   if (!env.RESEND_API_KEY || !til) return false;
   const s = await fetch(`${env.RESEND_URL || 'https://api.resend.com'}/emails`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': nokkel },
-    body: JSON.stringify({ from: env.MAIL_FRA || 'laviso.no <ordre@laviso.no>', to: [til], subject: emne, text: tekst, ...mer, ...(butikk.epost && { reply_to: butikk.epost }) }),
+    body: JSON.stringify({ from: env.MAIL_FRA || 'laviso.no <ordre@laviso.no>', to: [til], subject: emne, text: tekst, ...(butikk.epost && { reply_to: butikk.epost }), ...mer }),
   });
   if (!s.ok) console.error('E-post feilet', s.status, await s.text());
   return s.ok;
@@ -238,6 +238,17 @@ async function angre(env: Env, k: any) {
   return { mottatt: tid, sendt };
 }
 
+/** Kontaktskjemaet på forsiden. Meldingen går bare til oss, og lagres ikke her. */
+async function kontakt(env: Env, k: any) {
+  if (k?.nettside) return { ok: true }; // skjult felt, bare roboter fyller det ut
+  const [navn, adr, telefon] = [k?.navn, k?.epost, k?.telefon].map((v) => String(v ?? '').replace(/\s+/g, ' ').trim());
+  const melding = String(k?.melding ?? '').trim();
+  if (!navn || navn.length > 100 || adr.length > 200 || !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(adr) || telefon.length > 30 || !melding || melding.length > 4000) throw new Feil(400, 'Fyll inn navn, e-post og melding.');
+  const sendt = await epost(env, butikk.epost, `Melding fra ${navn}`, `${melding}\n\n${navn}\n${adr}${telefon ? `\n${telefon}` : ''}\n\nSendt fra kontaktskjemaet på laviso.no. Svar på denne e-posten for å svare ${navn}.`, `kontakt-${crypto.randomUUID()}`, { reply_to: adr });
+  if (!sendt) throw new Feil(502, `Meldingen ble ikke sendt. Prøv igjen, eller skriv til ${butikk.epost}.`);
+  return { ok: true };
+}
+
 async function erAdmin(env: Env, req: Request) {
   const gitt = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
   if ((env.ADMIN_NOKKEL ?? '').length < 20 || !gitt) return false;
@@ -308,6 +319,8 @@ export default {
       if (deler[0] === 'butikk') return svar({ apen: !mangler(env).length, test: !ekte(env), solgt: await solgte(env).catch((e) => { console.error(e); return []; }) });
       const ip = req.headers.get('CF-Connecting-IP') ?? '';
       const stopp = async (navn: string) => { if (env.SPERRE && !(await env.SPERRE.limit({ key: navn + ip })).success) throw new Feil(429, 'For mange forsøk. Vent et minutt.'); };
+      if (deler[0] === 'kontakt' && req.method === 'GET') return svar({ apen: !!env.RESEND_API_KEY });
+      if (deler[0] === 'kontakt' && req.method === 'POST') { await stopp('kontakt'); return svar(await kontakt(env, await req.json())); }
       if (deler[0] === 'admin') {
         if (!(await erAdmin(env, req))) { await stopp('admin'); throw new Feil(401, 'Feil nøkkel.'); }
         await database(env);

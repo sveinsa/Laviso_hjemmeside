@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Mail, Menu, Phone, ShoppingBag, X } from 'lucide-react';
 import { avsnitt, bilde, forside, galleri, kontakt, om, oppdatert, poster, print3d, printbilder, printliste, priser, prislinjer, tjenester, tjenesteliste } from './innhold';
 import { InstagramIkon } from './InstagramIkon';
 import { Innlegg } from './Innlegg';
+import { Kontaktskjema } from './Kontaktskjema';
 import { Printer } from './Printer';
 import { Bildevisning, type Visning } from './Bildevisning';
 
@@ -41,7 +42,7 @@ function Topp() {
           <a href="#kontakt" className="knapp fylt min-h-10! px-5!">Kontakt</a>
         </nav>
         <div className="lg:hidden flex items-center gap-2">
-          <a href={adresse('shop')} className="knapp fylt min-h-11! px-4! gap-1.5! text-[15px]!"><ShoppingBag size={17} />Nettbutikk</a>
+          <a href={adresse('shop')} className="knapp ramme min-h-11! px-4! gap-1.5! text-[15px]!"><ShoppingBag size={17} />Nettbutikk</a>
           <button className="lg:hidden size-11 -mr-2 grid place-items-center text-white" onClick={() => setAapen(!aapen)} aria-expanded={aapen} aria-label={aapen ? 'Lukk meny' : 'Åpne meny'}>
             {aapen ? <X /> : <Menu />}
           </button>
@@ -58,18 +59,35 @@ function Topp() {
   );
 }
 
+const adresser = (
+  <>
+    <a href={epost} className="block w-fit text-[30px] md:text-[40px] font-semibold tracking-tight leading-tight hover:underline underline-offset-8">{kontakt.epost}</a>
+    <a href={tlf} className="mt-4 block w-fit text-[30px] md:text-[40px] font-semibold tracking-tight leading-tight hover:underline underline-offset-8">{kontakt.telefon}</a>
+    <a href={`https://www.instagram.com/${kontakt.instagram}`} target="_blank" rel="noopener" className="mt-6 inline-flex items-center gap-3 text-lg hover:underline underline-offset-4"><InstagramIkon /> {kontakt.instagram}</a>
+  </>
+);
+
 export function App() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [visGalleri, setVisGalleri] = useState(false);
   const [antall, setAntall] = useState(4);
   const [visning, setVisning] = useState<Visning | null>(null);
+  const [skjema, setSkjema] = useState(false);
+  const [forbi, setForbi] = useState(false); // har bladd forbi åpningen
+  const apning = useRef<HTMLElement>(null);
+  useEffect(() => {
+    fetch('./api/kontakt').then((r) => (r.ok ? r.json() : null)).then((s) => setSkjema(s?.apen === true)).catch(() => {});
+    const o = new IntersectionObserver(([e]) => setForbi(!e.isIntersecting && e.boundingClientRect.top < 0), { rootMargin: '-64px 0px 0px' });
+    o.observe(apning.current!);
+    return () => o.disconnect();
+  }, []);
 
   return (
     <div id="topp" className="pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0">
       <Topp />
 
       {/* Åpning: bildet toner ut i det sorte, og teksten står i mørket ved siden av */}
-      <section className="relative overflow-hidden">
+      <section ref={apning} className="relative overflow-hidden">
         <img src={bilde(forside.bilde)} alt={forside.bildetekst} width="1130" height="715"
           className="w-[128%] max-w-none -ml-[14%] mt-2 lg:mt-0 lg:ml-0 lg:absolute lg:right-[max(-60px,calc(50%-760px))] lg:top-1/2 lg:-translate-y-1/2 lg:w-[min(66%,960px)]" />
         <div className="bredde relative pt-2 pb-16 lg:py-0 lg:min-h-[min(680px,calc(100svh-64px))] flex flex-col justify-center">
@@ -214,12 +232,9 @@ export function App() {
           <div>
             <h2 className="stor">{kontakt.overskrift}</h2>
             <p className="mt-5 text-lg max-w-[26em]">{kontakt.tekst}</p>
+            {skjema && <div className="mt-8 text-blekk">{adresser}</div>}
           </div>
-          <div className="text-blekk">
-            <a href={epost} className="block w-fit text-[30px] md:text-[40px] font-semibold tracking-tight leading-tight hover:underline underline-offset-8">{kontakt.epost}</a>
-            <a href={tlf} className="mt-4 block w-fit text-[30px] md:text-[40px] font-semibold tracking-tight leading-tight hover:underline underline-offset-8">{kontakt.telefon}</a>
-            <a href={`https://www.instagram.com/${kontakt.instagram}`} target="_blank" rel="noopener" className="mt-6 inline-flex items-center gap-3 text-lg hover:underline underline-offset-4"><InstagramIkon /> {kontakt.instagram}</a>
-          </div>
+          {skjema ? <Kontaktskjema /> : <div className="text-blekk">{adresser}</div>}
         </div>
       </section>
 
@@ -231,7 +246,7 @@ export function App() {
       </footer>
 
       {/* Fast kontaktlinje på mobil */}
-      <div className="lg:hidden fixed inset-x-0 bottom-0 z-20 bg-black border-t border-strek px-5 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))] grid grid-cols-2 gap-3">
+      <div inert={!forbi} className={`lg:hidden fixed inset-x-0 bottom-0 z-20 transition-transform duration-300 ${forbi ? '' : 'translate-y-full'} bg-black border-t border-strek px-5 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))] grid grid-cols-2 gap-3`}>
         <a href={tlf} className="knapp ramme px-3!"><Phone size={17} className="shrink-0" /> Ring</a>
         <a href={epost} className="knapp fylt px-3!"><Mail size={17} className="shrink-0" /> Send e-post</a>
       </div>

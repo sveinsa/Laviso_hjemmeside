@@ -6,7 +6,7 @@ import './index.css';
 import vilkarFil from '../content/vilkar.json';
 import { Bildevisning } from './Bildevisning';
 import { bilde, butikk, kontakt, rot } from './innhold';
-import { egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, regnUt, selgerLinjer, type Bestilt, type Levering, type Vare } from '../delt/butikk';
+import { BRUKT, egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, regnUt, selgerLinjer, type Bestilt, type Levering, type Vare } from '../delt/butikk';
 
 const vilkar = vilkarFil as Record<string, any>;
 const filer = import.meta.glob('../content/produkter/*.md', { eager: true, import: 'default' }) as Record<string, any>;
@@ -407,6 +407,7 @@ function Butikk() {
   const vare = hash.startsWith('vare/') ? liste.find((v) => v.id === decodeURIComponent(hash.slice(5))) : undefined;
 
   const kategori = hash.startsWith('kategori/') ? kategorier.find((k) => encodeURIComponent(k) === hash.slice(9) || k === hash.slice(9)) : undefined;
+  const utvalg = liste.filter((v) => !kategori || v.kategorier.includes(kategori));
 
   let innhold: ReactNode;
   if (paaVilkar) innhold = <Vilkar />;
@@ -426,7 +427,14 @@ function Butikk() {
           ))}
         </nav>
       )}
-      <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">{liste.filter((v) => !kategori || v.kategorier.includes(kategori)).map((v) => <Varekort key={v.id} v={v} />)}</div>
+      <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">{utvalg.filter((v) => kategori || !v.brukt).map((v) => <Varekort key={v.id} v={v} />)}</div>
+      {!kategori && utvalg.some((v) => v.brukt) && (
+        <section className={`${strek} mt-16 pt-12`}>
+          <h2 className="text-white text-[28px] md:text-[36px]">{BRUKT}</h2>
+          <p className="mt-3 max-w-[34em]">Brukte varer selges uten garanti. Kjente feil står i beskrivelsen.</p>
+          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">{utvalg.filter((v) => v.brukt).map((v) => <Varekort key={v.id} v={v} />)}</div>
+        </section>
+      )}
     </>
   );
 
