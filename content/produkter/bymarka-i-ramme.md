@@ -16,7 +16,7 @@ Bymarka i relieff. Løypene er røde, vannene blå og veiene grå. Rammen er sva
 
 **Rammen**
 
-Rammen er eget design. To løse føtter klikkes fast bak, og du velger hvordan modellen skal stå:
+Rammen er eget design, og kartet klikkes på plass i den. To løse føtter festes bak, og du velger hvordan modellen skal stå:
 
 - **Bratt**, nesten som et bilde på hylla
 - **Slakt**, mer tilbakelent, så du ser ned på landskapet
