@@ -145,7 +145,7 @@ export function App() {
         <img src={bilde(tjenester.bilde)} alt={tjenester.bildetekst} width="726" height="725" loading="lazy" className="w-full max-w-[520px] mx-auto" />
         <div className="lg:col-span-2 grid md:grid-cols-2 gap-x-20 gap-y-8 lg:pt-6">
           {avsnitt.map((a) => (
-            <div key={a.overskrift} className="space-y-4">
+            <div key={a.overskrift} className="space-y-4 only:md:col-span-2 only:md:[&_.brodtekst]:columns-2 only:md:[&_.brodtekst]:gap-x-20 only:md:[&_p]:break-inside-avoid">
               <h3 className="text-white text-xl font-semibold">{a.overskrift}</h3>
               <Tekst html={a.tekst_html} />
             </div>
