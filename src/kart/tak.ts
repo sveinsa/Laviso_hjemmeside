@@ -8,10 +8,12 @@ let sist: { n: string; d: Hoydebilde } | undefined;
 /** Gir null når tjenesten ikke svarer. Da tegnes byggene med flate tak. */
 export async function hentTak(u: Utsnitt, signal: AbortSignal): Promise<Hoydebilde | null> {
   const h = hjorner(u), [hx, hy] = halv(u), lang = Math.round(Math.min(1100, u.km * 1000)), W = Math.round(lang * hx), H = Math.round(lang * hy);
-  const n = [h.v, h.s, h.o, h.n].map((x) => x.toFixed(6)).join(); if (sist?.n === n) return sist.d;
+  // Mercator er vinkelrett, så utsnittet får samme form som bildet. I grader ville tjenesten ha utvidet det.
+  const merk = (lat: number, lon: number) => [(lon * Math.PI) / 180, Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))].map((x) => (x * 6378137).toFixed(2));
+  const n = [...merk(h.s, h.v), ...merk(h.n, h.o)].join(); if (sist?.n === n) return sist.d;
   const a = new AbortController(), t = setTimeout(() => a.abort(), 15_000); signal.addEventListener('abort', () => a.abort());
   try {
-    const r = await fetch(`https://hoydedata.no/arcgis/rest/services/NHM_DOM_25833/ImageServer/exportImage?bbox=${n}&bboxSR=4326&imageSR=4326&size=${W},${H}&format=bsq&pixelType=F32&interpolation=RSP_NearestNeighbor&f=image`, { signal: a.signal });
+    const r = await fetch(`https://hoydedata.no/arcgis/rest/services/NHM_DOM_25833/ImageServer/exportImage?bbox=${n}&bboxSR=3857&imageSR=3857&size=${W},${H}&format=bsq&pixelType=F32&interpolation=RSP_NearestNeighbor&f=image`, { signal: a.signal });
     const b = r.ok ? await r.arrayBuffer() : null; if (!b || b.byteLength < W * H * 4) return null;
     const d = { a: new Float32Array(b, 0, W * H), W, H, bm: u.km * 1000 * hx, hm: u.km * 1000 * hy };
     sist = { n, d }; return d;
