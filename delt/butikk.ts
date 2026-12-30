@@ -26,6 +26,8 @@ export interface Vare {
   rabatt: { fra: number; prosent: number }[];
   /** Filamentene en ferdig vare trenger. Vises bare til oss. */
   filament: string[];
+  /** Har en løs ramme i svart og hvitt, som printes for seg */
+  ramme: boolean;
   /** Ferdig pakket: lengde, bredde og høyde i cm, og vekt i kg */
   pakke: Pakke;
   /** Det kunden bør vite etter bestilling, og garanti utover loven */
@@ -33,7 +35,7 @@ export interface Vare {
 }
 export type Levering = 'post' | 'henting';
 export interface Bestilt { id: string; valg?: string; antall: number; notat?: string; skilt?: Utforming | Fareskilt; utsnitt?: Utsnitt; skiltId?: string }
-export interface Linje { id: string; tittel: string; valg: string; antall: number; ore: number; sum: number; /** Mengderabatt i prosent. ore er da prisen etter rabatt. */ rabatt?: number; notat: string; tilpasses: boolean; skiltId?: string; info?: string; /** Til produksjonen, ikke til kunden */ filament?: string[] }
+export interface Linje { id: string; tittel: string; valg: string; antall: number; ore: number; sum: number; /** Mengderabatt i prosent. ore er da prisen etter rabatt. */ rabatt?: number; notat: string; tilpasses: boolean; skiltId?: string; info?: string; /** Til produksjonen, ikke til kunden */ filament?: string[]; ramme?: boolean }
 export interface Utregning { linjer: Linje[]; varesum: number; frakt: number; fraktnavn: string; sum: number; feil: string[] }
 
 const tekst = (v: unknown) => (v == null ? '' : String(v).trim());
@@ -62,7 +64,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
     skilt, kart: r.verktoy === 'kart', fare: r.verktoy === 'fareskilt',
     rabatt: (Array.isArray(r.rabatt) ? r.rabatt : []).map((x) => ({ fra: Number(x?.fra), prosent: Number(x?.prosent) })).filter((x) => Number.isInteger(x.fra) && x.fra > 1 && x.prosent > 0 && x.prosent < 100).sort((a, b) => a.fra - b.fra),
-    filament: (Array.isArray(r.filament) ? r.filament : []).map(tekst).filter(Boolean),
+    filament: (Array.isArray(r.filament) ? r.filament : []).map(tekst).filter(Boolean), ramme: !!r.ramme || r.verktoy === 'kart',
     pakke: [Number(r.pakke_lengde) || 30, Number(r.pakke_bredde) || 20, Number(r.pakke_hoyde) || 10, Number(r.pakke_vekt) || 1],
     utsnitt: (Array.isArray(r.utsnitt) ? r.utsnitt : []).map(Number).filter((x) => x >= 0.3 && x <= 100),
     farger: (Array.isArray(r.farger) ? r.farger : []).map((f) => ({ navn: tekst(f?.navn), hex: tekst(f?.hex) })).filter((f) => f.navn && /^#[0-9a-f]{6}$/i.test(f.hex)),
@@ -95,9 +97,13 @@ function egneFilament(v: Vare, d: unknown): string[] {
   if (v.fare) { const f = d as Fareskilt; return erBla(f.motiv) ? ['Rød', 'Blå', 'Hvit', 'Svart'] : ['Rød', f.bunn === 'gul' ? 'Gul' : 'Hvit', 'Svart']; }
   const u = d as Utforming; return [u.bunn, u.farge, ...(u.symbol.startsWith('kunst-') ? [u.aksent] : [])];
 }
-/** Fast oppsett: X1C med AMS lager skilt i disse fire, og P3C tar resten */
-export const X1C = ['Svart', 'Hvit', 'Rød', 'Gul'];
-export const produksjon = (l: Pick<Linje, 'filament'>) => (l.filament?.length ? `${l.filament.every((f) => X1C.includes(f)) ? 'X1C' : 'P3C'}: ${l.filament.join(', ').toLowerCase()}` : '');
+/** Fast oppsett. X1C har fire plasser i AMS-en og tar skilt og rammer. P3C har fem verktøy og tar kart og alt med blått eller grått. */
+export const X1C = ['Svart', 'Hvit', 'Rød', 'Gul'], P3C = ['Svart', 'Hvit', 'Rød', 'Blå', 'Grå'], RAMME = ['Svart', 'Hvit'];
+const paa = (f: string[]) => {
+  const x1c = f.every((x) => X1C.includes(x)), bytt = x1c ? [] : f.filter((x) => !P3C.includes(x));
+  return `${x1c ? 'X1C' : 'P3C'}: ${f.join(', ').toLowerCase()}${bytt.length ? ` (sett inn ${bytt.join(' og ').toLowerCase()})` : ''}`;
+};
+export const produksjon = (l: Pick<Linje, 'filament' | 'ramme'>) => (l.filament?.length ? `${paa(l.filament)}${l.ramme ? `. Ramme på ${paa(RAMME)}` : ''}` : '');
 /** Fast del, pris per kvadratcentimeter og tillegg for hver ekstra plate, rundet av til nærmeste pris som ender på 90 */
 export const kartPris = (v: Vare, m: { b: number; h: number }) => Math.max(v.ore, Math.round((v.start + m.b * m.h * v.cm2 + (plater(m) - 1) * v.skjot) / 10_000) * 10_000 - 1000);
 /** Utgaven kunden har valgt. Skilt og kart kan ha egne mål innenfor grensene. */
@@ -169,7 +175,7 @@ export function regnUt(bestilt: Bestilt[], levering: Levering, varer: Vare[], bu
     if (v.sporsmal && !notat) { feil.push(`Svar på «${v.sporsmal}» for ${v.tittel}.`); continue; }
     const ore = stykkpris(v, prisdeler(v, b).reduce((s, [, o]) => s + o, 0), b.antall), rabatt = rabattFor(v, b.antall);
     pakker.push({ p: pakkeFor(v, valgt?.navn), antall: b.antall });
-    linjer.push({ id: v.id, tittel: v.tittel, valg: valgt?.navn ?? '', antall: b.antall, ore, sum: ore * b.antall, ...(rabatt && { rabatt }), notat: v.sporsmal || egen(v) ? notat : '', tilpasses: v.tilpasses, ...(filament.length && { filament }), ...(egen(v) && b.skiltId && { skiltId: b.skiltId }), ...((v.etter || v.garanti) && { info: [v.etter, v.garanti].filter(Boolean).join(' ') }) });
+    linjer.push({ id: v.id, tittel: v.tittel, valg: valgt?.navn ?? '', antall: b.antall, ore, sum: ore * b.antall, ...(rabatt && { rabatt }), notat: v.sporsmal || egen(v) ? notat : '', tilpasses: v.tilpasses, ...(filament.length && { filament, ...(v.ramme && { ramme: true }) }), ...(egen(v) && b.skiltId && { skiltId: b.skiltId }), ...((v.etter || v.garanti) && { info: [v.etter, v.garanti].filter(Boolean).join(' ') }) });
   }
   const varesum = linjer.reduce((s, l) => s + l.sum, 0);
   const gratisFra = tilOre(butikk.gratis_frakt_fra);

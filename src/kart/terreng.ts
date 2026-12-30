@@ -5,7 +5,7 @@ import { bykart, BYPALETT, byggDeler, hentBy, type Bydata } from './by';
 import { overpass } from './osm';
 import { hentTak, type Hoydebilde } from './tak';
 
-/** Fargene i modellen. Høyst fem filamenter med rammen, så hvert kart kan printes med de fem verktøyene i en P3C. Navnene på filamentene står i KARTFILAMENT i delt/kart.ts. */
+/** Fargene i modellen. Høyst fem filamenter uten rammen, som printes for seg, så hvert kart kan printes med de fem verktøyene i en P3C. Navnene på filamentene står i KARTFILAMENT i delt/kart.ts. */
 export const PALETT = {
   sommer: { vann: '#2f6ea5', skog: '#557f38', fjell: '#cdbd98', tettsted: '#8b8f91', veg: '#1e1f1e' },
   vinter: { vann: '#3a78ad', land: '#f3f2ee', veg: '#8b8f91', loype: '#d3342b' },

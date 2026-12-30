@@ -341,7 +341,7 @@ export default {
         if (!o) throw new Feil(404, 'Fant ikke ordren.');
         o = await oppdater(env, o, (p) => ctx.waitUntil(p)).catch((e) => { console.error(e); return o!; });
         // Ingen personopplysninger her, siden adressen kan deles
-        return svar({ ref: o.ref, status: o.status, levering: o.levering, linjer: JSON.parse(o.linjer).map(({ notat, skiltId, filament, ...l }: Linje) => l), frakt: o.frakt, sum: o.varesum + o.frakt, refundert: o.refundert });
+        return svar({ ref: o.ref, status: o.status, levering: o.levering, linjer: JSON.parse(o.linjer).map(({ notat, skiltId, filament, ramme, ...l }: Linje) => l), frakt: o.frakt, sum: o.varesum + o.frakt, refundert: o.refundert });
       }
       throw new Feil(404, 'Finnes ikke.');
     } catch (e) {

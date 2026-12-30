@@ -177,6 +177,7 @@ content:
           - { name: navn, label: Navn, type: string, required: true }
           - { name: pris, label: Pris i kroner, type: number, description: Tomt felt gir samme pris som varen. }
       - { name: filament, label: Filament til produksjon, type: select, options: { multiple: true, values: [Svart, Hvit, Rød, Blå, Grå, Gul, Grønn, Beige] }, description: Vises bare i ordren du får på e-post. Skilt og egne kart finner fargene selv. }
+      - { name: ramme, label: Har løs ramme i svart og hvitt, type: boolean, default: false, description: Rammen står da for seg i produksjonslisten. Ta ikke med rammens farger over. }
       - name: rabatt
         label: Mengderabatt
         type: object

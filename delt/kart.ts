@@ -6,8 +6,8 @@ export const FASONGER: [Fasong, string][] = [['firkant', 'Firkant'], ['rund', 'R
 export type Karttype = 'terreng' | 'by';
 export type Stil = 'vinter' | 'sommer' | 'lys' | 'farger';
 /** Den første er uten tillegg i prisen */
-/** Filamentene hvert kart trenger, med svart ramme og hvit skrift på den */
-export const KARTFILAMENT: Record<Stil, string[]> = { vinter: ['Svart', 'Hvit', 'Rød', 'Blå', 'Grå'], sommer: ['Svart', 'Hvit', 'Blå', 'Grå', 'Grønn', 'Beige'], lys: ['Svart', 'Hvit', 'Blå', 'Grå'], farger: ['Svart', 'Hvit', 'Blå', 'Grønn', 'Beige'] };
+/** Filamentene hvert kart trenger. Rammen er en egen del, og printes for seg. */
+export const KARTFILAMENT: Record<Stil, string[]> = { vinter: ['Hvit', 'Rød', 'Blå', 'Grå'], sommer: ['Svart', 'Blå', 'Grå', 'Grønn', 'Beige'], lys: ['Hvit', 'Blå', 'Grå'], farger: ['Svart', 'Hvit', 'Blå', 'Grønn', 'Beige'] };
 export const KARTSTILER: Record<Karttype, [Stil, string][]> = { terreng: [['vinter', 'Vinter'], ['sommer', 'Sommer']], by: [['lys', 'Klassisk'], ['farger', 'Farger']] };
 const stilnavn: Record<Stil, string> = { vinter: 'vinterkart', sommer: 'sommerkart', lys: 'bykart, klassisk', farger: 'bykart i farger' };
 /** 0,5 km skrives som 500 m */
