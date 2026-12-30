@@ -1,5 +1,6 @@
 ---
 tittel: Sjøorm med bevegelige ledd
+pris: 129
 kort: Lang, smidig og litt norsk i lynnet
 kategorier:
   - Gadgets
@@ -10,7 +11,9 @@ bilder:
 valg_navn: Utgave
 valg:
   - navn: Flerfarget
+    pris: 179
   - navn: Ensfarget
+    pris: 129
 pakke_lengde: 23
 pakke_bredde: 17
 pakke_hoyde: 4

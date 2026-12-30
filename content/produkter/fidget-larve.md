@@ -1,5 +1,6 @@
 ---
 tittel: Larve med bevegelige ledd
+pris: 129
 kort: Ni ledd og to antenner, god å fikle med
 kategorier:
   - Gadgets
@@ -10,7 +11,9 @@ bilder:
 valg_navn: Utgave
 valg:
   - navn: Flerfarget
+    pris: 179
   - navn: Ensfarget
+    pris: 129
 pakke_lengde: 20
 pakke_bredde: 14
 pakke_hoyde: 5

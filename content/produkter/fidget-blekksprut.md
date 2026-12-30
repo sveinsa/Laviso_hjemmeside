@@ -1,5 +1,6 @@
 ---
 tittel: Blekksprut med bevegelige armer
+pris: 149
 kort: Åtte armer som bukter seg mellom fingrene
 kategorier:
   - Gadgets
@@ -10,7 +11,9 @@ bilder:
 valg_navn: Utgave
 valg:
   - navn: Flerfarget
+    pris: 199
   - navn: Ensfarget
+    pris: 149
 pakke_lengde: 18
 pakke_bredde: 18
 pakke_hoyde: 5

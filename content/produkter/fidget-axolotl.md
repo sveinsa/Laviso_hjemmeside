@@ -1,5 +1,6 @@
 ---
 tittel: Axolotl med bevegelig hale
+pris: 99
 kort: Salamanderen som alltid ser litt fornøyd ut
 kategorier:
   - Gadgets
@@ -10,7 +11,9 @@ bilder:
 valg_navn: Utgave
 valg:
   - navn: Flerfarget
+    pris: 149
   - navn: Ensfarget
+    pris: 99
 pakke_lengde: 19
 pakke_bredde: 14
 pakke_hoyde: 4

@@ -1,5 +1,6 @@
 ---
 tittel: Beinfisk med bevegelige ledd
+pris: 89
 kort: Skjelettfisk som svømmer mellom fingrene
 kategorier:
   - Gadgets
@@ -10,7 +11,9 @@ bilder:
 valg_navn: Utgave
 valg:
   - navn: Flerfarget
+    pris: 139
   - navn: Ensfarget
+    pris: 89
 pakke_lengde: 18
 pakke_bredde: 13
 pakke_hoyde: 3
