@@ -6,6 +6,7 @@ import './index.css';
 import vilkarFil from '../content/vilkar.json';
 import { Bildevisning } from './Bildevisning';
 import { bilde, butikk, kontakt, rot } from './innhold';
+import { PrintStille } from './Printer';
 import { BRUKT, egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, portoFor, rabattFor, regnUt, stykkpris, selgerLinjer, type Bestilt, type Levering, type Vare } from '../delt/butikk';
 
 const vilkar = vilkarFil as Record<string, any>;
@@ -444,6 +445,7 @@ function Butikk() {
   const kategori = hash.startsWith('kategori/') ? kategorier.find((k) => encodeURIComponent(k) === hash.slice(9) || k === hash.slice(9)) : undefined;
   const utvalg = liste.filter((v) => !kategori || v.kategorier.includes(kategori));
 
+  const forsiden = !paaVilkar && !vare && !['kurv', 'angre'].includes(hash) && !(ordre && !hash);
   let innhold: ReactNode;
   if (paaVilkar) innhold = <Vilkar />;
   else if (hash === 'kurv') innhold = <Kurv {...{ kurv, levering, sett, status }} />;
@@ -486,7 +488,10 @@ function Butikk() {
         </div>
       </header>
       {ute && <p className="bg-[#262924] text-white text-center px-5 py-2.5 text-[15px]">{status?.apen ? 'Testmodus. Ingen kjøp her er ekte.' : `${butikk.apning}${varer.some((v) => v.eksempel) ? ' Varer merket «Eksempel» kan ikke kjøpes.' : ''}`}</p>}
-      <main className="bredde grow py-10 md:py-16">{innhold}</main>
+      <div className="relative grow">
+        {forsiden && <PrintStille />}
+        <main className="bredde relative py-10 md:py-16">{innhold}</main>
+      </div>
       <footer className={`${strek} py-10 text-[15px]`}>
         <div className="bredde flex flex-wrap justify-between gap-x-10 gap-y-5">
           <address className="not-italic whitespace-pre-line">{selgerLinjer(butikk).join('\n')}</address>
