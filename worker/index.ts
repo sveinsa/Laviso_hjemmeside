@@ -1,7 +1,7 @@
 // Butikkserver for laviso.no. Kjører på Cloudflare og svarer på /api/*.
 // Kunden velger varer på nettsiden, men pris og frakt regnes alltid ut her.
 import data from './data.json';
-import { egen, finnValg, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Levering, type Linje } from '../delt/butikk';
+import { egen, finnValg, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Levering, type Linje, tilOre } from '../delt/butikk';
 import * as vipps from './vipps';
 
 export interface Env {
@@ -75,7 +75,7 @@ const varetekst = (o: Ordre) => [
   summer(o),
 ].join('\n');
 const summer = (o: Ordre) => [
-  o.levering === 'post' ? `Sending i posten: ${kr(o.frakt)}` : `${butikk.henting_navn}: 0 kr`,
+  o.levering === 'post' ? `Sending i posten${o.frakt ? `, ${o.frakt === tilOre(butikk.frakt_liten) + tilOre(butikk.frakt_emballasje) ? 'Norgespakke liten' : 'Norgespakke stor'}` : ''}: ${kr(o.frakt)}` : `${butikk.henting_navn}: 0 kr`,
   `Totalt: ${kr(o.varesum + o.frakt)}${butikk.mva ? `, inkludert ${butikk.mva} % mva` : ''}`,
 ].join('\n');
 
@@ -201,7 +201,7 @@ async function nyOrdre(env: Env, k: any, opphav: string) {
     paymentDescription: `Ordre fra laviso.no`,
     profile: { scope: levering === 'post' ? 'name email phoneNumber address' : 'name email phoneNumber' },
     ...(levering === 'post' && {
-      shipping: { fixedOptions: [{ brand: 'POSTEN', type: 'HOME_DELIVERY', isDefault: true, options: [{ id: 'post', name: 'Sending i posten', amount: { currency: 'NOK', value: u.frakt }, isDefault: true }] }] },
+      shipping: { fixedOptions: [{ brand: 'POSTEN', type: 'HOME_DELIVERY', isDefault: true, options: [{ id: 'post', name: u.fraktnavn, amount: { currency: 'NOK', value: u.frakt }, isDefault: true }] }] },
     }),
     receipt: {
       bottomLine: { currency: 'NOK' },

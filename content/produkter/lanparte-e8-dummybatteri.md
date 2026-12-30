@@ -7,6 +7,10 @@ kategorier:
 bilder:
   - bilder/butikk/dummybatteri.jpg
   - bilder/butikk/dummybatteri-merking.jpg
+pakke_lengde: 16
+pakke_bredde: 12
+pakke_hoyde: 6
+pakke_vekt: 0.3
 rekkefolge: 22
 ---
 Settes inn i stedet for LP-E8-batteriet, så kameraet får strøm fra en ekstern kilde. Fint til 600D i et astrofotooppsett, der eksponeringene varer lenger enn batteriet. Aldri brukt.

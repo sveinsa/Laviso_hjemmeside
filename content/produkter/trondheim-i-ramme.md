@@ -9,7 +9,10 @@ bilder:
   - bilder/butikk/trondheim.jpg
   - bilder/butikk/trondheim-detalj.jpg
   - bilder/butikk/trondheim-bakside.jpg
-leveringstid: Sendes innen 1–2 uker
+pakke_lengde: 29
+pakke_bredde: 29
+pakke_hoyde: 6
+pakke_vekt: 1.2
 rekkefolge: 2
 eksempel: false
 ---

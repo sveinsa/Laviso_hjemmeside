@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Search } from 'lucide-react';
-import { finnValg, kr, prisdeler, regnUt, type Bestilt, type Vare } from '../../delt/butikk';
+import { finnValg, kr, portoFor, prisdeler, regnUt, type Bestilt, type Vare } from '../../delt/butikk';
 import { FASONGER, flatemaal, geojson, gyldigKart, halv, hjorner, hoydeFor, KARTSTILER, kartmaal, lengde, lesUtsnitt, MAKS_NAVN, malestokk, MIN_KART, omriss, PLATE, plater, type Fasong, type Flate, type Stil } from '../../delt/kart';
 import { lesMaal } from '../../delt/skilt';
 import { butikk } from '../innhold';
@@ -210,7 +210,7 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
         <label className="mt-7 block font-semibold text-white">Navn på kartet <span className="font-normal text-tekst">(valgfritt)</span>
           <input value={navn} maxLength={MAKS_NAVN} onChange={(e) => { setNavn(e.target.value); setLagt(false); }} placeholder={by ? 'For eksempel Trondheim' : 'For eksempel Bymarka'} className="mt-2 block w-full rounded-md border border-[#777b73] bg-[#262924] px-4 min-h-12 font-normal text-white" />
         </label>
-        <Prisboks deler={prisdeler(v, { valg, utsnitt: { stil, bygg, fasong } })} frakt={regnUt([], 'post', [], butikk).frakt || Number(butikk.fraktpris) * 100} til={[v.etter, v.garanti].filter(Boolean)} />
+        <Prisboks deler={prisdeler(v, { valg, utsnitt: { stil, bygg, fasong } })} frakt={portoFor(v, butikk, valg, prisdeler(v, { valg, utsnitt: { stil, bygg, fasong } }).reduce((s, [, o]) => s + o, 0)).ore} til={[v.etter, v.garanti].filter(Boolean)} />
         <div className="mt-6">
           {lagt ? <a href="#kurv" className="knapp fylt">Gå til handlekurven</a> : <button disabled={!!feil || !riktig} className="knapp fylt disabled:opacity-50 disabled:cursor-default">Legg i handlekurven</button>}
           <p role="status" className="mt-3 min-h-7">{lagt && 'Lagt i handlekurven.'}</p>

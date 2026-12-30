@@ -22,7 +22,7 @@ valg:
     pris: 990
   - navn: 24 × 24 cm
     pris: 1290
-leveringstid: Sendes innen 3–4 uker etter at du har godkjent forslaget
+leveringstid: Produseres så fort som mulig når du har godkjent forslaget, og sendes i løpet av noen dager.
 tilpasses: true
 etter_bestilling: Kartet du ser ved bestilling, er en enkel forhåndsvisning. Før produksjon konstrueres det i et mer avansert verktøy. Du får et forslag på e-post, og kartet printes først når du har godkjent det.
 garanti: "Fornøydgaranti: Er du ikke fornøyd med kartet, får du pengene tilbake."

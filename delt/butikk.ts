@@ -3,6 +3,7 @@
 import { beskrivUtsnitt, gyldigKart, kartmaal, lesUtsnitt, plater, type Karttype, type Utsnitt } from './kart';
 import { beskriv, gyldigMaal, lesMaal, lesUtforming, skiltmaal, skiltPris, type Farge, type Utforming } from './skilt';
 
+export type Pakke = [number, number, number, number];
 export interface Valg { navn: string; ore: number }
 export interface Vare {
   id: string; tittel: string; kort: string; ore: number; bilder: string[];
@@ -16,13 +17,15 @@ export interface Vare {
   kart: boolean; utsnitt: number[];
   /** Tillegg i øre: per cm² skilt, eget bilde på skilt, sommerkart */
   cm2: number; tilleggBilde: number; tilleggSommer: number; tilleggBygg: number; tilleggFasong: number; /** Egne mål på kart: største side i cm, fast del av prisen, og pris per ekstra plate */ maksMaal: number; start: number; skjot: number; karttype: Karttype;
+  /** Ferdig pakket: lengde, bredde og høyde i cm, og vekt i kg */
+  pakke: Pakke;
   /** Det kunden bør vite etter bestilling, og garanti utover loven */
   etter: string; garanti: string;
 }
 export type Levering = 'post' | 'henting';
 export interface Bestilt { id: string; valg?: string; antall: number; notat?: string; skilt?: Utforming; utsnitt?: Utsnitt; skiltId?: string }
 export interface Linje { id: string; tittel: string; valg: string; antall: number; ore: number; sum: number; notat: string; tilpasses: boolean; skiltId?: string; info?: string }
-export interface Utregning { linjer: Linje[]; varesum: number; frakt: number; sum: number; feil: string[] }
+export interface Utregning { linjer: Linje[]; varesum: number; frakt: number; fraktnavn: string; sum: number; feil: string[] }
 
 const tekst = (v: unknown) => (v == null ? '' : String(v).trim());
 /** Kroner til øre. Ugyldige priser blir 0, og varen kan da ikke kjøpes. */
@@ -48,6 +51,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     kategorier, brukt: kategorier.includes(BRUKT),
     cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
     skilt, kart: r.verktoy === 'kart',
+    pakke: [Number(r.pakke_lengde) || 30, Number(r.pakke_bredde) || 20, Number(r.pakke_hoyde) || 10, Number(r.pakke_vekt) || 1],
     utsnitt: (Array.isArray(r.utsnitt) ? r.utsnitt : []).map(Number).filter((x) => x >= 0.3 && x <= 100),
     farger: (Array.isArray(r.farger) ? r.farger : []).map((f) => ({ navn: tekst(f?.navn), hex: tekst(f?.hex) })).filter((f) => f.navn && /^#[0-9a-f]{6}$/i.test(f.hex)),
   };
@@ -89,12 +93,34 @@ export function prisdeler(v: Vare, b: { valg?: string; skilt?: { symbol?: string
   if (v.karttype === 'by' && b.utsnitt?.bygg && v.tilleggBygg) ut.push([`Bygninger i 3D${per}`, v.tilleggBygg * n]);
   return ut;
 }
+/** Varen ferdig pakket. Kart og skilt regnes ut fra størrelsen, med plass til ramme og innpakning. */
+export function pakkeFor(v: Vare, valg?: string): Pakke {
+  const m = egen(v) ? lesMaal(valg ?? v.valg[0]?.navn ?? '') : null;
+  if (!m) return v.pakke;
+  return v.kart ? [m.b + 5, m.h + 5, 5, 0.2 + m.b * m.h * 0.0013] : [m.b / 10 + 3, m.h / 10 + 3, 2, 0.05 + (m.b * m.h) / 100 * 0.0006];
+}
+/** Postens grenser for Norgespakke: lengde, bredde og høyde i cm, og kg */
+const LITEN: Pakke = [35, 25, 12, 5], STOR: Pakke = [120, 60, 60, 35];
+/** Høyden når varene legges lagvis i en eske. Uendelig hvis en vare ikke får plass. */
+const stabel = (varer: { p: Pakke; antall: number }[], [L, B]: Pakke) => varer.reduce((h, { p, antall }) => {
+  const [l, b, t] = p.slice(0, 3).sort((x, y) => y - x), lag = Math.max(Math.floor(L / l) * Math.floor(B / b), Math.floor(L / b) * Math.floor(B / l));
+  return h + (lag ? Math.ceil(antall / lag) * t : Infinity);
+}, 0);
+/** Porto etter Postens satser for Norgespakke. Liten går til postkassen, stor til hentested. */
+export function porto(varer: { p: Pakke; antall: number }[], verdi: number, butikk: Record<string, any>): { ore: number; navn: string } {
+  const kg = 0.2 + varer.reduce((s, x) => s + x.p[3] * x.antall, 0), esker = tilOre(butikk.frakt_emballasje), maks = tilOre(butikk.frakt_liten_verdi);
+  if (kg <= LITEN[3] && stabel(varer, LITEN) <= LITEN[2] && (!maks || verdi <= maks)) return { ore: tilOre(butikk.frakt_liten) + esker, navn: 'Norgespakke liten' };
+  const h = stabel(varer, STOR), n = Math.max(1, Math.ceil(kg / STOR[3]), Number.isFinite(h) ? Math.ceil(h / STOR[2]) : 1), hver = kg / n;
+  return { ore: n * (tilOre(hver <= 10 ? butikk.frakt_stor_10 : hver <= 25 ? butikk.frakt_stor_25 : butikk.frakt_stor_35) + esker), navn: n > 1 ? `${n} Norgespakker store` : 'Norgespakke stor' };
+}
+/** Porto for én vare alene */
+export const portoFor = (v: Vare, butikk: Record<string, any>, valg?: string, ore = finnValg(v, valg)?.ore ?? fraPris(v)) => porto([{ p: pakkeFor(v, valg), antall: 1 }], ore, butikk);
 /** Varer som lages i et verktøy på siden */
 export const egen = (v: Vare) => v.skilt || v.kart;
 
 export function regnUt(bestilt: Bestilt[], levering: Levering, varer: Vare[], butikk: Record<string, any>): Utregning {
   const feil: string[] = [];
-  const linjer: Linje[] = [];
+  const linjer: Linje[] = [], pakker: { p: Pakke; antall: number }[] = [];
   for (const b of bestilt) {
     const v = varer.find((x) => x.id === b?.id);
     if (!v || !kanKjopes(v)) { feil.push(`${v?.tittel ?? 'En vare'} kan ikke kjøpes nå.`); continue; }
@@ -110,12 +136,14 @@ export function regnUt(bestilt: Bestilt[], levering: Levering, varer: Vare[], bu
     }
     if (v.sporsmal && !notat) { feil.push(`Svar på «${v.sporsmal}» for ${v.tittel}.`); continue; }
     const ore = prisdeler(v, b).reduce((s, [, o]) => s + o, 0);
+    pakker.push({ p: pakkeFor(v, valgt?.navn), antall: b.antall });
     linjer.push({ id: v.id, tittel: v.tittel, valg: valgt?.navn ?? '', antall: b.antall, ore, sum: ore * b.antall, notat: v.sporsmal || egen(v) ? notat : '', tilpasses: v.tilpasses, ...(egen(v) && b.skiltId && { skiltId: b.skiltId }), ...((v.etter || v.garanti) && { info: [v.etter, v.garanti].filter(Boolean).join(' ') }) });
   }
   const varesum = linjer.reduce((s, l) => s + l.sum, 0);
   const gratisFra = tilOre(butikk.gratis_frakt_fra);
-  const frakt = levering !== 'post' || !linjer.length || (gratisFra && varesum >= gratisFra) ? 0 : tilOre(butikk.fraktpris);
-  return { linjer, varesum, frakt, sum: varesum + frakt, feil };
+  const post = levering === 'post' && linjer.length ? porto(pakker, varesum, butikk) : null;
+  const frakt = !post || (gratisFra && varesum >= gratisFra) ? 0 : post.ore;
+  return { linjer, varesum, frakt, fraktnavn: post?.navn ?? '', sum: varesum + frakt, feil };
 }
 
 export const kr = (ore: number) => {

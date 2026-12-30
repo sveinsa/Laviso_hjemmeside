@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Camera, Plus, Upload, X } from 'lucide-react';
-import { finnValg, prisdeler, regnUt, type Bestilt, type Vare } from '../../delt/butikk';
+import { finnValg, prisdeler, portoFor, regnUt, type Bestilt, type Vare } from '../../delt/butikk';
 import { FESTER, FORMER, gyldigMaal, KUNST, lesMaal, lesUtforming, MAKS_LINJER, MAKS_MAAL, MAKS_TEGN, MIN_B, MIN_H, PLASSER, SKRIFTER, skiltmaal, STILER, type Utforming } from '../../delt/skilt';
 import { butikk } from '../innhold';
 import { Prisboks } from '../Prisboks';
@@ -231,7 +231,7 @@ export default function Skiltbygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt)
         <Valg navn="feste" tittel="Feste" valg={Object.entries(FESTER) as [Utforming['feste'], string][]} verdi={u.feste} sett={(feste) => { sett({ feste }); if (feste === 'tape') setVisning('bak'); else if (visning === 'bak') setVisning(utenGl ? 'foran' : '3d'); }} />
         <p className="mt-2 text-[15px]">{u.feste === 'skruer' ? 'Forsenkede hull til 4 mm skruer med flatt hode.' : 'Spor på baksiden til 19 mm bred, dobbeltsidig monteringstape på minst 1 mm.'} Festemateriell følger ikke med.</p>
 
-        {ok && finnValg(v, valg) && <Prisboks deler={prisdeler(v, { valg, skilt: u })} frakt={regnUt([], 'post', [], butikk).frakt || Number(butikk.fraktpris) * 100} til={[]} />}
+        {ok && finnValg(v, valg) && <Prisboks deler={prisdeler(v, { valg, skilt: u })} frakt={portoFor(v, butikk, valg).ore} til={[]} />}
         <div className="mt-6">
           {lagt ? <a href="#kurv" className="knapp fylt">Gå til handlekurven</a> : <button disabled={!!feil} className="knapp fylt disabled:opacity-50 disabled:cursor-default">Legg i handlekurven</button>}
           <p role="status" className="mt-3 min-h-7">{lagt && 'Lagt i handlekurven.'}</p>

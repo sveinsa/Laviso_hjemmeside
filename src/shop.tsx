@@ -6,7 +6,7 @@ import './index.css';
 import vilkarFil from '../content/vilkar.json';
 import { Bildevisning } from './Bildevisning';
 import { bilde, butikk, kontakt, rot } from './innhold';
-import { BRUKT, egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, regnUt, selgerLinjer, type Bestilt, type Levering, type Vare } from '../delt/butikk';
+import { BRUKT, egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, portoFor, regnUt, selgerLinjer, type Bestilt, type Levering, type Vare } from '../delt/butikk';
 
 const vilkar = vilkarFil as Record<string, any>;
 const filer = import.meta.glob('../content/produkter/*.md', { eager: true, import: 'default' }) as Record<string, any>;
@@ -94,8 +94,8 @@ function Fakta({ v }: { v: Vare }) {
   return (
     <ul className="mt-4">
         {v.brukt && <li className={`py-2.5 ${strek}`}>Finnes i ett eksemplar. Selges uten garanti. Reklamasjonsretten din etter loven gjelder.</li>}
-        {v.leveringstid && <li className={`py-2.5 ${strek}`}>{v.leveringstid}</li>}
-        <li className={`py-2.5 ${strek}`}>Sending i posten {kr(regnUt([], 'post', [], butikk).frakt || Number(butikk.fraktpris) * 100)}, eller {String(butikk.henting_navn).toLowerCase().replace('byåsen', 'Byåsen')} gratis</li>
+        {(v.leveringstid || !v.brukt) && <li className={`py-2.5 ${strek}`}>{[v.leveringstid || butikk.produksjon, !v.brukt && butikk.hobby].filter(Boolean).join(' ')}</li>}
+        <li className={`py-2.5 ${strek}`}>Sending i posten {(v.valg.length > 1 || !fraPris(v)) && 'fra '}{kr(portoFor(v, butikk).ore)}, eller {String(butikk.henting_navn).toLowerCase().replace('byåsen', 'Byåsen')} gratis</li>
         <li className={`py-2.5 ${strek}`}>{v.tilpasses ? 'Lages spesielt til deg, og har derfor ikke vanlig angrerett' : '14 dagers angrerett'}</li>
       {v.garanti && <li className={`py-2.5 ${strek} text-white`}>{v.garanti}</li>}
       </ul>
@@ -205,7 +205,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
   const [sender, setSender] = useState(false);
   if (!kurv.length) return <><h1 className="stor">Handlekurven er tom</h1><a href="#" className="knapp mt-7 fylt">Se varene</a></>;
   const u = regnUt(kurv, levering, varer, butikk);
-  const post = regnUt(kurv, 'post', varer, butikk).frakt;
+  const { frakt: post, fraktnavn } = regnUt(kurv, 'post', varer, butikk);
   const betal = async () => {
     if (sender) return;
     if (!godtatt) return setFeil('Kryss av for salgsvilkårene først.');
@@ -257,7 +257,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
         <div className="lg:sticky lg:top-24">
           <fieldset>
             <legend className="text-xl font-semibold text-white">Levering</legend>
-            {([['post', 'Sending i posten', post, 'Adressen henter vi fra Vipps.'], ['henting', butikk.henting_navn, 0, butikk.henting_tekst]] as const).map(([id, navn, pris, om]) => (
+            {([['post', 'Sending i posten', post, `${fraktnavn}, ${fraktnavn.endsWith('liten') ? 'til postkassen' : 'til hentestedet ditt'}. Adressen henter vi fra Vipps.`], ['henting', butikk.henting_navn, 0, butikk.henting_tekst]] as const).map(([id, navn, pris, om]) => (
               <label key={id} className="mt-3 flex gap-3 cursor-pointer">
                 <input type="radio" name="levering" checked={levering === id} onChange={() => sett(kurv, id)} className="mt-1 size-5 shrink-0 accent-gronn" />
                 <span className="grow"><span className="flex justify-between gap-3 text-white"><span>{navn}</span><span>{pris ? kr(pris) : 'Gratis'}</span></span><span className="block text-[15px] leading-snug">{om}</span></span>
@@ -426,6 +426,7 @@ function Butikk() {
     <>
       <h1 className="stor">{butikk.overskrift}</h1>
       <p className="mt-4 text-lg max-w-[34em]">{butikk.ingress}</p>
+      <p className="mt-3 max-w-[38em] text-[15px]">{[butikk.produksjon, butikk.hobby].filter(Boolean).join(' ')}</p>
       {kategorier.length > 1 && (
         <nav aria-label="Kategorier" className="mt-8 -mx-5 px-5 md:mx-0 md:px-0 flex md:flex-wrap gap-2 overflow-x-auto [scrollbar-width:none]">
           {[undefined, ...kategorier].map((k) => (

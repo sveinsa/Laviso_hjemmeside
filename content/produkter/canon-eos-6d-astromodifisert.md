@@ -9,6 +9,10 @@ bilder:
   - bilder/butikk/eos-6d-bakside.jpg
   - bilder/butikk/eos-6d-sensor.jpg
   - bilder/butikk/eos-6d-filtre.jpg
+pakke_lengde: 25
+pakke_bredde: 20
+pakke_hoyde: 12
+pakke_vekt: 1.6
 rekkefolge: 20
 ---
 Canon EOS 6D, ombygd for astrofotografering. Sensoren er kjent for gode resultater i astrofotomiljøet, og leverer fortsatt svært godt. Pent brukt, i god stand, med rundt 45 000 eksponeringer.

@@ -8,7 +8,10 @@ bilder:
   - bilder/butikk/bymarka.jpg
   - bilder/butikk/bymarka-fyrstikkeske.jpg
   - bilder/butikk/bymarka-bakside.jpg
-leveringstid: Sendes innen 1–2 uker
+pakke_lengde: 21
+pakke_bredde: 21
+pakke_hoyde: 5
+pakke_vekt: 0.5
 rekkefolge: 1
 eksempel: false
 ---

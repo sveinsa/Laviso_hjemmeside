@@ -8,7 +8,6 @@ kategorier:
   - Skilt
 bilder:
   - bilder/butikk/navneskilt.jpg
-leveringstid: Sendes innen 1–2 uker
 valg_navn: Størrelse
 valg:
   - navn: 100 × 40 mm

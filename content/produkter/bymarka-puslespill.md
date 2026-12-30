@@ -6,7 +6,10 @@ kategorier:
   - Puslespill
 bilder:
   - bilder/butikk/puslespill.jpg
-leveringstid: Sendes innen 1–2 uker
+pakke_lengde: 24
+pakke_bredde: 24
+pakke_hoyde: 4
+pakke_vekt: 0.5
 rekkefolge: 3
 eksempel: false
 ---
