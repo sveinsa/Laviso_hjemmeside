@@ -243,8 +243,14 @@ async function kontakt(env: Env, k: any) {
   if (k?.nettside) return { ok: true }; // skjult felt, bare roboter fyller det ut
   const [navn, adr, telefon] = [k?.navn, k?.epost, k?.telefon].map((v) => String(v ?? '').replace(/\s+/g, ' ').trim());
   const melding = String(k?.melding ?? '').trim();
-  if (!navn || navn.length > 100 || adr.length > 200 || !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(adr) || telefon.length > 30 || !melding || melding.length > 4000) throw new Feil(400, 'Fyll inn navn, e-post og melding.');
-  const sendt = await epost(env, butikk.epost, `Melding fra ${navn}`, `${melding}\n\n${navn}\n${adr}${telefon ? `\n${telefon}` : ''}\n\nSendt fra kontaktskjemaet på laviso.no. Svar på denne e-posten for å svare ${navn}.`, `kontakt-${crypto.randomUUID()}`, { reply_to: adr });
+  const sms = k?.svar === 'sms';
+  const adrOk = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(adr);
+  const tlfOk = /^\+?[\d ()-]+$/.test(telefon) && telefon.replace(/\D/g, '').length >= 8;
+  if (!navn || navn.length > 100 || adr.length > 200 || telefon.length > 30 || !melding || melding.length > 4000) throw new Feil(400, 'Fyll inn navn, kontaktinformasjon og melding.');
+  if (sms ? !tlfOk : !adrOk) throw new Feil(400, sms ? 'Skriv inn et gyldig mobilnummer.' : 'Skriv inn en gyldig e-postadresse.');
+  if (adr && !adrOk) throw new Feil(400, 'Sjekk e-postadressen, eller la feltet stå tomt.');
+  const slik = sms ? `Ønsker svar på SMS: ${telefon}` : `Ønsker svar på e-post. Svar på denne e-posten for å svare ${navn}.`;
+  const sendt = await epost(env, butikk.epost, `Melding fra ${navn}${sms ? ' (svar på SMS)' : ''}`, `${melding}\n\n${[navn, adr, telefon].filter(Boolean).join('\n')}\n\n${slik}\n\nSendt fra kontaktskjemaet på laviso.no.`, `kontakt-${crypto.randomUUID()}`, adr ? { reply_to: adr } : {});
   if (!sendt) throw new Feil(502, `Meldingen ble ikke sendt. Prøv igjen, eller skriv til ${butikk.epost}.`);
   return { ok: true };
 }

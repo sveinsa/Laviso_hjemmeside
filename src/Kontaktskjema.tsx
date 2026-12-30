@@ -7,6 +7,9 @@ const felt = 'mt-1.5 block w-full min-h-12 rounded-lg border border-[#85887d] bg
 export function Kontaktskjema() {
   const [tilstand, setTilstand] = useState<'klar' | 'sender' | 'sendt'>('klar');
   const [feil, setFeil] = useState('');
+  const [svarPa, setSvarPa] = useState<'epost' | 'sms'>('epost');
+  const sms = svarPa === 'sms';
+  const valgfritt = <span className="font-normal">(valgfritt)</span>;
   const send = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.currentTarget));
@@ -21,12 +24,22 @@ export function Kontaktskjema() {
       setTilstand('klar');
     }
   };
-  if (tilstand === 'sendt') return <div role="status" className="text-blekk"><h3 className="text-2xl font-semibold">Takk, meldingen er sendt</h3><p className="mt-2 text-lg">Du får svar på e-post.</p></div>;
+  if (tilstand === 'sendt') return <div role="status" className="text-blekk"><h3 className="text-2xl font-semibold">Takk, meldingen er sendt</h3><p className="mt-2 text-lg">Du får svar på {sms ? 'SMS' : 'e-post'}.</p></div>;
   return (
     <form onSubmit={send} className="grid sm:grid-cols-2 gap-x-5 gap-y-4 font-semibold text-blekk">
       <label className="sm:col-span-2">Navn<input name="navn" required maxLength={100} autoComplete="name" className={felt} /></label>
-      <label>E-post<input name="epost" type="email" required maxLength={200} autoComplete="email" className={felt} /></label>
-      <label>Telefon <span className="font-normal">(valgfritt)</span><input name="telefon" type="tel" maxLength={30} autoComplete="tel" className={felt} /></label>
+      <fieldset className="sm:col-span-2">
+        <legend>Svar meg på</legend>
+        <div className="mt-1.5 flex gap-7 font-normal">
+          {([['epost', 'E-post'], ['sms', 'SMS']] as const).map(([id, navn]) => (
+            <label key={id} className="inline-flex items-center gap-2.5 min-h-11 cursor-pointer">
+              <input type="radio" name="svar" value={id} checked={svarPa === id} onChange={() => setSvarPa(id)} className="size-5 accent-blekk" />{navn}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label>E-post {sms && valgfritt}<input name="epost" type="email" required={!sms} maxLength={200} autoComplete="email" className={felt} /></label>
+      <label>{sms ? 'Mobilnummer' : 'Telefon'} {!sms && valgfritt}<input name="telefon" type="tel" required={sms} maxLength={30} autoComplete="tel" className={felt} /></label>
       <label className="sm:col-span-2">Melding<textarea name="melding" required rows={5} maxLength={4000} className={felt} /></label>
       {/* Skjult felt som bare roboter fyller ut */}
       <label className="hidden" aria-hidden="true">La stå tomt<input name="nettside" tabIndex={-1} autoComplete="off" /></label>
