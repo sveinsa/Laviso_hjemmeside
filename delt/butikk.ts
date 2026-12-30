@@ -19,7 +19,7 @@ export interface Vare {
   /** Kunden velger område i kartvelgeren. utsnitt er størrelsene i km. */
   kart: boolean; utsnitt: number[];
   /** Tillegg i øre: per cm² skilt, eget bilde på skilt, sommerkart */
-  cm2: number; tilleggBilde: number; tilleggSommer: number; tilleggBygg: number; tilleggFasong: number; /** Egne mål på kart: største side i cm, fast del av prisen, og pris per ekstra plate */ maksMaal: number; start: number; skjot: number; karttype: Karttype;
+  cm2: number; tilleggBilde: number; tilleggSommer: number; tilleggBygg: number; tilleggFasong: number; tilleggUnder: number; /** Egne mål på kart: største side i cm, fast del av prisen, og pris per ekstra plate */ maksMaal: number; start: number; skjot: number; karttype: Karttype;
   /** Ferdig pakket: lengde, bredde og høyde i cm, og vekt i kg */
   pakke: Pakke;
   /** Det kunden bør vite etter bestilling, og garanti utover loven */
@@ -52,7 +52,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     tilpasses: !!r.tilpasses, sporsmal: tekst(r.sporsmal), utsolgt: !!r.utsolgt,
     eksempel: !!r.eksempel, skjult: !!r.skjult, rekkefolge: Number(r.rekkefolge) || 100,
     kategorier, brukt: kategorier.includes(BRUKT),
-    cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
+    cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
     skilt, kart: r.verktoy === 'kart', fare: r.verktoy === 'fareskilt',
     pakke: [Number(r.pakke_lengde) || 30, Number(r.pakke_bredde) || 20, Number(r.pakke_hoyde) || 10, Number(r.pakke_vekt) || 1],
     utsnitt: (Array.isArray(r.utsnitt) ? r.utsnitt : []).map(Number).filter((x) => x >= 0.3 && x <= 100),
@@ -92,6 +92,7 @@ export function prisdeler(v: Vare, b: { valg?: string; skilt?: object; utsnitt?:
   if (skjot) ut.push([`Sammensetting av ${n} plater`, skjot]);
   if (v.kart && b.utsnitt?.fasong && b.utsnitt.fasong !== 'firkant' && v.tilleggFasong) ut.push([b.utsnitt.fasong === 'rund' ? 'Rundt kart og ramme' : 'Sekskantet kart og ramme', v.tilleggFasong]);
   if (v.skilt && (b.skilt as { symbol?: string } | undefined)?.symbol === 'eget' && v.tilleggBilde) ut.push(['Tilpassing av eget bilde', v.tilleggBilde]);
+  if (v.fare && (b.skilt as Fareskilt | undefined)?.under && v.tilleggUnder) ut.push(['Underskilt med egen tekst', v.tilleggUnder]);
   if (v.kart && b.utsnitt?.stil === 'sommer' && v.tilleggSommer) ut.push([`Sommerkart med opptil 7 farger${per}`, v.tilleggSommer * n]);
   if (v.kart && b.utsnitt?.stil === 'farger' && v.tilleggSommer) ut.push([`Kart i opptil 7 farger${per}`, v.tilleggSommer * n]);
   if (v.karttype === 'by' && b.utsnitt?.bygg && v.tilleggBygg) ut.push([`Bygninger i 3D${per}`, v.tilleggBygg * n]);
@@ -100,7 +101,7 @@ export function prisdeler(v: Vare, b: { valg?: string; skilt?: object; utsnitt?:
 /** Varen ferdig pakket. Kart og skilt regnes ut fra størrelsen, med plass til ramme og innpakning. */
 export function pakkeFor(v: Vare, valg?: string): Pakke {
   const s = v.fare ? fareMaal(valg ?? v.valg[0]?.navn) : null;
-  if (s) return [s / 10 + 3, s / 11.4 + 3, 2, 0.05 + s * s * 0.0000017];
+  if (s) return [s / 10 + 3, s / 10 + 3, 3, 0.05 + s * s * 0.000004];
   const m = egen(v) ? lesMaal(valg ?? v.valg[0]?.navn ?? '') : null;
   if (!m) return v.pakke;
   // Kart opp til 24 cm pakkes så de går i Norgespakke liten, som er 25 cm bred

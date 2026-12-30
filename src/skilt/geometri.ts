@@ -1,7 +1,8 @@
 // Gjør en utforming om til former i millimeter. Forhåndsvisningen og 3MF-filen bruker de samme formene.
 import ClipperLib from 'clipper-lib';
 import { STORRELSER, type Utforming } from '../../delt/skilt';
-import type { Fareskilt } from '../../delt/fareskilt';
+import { erForbud, type Fareskilt } from '../../delt/fareskilt';
+import forbudstegninger from './forbudsskilt.json';
 import faretegninger from './fareskilt.json';
 import kunst from './kunst.json';
 import symboler from './symboler.json';
@@ -86,6 +87,7 @@ const TREKANT = (() => {
   return p;
 })();
 export function lagFareskilt(S1: number, f: Fareskilt): Skilt {
+  if (erForbud(f.motiv)) return lagForbudsskilt(S1, f);
   const k = S1 / 1000, mm = (p: P[]) => p.map(([x, y]) => [x * k, (y + HOYDE / 2) * k] as P);
   let motiv: P[][];
   if (f.motiv.startsWith('kunst-')) {
@@ -103,6 +105,23 @@ export function lagFareskilt(S1: number, f: Fareskilt): Skilt {
     const lb = 2 * Math.floor(((h - fra - 20) / Math.tan(Math.PI / 3) - 5)); lommer.push({ x: -lb / 2, y: h / 2 - fra - 20, b: lb, h: 20 });
   }
   return { b: S1, h, plate: mm(TREKANT), skruer, lommer, relieff: tilFlater([inn(mm(INDRE))], flytt(svart, 0.05)), aksent: tilFlater(svart), innfelt: true, feil: areal(svart) < areal(hel) * 0.86 ? 'Motivet får for små detaljer i denne størrelsen. Velg et større skilt.' : '' };
+}
+
+/** Forbudsskilt: rødt og rundt. «o» er feltet som ikke er rødt, og «s» er det svarte i det. Diameteren er 1000. */
+function lagForbudsskilt(S1: number, f: Fareskilt): Skilt {
+  const { o, s } = (forbudstegninger as unknown as Record<string, { o: P[][]; s: P[][] }>)[f.motiv], k = S1 / 1000;
+  const les = (p: P[][]) => slaSammen(p.map((q) => q.map(([x, y]) => [x * k, y * k] as P)), true);
+  const hel = les(s), svart = hel.length ? aapne(flytt(flytt(hel, 0.21), -0.21), 0.4) : [], lys = aapne(flytt(flytt(les(o), 0.18), -0.18), 0.4);
+  const lommer: Skilt['lommer'] = [];
+  if (f.feste === 'tape') for (const y of S1 >= 150 ? [-S1 / 5, S1 / 5] : [0]) { const lb = 2 * Math.floor(Math.sqrt((S1 / 2) ** 2 - (Math.abs(y) + 10) ** 2) - 6); lommer.push({ x: -lb / 2, y: y - 10, b: lb, h: 20 }); }
+  return { b: S1, h: S1, plate: ellipse(0, 0, S1 / 2, S1 / 2, 160), skruer: f.feste === 'skruer' ? [[0, -437 * k], [0, 437 * k]] : [], lommer, relieff: tilFlater(lys, svart.length ? flytt(svart, 0.05) : []), aksent: svart.length ? tilFlater(svart) : [], innfelt: true, feil: hel.length && areal(svart) < areal(hel) * 0.86 ? 'Motivet får for små detaljer i denne størrelsen. Velg et større skilt.' : '' };
+}
+/** Underskilt: lys plate med svart kant og tekst, like bredt som skiltet over */
+export function lagUnderskilt(S1: number, f: Fareskilt, skrift: Skrift): Skilt | undefined {
+  if (!f.under) return;
+  const u: Utforming = { form: 'rektangel', linjer: f.under.map((t) => ({ t, s: 'vanlig' })), skrift: 'moderne', stil: 'innfelt', bunn: 'Hvit', farge: 'Svart', aksent: 'Svart', kant: true, feste: f.feste as Utforming['feste'], symbol: '', plass: 'over' };
+  const r = lagSkilt(S1, Math.max(30, Math.round(S1 * (0.16 + 0.12 * f.under.length))), u, skrift);
+  return r.feil ? { ...r, feil: `Underskiltet: ${r.feil.replace(', større linje eller et større skilt', ' per linje, eller velg et større skilt')}` } : r;
 }
 
 export function lagSkilt(b: number, h: number, u: Utforming, skrift: Skrift): Skilt {

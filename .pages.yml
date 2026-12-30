@@ -178,6 +178,7 @@ content:
       - { name: verktoy, label: Byggeverktøy, type: select, options: { values: [skilt, kart, fareskilt] }, description: "Skilt åpner skiltbyggeren, og kart åpner kartvelgeren. Utgavene må da hete bredde × høyde, for eksempel 160 × 70 mm eller 24 × 24 cm. Fareskilt åpner fareskiltgeneratoren, og utgavene heter da bare bredden, for eksempel 15 cm." }
       - { name: pris_cm2, label: Pris per cm² (skilt og kart med egne mål), type: number, description: Skiltprisen rundes av så den ender på 9, og kartprisen så den ender på 90. }
       - { name: tillegg_bilde, label: Skilt - tillegg for eget bilde, type: number }
+      - { name: tillegg_underskilt, label: Fareskilt - tillegg for underskilt, type: number }
       - { name: tillegg_sommer, label: Kart - tillegg for sommerkart eller bykart i farger, type: number }
       - { name: tillegg_bygg, label: Kart - tillegg for bygninger, type: number, description: Tilleggene for utseende og bygninger ganges med antall plater. }
       - { name: tillegg_fasong, label: Kart - tillegg for rundt eller sekskantet, type: number }

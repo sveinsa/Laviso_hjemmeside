@@ -96,17 +96,24 @@ function bygg(s: Skilt, fro: number) {
 }
 
 const trygg = (s: string) => s.replace(/[<>&"']/g, '');
-export function lag3mf(s: Skilt, farger: { bunn: string; farge: string; aksent: string }, tittel = 'Navneskilt', navn = ['Plate', 'Tekst og motiv', 'Aksent']): Uint8Array {
-  const nett = lagNett(s);
-  const deler = ([[nett.plate, `${navn[0]}, ${farger.bunn}`], [nett.tekst, `${navn[1]}, ${farger.farge}`], [nett.aksent, `${navn[2]}, ${farger.aksent}`]] as const).filter(([n]) => n.t.length).map(([n, navn], i) => ({ n, navn: trygg(navn), id: i + 1 }));
+export function lag3mf(s: Skilt, farger: { bunn: string; farge: string; aksent: string }): Uint8Array {
+  return pakk3mf('Navneskilt', [{ s, tittel: 'Navneskilt', deler: [[`Plate, ${farger.bunn}`, 1], [`Tekst og motiv, ${farger.farge}`, 2], [`Aksent, ${farger.aksent}`, 3]] }]);
+}
+/** Ett objekt per skilt. deler er navn og filament for plate, tekst og aksent. Får ikke alt plass på én plate, legges resten til høyre for den. */
+export function pakk3mf(tittel: string, skilt: { s: Skilt; tittel: string; deler: [string, number][] }[]): Uint8Array {
+  const hoyde = skilt.reduce((n, x) => n + x.s.h, 0) + 8 * (skilt.length - 1), samlet = hoyde <= 240; let y = 128 + hoyde / 2;
+  const obj = skilt.map((x, nr) => {
+    const nett = lagNett(x.s), deler = [nett.plate, nett.tekst, nett.aksent].map((n, i) => ({ n, navn: trygg(x.deler[i][0]), f: x.deler[i][1], id: nr * 10 + i + 1 })).filter((d) => d.n.t.length);
+    const midt = y - x.s.h / 2; y -= x.s.h + 8;
+    return { id: nr * 10 + 9, tittel: x.tittel, deler, sted: samlet ? `128 ${Math.round(midt * 100) / 100}` : `${128 + nr * 270} 128` };
+  });
   const hode = '<?xml version="1.0" encoding="UTF-8"?>\n';
-  const del = (id: number, navn: string, f: number) => `<part id="${id}" subtype="normal_part"><metadata key="name" value="${navn}"/><metadata key="extruder" value="${f}"/></part>`;
   const filer = {
     '[Content_Types].xml': `${hode}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`,
     '_rels/.rels': `${hode}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`,
     // Midt på en byggeplate på 256 × 256 mm
-    '3D/3dmodel.model': `${hode}<model unit="millimeter" xml:lang="nb-NO" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">${tittel}</metadata><metadata name="Designer">Sæterbø Foto &amp; Print, laviso.no</metadata><resources>${deler.map((d) => d.n.xml(d.id, d.navn)).join('')}<object id="9" type="model" name="${tittel}"><components>${deler.map((d) => `<component objectid="${d.id}"/>`).join('')}</components></object></resources><build><item objectid="9" transform="1 0 0 0 1 0 0 0 1 128 128 0"/></build></model>`,
-    'Metadata/model_settings.config': `${hode}<config><object id="9"><metadata key="name" value="${tittel}"/><metadata key="extruder" value="1"/>${deler.map((d) => del(d.id, d.navn, d.id)).join('')}</object></config>`,
+    '3D/3dmodel.model': `${hode}<model unit="millimeter" xml:lang="nb-NO" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">${tittel}</metadata><metadata name="Designer">Sæterbø Foto &amp; Print, laviso.no</metadata><resources>${obj.map((o) => `${o.deler.map((d) => d.n.xml(d.id, d.navn)).join('')}<object id="${o.id}" type="model" name="${o.tittel}"><components>${o.deler.map((d) => `<component objectid="${d.id}"/>`).join('')}</components></object>`).join('')}</resources><build>${obj.map((o) => `<item objectid="${o.id}" transform="1 0 0 0 1 0 0 0 1 ${o.sted} 0"/>`).join('')}</build></model>`,
+    'Metadata/model_settings.config': `${hode}<config>${obj.map((o) => `<object id="${o.id}"><metadata key="name" value="${o.tittel}"/><metadata key="extruder" value="${o.deler[0].f}"/>${o.deler.map((d) => `<part id="${d.id}" subtype="normal_part"><metadata key="name" value="${d.navn}"/><metadata key="extruder" value="${d.f}"/></part>`).join('')}</object>`).join('')}</config>`,
   };
   return zipSync(Object.fromEntries(Object.entries(filer).map(([k, v]) => [k, strToU8(v)])), { level: 6 });
 }

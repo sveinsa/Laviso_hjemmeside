@@ -124,6 +124,15 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
       {egen(v) ? (
         <Suspense fallback={<p className="mt-10 min-h-[60vh]">Åpner {v.kart ? 'kartet' : 'skiltbyggeren'} …</p>}>
           {v.kart ? <Kartvelger v={v} leggI={leggI} /> : v.fare ? <Farebygger v={v} leggI={leggI} /> : <Skiltbygger v={v} leggI={leggI} />}
+          {v.bilder.length > 1 && (
+            <section aria-label="Bilder av ferdige skilt" className="mt-10">
+              <h2 className="text-white text-2xl">Ferdig printet</h2>
+              <ul className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+                {v.bilder.map((b, i) => <li key={b}><button type="button" onClick={() => { setVist(i); setStort(true); }} aria-label={`Vis bilde ${i + 1} større`} className="block w-full cursor-zoom-in overflow-hidden rounded-md"><img src={bilde(b)} alt="" loading="lazy" className="w-full aspect-[4/3] object-cover" /></button></li>)}
+              </ul>
+              <Bildevisning visning={stort ? { bilder: v.bilder.map(bilde), nr: vist, tittel: v.tittel } : null} sett={(n) => { setStort(!!n); if (n) setVist(n.nr); }} />
+            </section>
+          )}
           <div className="mt-10 grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-6"><Tekst html={v.html} /><Fakta v={v} /></div>
         </Suspense>
       ) : <div className="mt-6 grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-8 items-start">

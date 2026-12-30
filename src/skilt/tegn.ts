@@ -5,13 +5,25 @@ import { ellipse, HODE, SKRUE, type P, type Skilt } from './geometri';
 
 const lys = (hex: string, d: number) => `rgb(${[1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) + d)))).join()})`;
 
-export function tegnSkilt(lerret: HTMLCanvasElement, s: Skilt, bunn: string, farge: string, aksent: string, bakside = false) {
-  const c = lerret.getContext('2d')!, W = lerret.width, H = lerret.height;
-  const m = Math.min(W / (s.b * 1.14), H / (s.h * 1.14), H / 62);
+/** Et skilt med farger, og eventuelt et underskilt under */
+export interface Del2 { s: Skilt; f: readonly [string, string, string] }
+const LUFT = 6;
+/** Hvor hvert skilt står når de henger under hverandre */
+function plasser(alle: Del2[]) {
+  const H = alle.reduce((n, d) => n + d.s.h, 0) + LUFT * (alle.length - 1); let y = -H / 2;
+  return { b: Math.max(...alle.map((d) => d.s.b)), h: H, deler: alle.map((d) => { const m = y + d.s.h / 2; y += d.s.h + LUFT; return { ...d, y: m }; }) };
+}
+export function tegnFlere(lerret: HTMLCanvasElement, alle: Del2[], bakside = false) {
+  const c = lerret.getContext('2d')!, W = lerret.width, H = lerret.height, p = plasser(alle);
+  const m = Math.min(W / (p.b * 1.14), H / (p.h * 1.14), H / 62);
   c.setTransform(1, 0, 0, 1, 0, 0);
   const vegg = c.createLinearGradient(0, 0, W, H); vegg.addColorStop(0, '#d9d6cf'); vegg.addColorStop(1, '#b9b6ae');
   c.fillStyle = vegg; c.fillRect(0, 0, W, H);
-  c.translate(W / 2, H / 2); c.scale(m, m);
+  for (const { s, f, y } of p.deler) { c.setTransform(m, 0, 0, m, W / 2, H / 2 + y * m); tegnEtt(c, m, s, ...f, bakside); }
+}
+export const tegnSkilt = (lerret: HTMLCanvasElement, s: Skilt, bunn: string, farge: string, aksent: string, bakside = false) => tegnFlere(lerret, [{ s, f: [bunn, farge, aksent] }], bakside);
+
+function tegnEtt(c: CanvasRenderingContext2D, m: number, s: Skilt, bunn: string, farge: string, aksent: string, bakside: boolean) {
   const sti = (...p: P[][]) => { c.beginPath(); for (const q of p) { q.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); } };
   const skygge = (f: string, uskarp: number, x: number, y: number) => { c.shadowColor = f; c.shadowBlur = uskarp * m; c.shadowOffsetX = x * m; c.shadowOffsetY = y * m; };
   sti(s.plate); skygge('rgba(0,0,0,.45)', 4, 1.4, 2.4); c.fillStyle = bunn; c.fill(); skygge('transparent', 0, 0, 0);
@@ -34,9 +46,14 @@ export function tegnSkilt(lerret: HTMLCanvasElement, s: Skilt, bunn: string, far
 }
 
 /** Deler til 3D-visningen: veggen med skygge, platen, teksten og aksenten */
-export function skiltDeler(s: Skilt, bunn: string, farge: string, aksent: string): Del[] {
-  const n = lagNett(s), k = document.createElement('canvas'), m = 3; k.width = (s.b + 60) * m; k.height = (s.h + 60) * m;
-  const c = k.getContext('2d')!; c.translate(k.width / 2, k.height / 2); c.scale(m, m); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 9 * m; c.shadowOffsetX = 4 * m; c.shadowOffsetY = 6 * m;
-  c.beginPath(); s.plate.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = '#000'; c.fill();
-  return [flate(s.b + 60, s.h + 60, -0.4, k, true), { ...trekanter(n.plate.v, n.plate.t), farge: bunn }, ...(n.tekst.t.length ? [{ ...trekanter(n.tekst.v, n.tekst.t), farge }] : []), ...(n.aksent.t.length ? [{ ...trekanter(n.aksent.v, n.aksent.t), farge: aksent }] : [])];
+export const skiltDeler = (s: Skilt, bunn: string, farge: string, aksent: string) => flereDeler([{ s, f: [bunn, farge, aksent] }]);
+export function flereDeler(alle: Del2[]): Del[] {
+  const p = plasser(alle), k = document.createElement('canvas'), m = 3; k.width = (p.b + 60) * m; k.height = (p.h + 60) * m;
+  const c = k.getContext('2d')!; c.translate(k.width / 2, k.height / 2); c.scale(m, m); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 9 * m; c.shadowOffsetX = 4 * m; c.shadowOffsetY = 6 * m; c.fillStyle = '#000';
+  const ut: Del[] = [];
+  for (const { s, f, y } of p.deler) {
+    c.beginPath(); s.plate.forEach(([x, z], i) => (i ? c.lineTo(x, z + y) : c.moveTo(x, z + y))); c.closePath(); c.fill();
+    const n = lagNett(s); [n.plate, n.tekst, n.aksent].forEach((q, i) => { if (q.t.length) ut.push({ ...trekanter(q.v.map(([a, b, d]) => [a, b - y, d]), q.t), farge: f[i] }); });
+  }
+  return [flate(p.b + 60, p.h + 60, -0.4, k, true), ...ut];
 }
