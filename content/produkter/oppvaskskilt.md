@@ -35,7 +35,7 @@ Skyveren dekker ett ord om gangen og stopper med et lite klikk. Skiltet heller l
 
 - 10,4 × 3,4 cm
 - Teksten er printet i farger, så den ikke slites av
-- Festes med dobbeltsidig tape i et spor på baksiden. Bruk fuktbestandig skumtape på 19 mm. Tapen følger ikke med.
+- Dobbeltsidig tape er ferdig montert på baksiden. Trekk av beskyttelsen og trykk skiltet på plass.
 - Printet i PLA. Fest det unna dampen fra døra, siden varme kan gjøre plasten myk.
 
 Bildene viser det ferdige skiltet. Animasjonen er laget fra 3D-tegningen.
