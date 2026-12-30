@@ -1,7 +1,7 @@
 // Lager en 3MF-fil med platen (filament 1), tekst, motiv og kant (filament 2) og aksent (filament 3).
 import earcut from 'earcut';
 import { strToU8, zipSync } from 'fflate';
-import { ellipse, HODE, LOMME, RELIEFF, SKRUE, TYKKELSE, type Flate, type P, type Skilt } from './geometri';
+import { ellipse, HODE, INNFELT, LOMME, RELIEFF, SKRUE, TYKKELSE, type Flate, type P, type Skilt } from './geometri';
 
 class Nett {
   v: number[][] = []; t: number[][] = []; private kart = new Map<string, number>();
@@ -75,7 +75,7 @@ function bygg(s: Skilt, fro: number) {
   const glatt = (p: P[]) => { if (!eps) return p; const r = [...p]; for (let i = 0; i < r.length && r.length > 4;) { const a = r[(i + r.length - 1) % r.length], b = r[i], c = r[(i + 1) % r.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > 1e-6 && Math.abs((c[0] - a[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (c[1] - a[1])) / l < eps) r.splice(i, 1); else i++; } return r; };
   const rist = (p: P[]) => hel(glatt(p).map(([x, y]) => { nr++; return [x + str * Math.sin(nr * 12.9898), y + str * Math.sin(nr * 78.233)] as P; }));
   const deler = ([[tekst, s.relieff], [aksent, s.aksent]] as const).map(([n, f]) => [n, f.map((x) => ({ ytre: rist(x.ytre), hull: x.hull.map(rist) }))] as const);
-  const [z0, z1] = s.innfelt ? [TYKKELSE - RELIEFF, TYKKELSE] : [TYKKELSE, TYKKELSE + RELIEFF];
+  const [z0, z1] = s.innfelt ? [TYKKELSE - INNFELT, TYKKELSE] : [TYKKELSE, TYKKELSE + RELIEFF];
 
   plate.lokk({ ytre: kant, hull: [...smaa, ...lommer] }, 0, false);
   plate.vegg(kant, 0, kant, TYKKELSE, true);

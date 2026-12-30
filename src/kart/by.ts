@@ -7,8 +7,8 @@ import { overpass } from './osm';
 import { lagTak, type Hoydebilde } from './tak';
 
 export const BYPALETT = {
-  lys: { land: '#efeeea', vann: '#3a78ad', veg: '#bcbdb9', bygg: '#8b8f91' },
-  farger: { land: '#d8cfba', park: '#79a04c', vann: '#2f6ea5', veg: '#474a48', bygg: '#f0ede5', landemerke: '#b5523b' },
+  lys: { land: '#efeeea', vann: '#3a78ad', veg: '#8b8f91', bygg: '#8b8f91' },
+  farger: { land: '#cdbd98', park: '#557f38', vann: '#2f6ea5', veg: '#1e1f1e', bygg: '#f0ede5', landemerke: '#1e1f1e' },
 } as const;
 /** Minste bredde i mm på modellen med en 0,4 mm dyse: to strenger ved siden av hverandre */
 export const MINSTE_BYGG = 0.8, MINSTE_VEG = 0.8;

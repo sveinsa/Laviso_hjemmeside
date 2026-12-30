@@ -2,6 +2,11 @@
 tittel: Bymarka som puslespill
 pris: 399
 kort: Kartet over Bymarka, delt i brikker
+filament:
+  - Hvit
+  - Rød
+  - Blå
+  - Grå
 kategorier:
   - Puslespill
 bilder:

@@ -1,7 +1,7 @@
 // Butikkserver for laviso.no. Kjører på Cloudflare og svarer på /api/*.
 // Kunden velger varer på nettsiden, men pris og frakt regnes alltid ut her.
 import data from './data.json';
-import { egen, finnValg, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Levering, type Linje, tilOre } from '../delt/butikk';
+import { egen, finnValg, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Levering, type Linje, tilOre, produksjon } from '../delt/butikk';
 import * as vipps from './vipps';
 
 export interface Env {
@@ -102,7 +102,7 @@ async function ordreEpost(env: Env, o: Ordre) {
   // Skilt ligger ved som 3MF, kartutsnitt som GeoJSON. Begge med bilde.
   const kart = skilt.filter((s) => s.bilde.startsWith('/9j/'));
   const filer = skilt.flatMap((s, i) => { const k = kart.includes(s), n = `${o.ref}-${k ? 'kart' : 'skilt'}-${i + 1}`; return [{ filename: `${n}.${k ? 'geojson' : '3mf'}`, content: s.fil }, { filename: `${n}.${k ? 'jpg' : 'png'}`, content: s.bilde }]; });
-  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}`, `${varetekst(o)}\n${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${skilt.length > kart.length ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og motiv, og filament 3 er aksentfargen hvis motivet har en. På fareskilt og forbudsskilt er 1 rød, 2 bunnfargen og 3 svart. Underskilt ligger som eget objekt, og er hvitt i filament 4 når bunnen er blå.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
+  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}`, `${varetekst(o)}\n${linjer.some(produksjon) ? `\nTIL PRODUKSJON\n${linjer.filter(produksjon).map((l) => `${l.antall} x ${l.tittel}: ${produksjon(l)}`).join('\n')}\n` : ''}${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${skilt.length > kart.length ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og motiv, og filament 3 er aksentfargen hvis motivet har en. På fareskilt og forbudsskilt er 1 rød, 2 bunnfargen og 3 svart. Underskilt ligger som eget objekt, og er hvitt i filament 4 når bunnen er blå.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
   if (kunde && meg) await env.DB.prepare('UPDATE ordre SET epost_sendt = 1 WHERE ref = ?').bind(o.ref).run();
 }
 
@@ -341,7 +341,7 @@ export default {
         if (!o) throw new Feil(404, 'Fant ikke ordren.');
         o = await oppdater(env, o, (p) => ctx.waitUntil(p)).catch((e) => { console.error(e); return o!; });
         // Ingen personopplysninger her, siden adressen kan deles
-        return svar({ ref: o.ref, status: o.status, levering: o.levering, linjer: JSON.parse(o.linjer).map(({ notat, skiltId, ...l }: Linje) => l), frakt: o.frakt, sum: o.varesum + o.frakt, refundert: o.refundert });
+        return svar({ ref: o.ref, status: o.status, levering: o.levering, linjer: JSON.parse(o.linjer).map(({ notat, skiltId, filament, ...l }: Linje) => l), frakt: o.frakt, sum: o.varesum + o.frakt, refundert: o.refundert });
       }
       throw new Feil(404, 'Finnes ikke.');
     } catch (e) {

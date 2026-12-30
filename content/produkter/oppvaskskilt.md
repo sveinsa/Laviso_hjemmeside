@@ -7,6 +7,11 @@ rabatt:
   - fra: 11
     prosent: 15
 kort: Slutt på å lure på om koppen kan settes inn
+filament:
+  - Grå
+  - Hvit
+  - Blå
+  - Rød
 kategorier:
   - Nyttige ting
   - Skilt

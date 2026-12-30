@@ -2,6 +2,11 @@
 tittel: Trondheim i ramme
 pris: 799
 kort: Midtbyen med hus, bruer og elv, 24 × 24 cm
+filament:
+  - Svart
+  - Hvit
+  - Blå
+  - Grå
 kategorier:
   - 3D-kart
 bilder:

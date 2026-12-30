@@ -14,7 +14,7 @@ export interface Skilt { b: number; h: number; plate: P[]; skruer: P[]; lommer: 
 export interface Skrift { tegn: Record<string, { b: number; p: number[][][] }>; knip: Record<string, number> }
 
 /** Mål for en 0,4 mm dyse og 0,2 mm lag */
-export const TYKKELSE = 3, RELIEFF = 1, LOMME = 0.8, SKRUE = 2.1, HODE = 4.2;
+export const TYKKELSE = 3, RELIEFF = 1, /** Dybden på innfelte farger. Fire lag dekker, og gir færrest mulig fargeskift. */ INNFELT = 0.8, LOMME = 0.8, SKRUE = 2.1, HODE = 4.2;
 const MINSTE = 0.7; // tynneste strek som blir pen
 const S = 1000;
 const inn = (p: P[]) => p.map(([X, Y]) => ({ X: Math.round(X * S), Y: Math.round(Y * S) }));

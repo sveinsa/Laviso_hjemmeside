@@ -5,13 +5,13 @@ import { bykart, BYPALETT, byggDeler, hentBy, type Bydata } from './by';
 import { overpass } from './osm';
 import { hentTak, type Hoydebilde } from './tak';
 
-/** Fargene i modellen. Med den svarte rammen blir det høyst sju. */
+/** Fargene i modellen. Høyst fem filamenter med rammen, så hvert kart kan printes med de fem verktøyene i en P3C. Navnene på filamentene står i KARTFILAMENT i delt/kart.ts. */
 export const PALETT = {
-  sommer: { vann: '#2f6ea5', skog: '#557f38', dyrka: '#d8c25f', fjell: '#b7ad95', tettsted: '#c98f74', veg: '#383a37' },
-  vinter: { vann: '#3a78ad', land: '#f3f2ee', veg: '#55585a', loype: '#d3342b' },
+  sommer: { vann: '#2f6ea5', skog: '#557f38', fjell: '#cdbd98', tettsted: '#8b8f91', veg: '#1e1f1e' },
+  vinter: { vann: '#3a78ad', land: '#f3f2ee', veg: '#8b8f91', loype: '#d3342b' },
   ...BYPALETT,
 } as const;
-export const FARGENAVN: Record<string, string> = { vann: 'Vann', skog: 'Skog', dyrka: 'Dyrka mark', fjell: 'Fjell og åpent land', tettsted: 'Tettsted', park: 'Park', veg: 'Veger', land: 'Snø', loype: 'Skiløyper', bygg: 'Bygninger', landemerke: 'Kirker og landemerker' };
+export const FARGENAVN: Record<string, string> = { vann: 'Vann', skog: 'Skog', fjell: 'Jorder, fjell og åpent land', tettsted: 'Tettsted', park: 'Park', veg: 'Veger', land: 'Snø', loype: 'Skiløyper', bygg: 'Bygninger', landemerke: 'Kirker og landemerker' };
 export const fargenavn = (stil: string, k: string) => (k === 'land' && stil !== 'vinter' ? 'Bakken' : k === 'veg' && stil in BYPALETT ? 'Gater' : FARGENAVN[k]);
 const T = 1024, G = 210, RAMME = 0.075; // bildepunkter og ruter langs den lengste siden, rammebredde
 const delt = (u: Flate, n: number) => halv(u).map((x) => Math.max(8, Math.round(n * x)));
@@ -54,7 +54,7 @@ async function fargekart(u: Utsnitt, signal: AbortSignal) {
   const loypebilde = vinter && !ski ? await wms('Skiloype', 'wms.friluftsruter2').then(data).catch(() => null) : null;
   const [l, c] = lerret(B, H), ut = c.createImageData(B, H), d = ut.data;
   // Kartverkets farger for arealdekke, og hva de blir i modellen
-  const S = PALETT.sommer, klasser: [number[], string][] = [[[210, 230, 124], S.skog], [[254, 247, 163], S.dyrka], [[250, 217, 188], S.tettsted], [[247, 190, 140], S.tettsted], [[215, 215, 215], S.tettsted], [[183, 223, 246], S.fjell], [[191, 226, 246], S.fjell], [[155, 185, 60], S.skog], [[254, 254, 230], S.dyrka], [[254, 254, 254], S.fjell]];
+  const S = PALETT.sommer, klasser: [number[], string][] = [[[210, 230, 124], S.skog], [[254, 247, 163], S.fjell], [[250, 217, 188], S.tettsted], [[247, 190, 140], S.tettsted], [[215, 215, 215], S.tettsted], [[183, 223, 246], S.fjell], [[191, 226, 246], S.fjell], [[155, 185, 60], S.skog], [[254, 254, 230], S.fjell], [[254, 254, 254], S.fjell]];
   const farger = new Map<number, number[]>(), sett = (i: number, f: number[]) => { d[i] = f[0]; d[i + 1] = f[1]; d[i + 2] = f[2]; };
   const land = rgb(vinter ? PALETT.vinter.land : S.fjell), V = rgb(P.vann);
   for (let i = 0; i < d.length; i += 4) {

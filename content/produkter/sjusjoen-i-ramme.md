@@ -2,6 +2,12 @@
 tittel: Sjusjøen og Øyerfjellet i ramme
 pris: 799
 kort: Terrengmodell med skiløyper, vann og høydekurver, 24 × 24 cm
+filament:
+  - Svart
+  - Hvit
+  - Rød
+  - Blå
+  - Grå
 kategorier:
   - 3D-kart
 bilder:

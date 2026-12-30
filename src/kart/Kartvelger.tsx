@@ -184,7 +184,7 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
       <form onSubmit={send} className="min-w-0">
         <h1 className="text-white text-[34px] md:text-[44px]">{v.tittel}</h1>
         <Valg navn="stil" tittel="Utseende" valg={stiler} verdi={stil} sett={(x) => { setStil(x); setLagt(false); }} />
-        <p className="mt-2 text-[15px]">{{ vinter: 'Hvitt terreng med skiløyper, veger og vann.', sommer: 'Opptil 7 farger: skog, dyrka mark, tettsted, åpent land, vann, veger og ramme.', lys: 'Hvit bakke, grå bygninger og gater, og blått vann.', farger: 'Opptil 8 farger, med grønne parker og egen farge på kirker og landemerker.' }[stil]}</p>
+        <p className="mt-2 text-[15px]">{{ vinter: 'Hvitt terreng med skiløyper, veger og vann.', sommer: 'Fem farger: grønn skog, sandfarget åpent land, grå tettsteder, blått vann, og svarte veger og ramme.', lys: 'Hvit bakke, grå bygninger og gater, og blått vann.', farger: 'Fem farger: hvite bygninger, grønne parker, blått vann, sandfarget bakke, og svarte gater, landemerker og ramme.' }[stil]}</p>
         {by && <Valg navn="bygg" tittel="Bygninger" valg={[['ja', 'Med bygninger i 3D'], ['nei', 'Uten bygninger']]} verdi={bygg ? 'ja' : 'nei'} sett={(x) => { setBygg(x === 'ja'); setLagt(false); }} />}
         {v.maksMaal > 0 && <Valg navn="fasong" tittel="Fasong" valg={FASONGER} verdi={fasong} sett={(x) => setFasong(x)} />}
         <Valg navn="km" tittel="Hvor stort område" valg={v.utsnitt.map((x) => [String(x), fasong === 'rund' ? lengde(x) : flatemaal(x, f)])} verdi={String(km)} sett={(x) => setKm(Number(x))} />
