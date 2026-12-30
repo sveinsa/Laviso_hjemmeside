@@ -88,8 +88,8 @@ export function prisdeler(v: Vare, b: { valg?: string; skilt?: { symbol?: string
   if (skjot) ut.push([`Sammensetting av ${n} plater`, skjot]);
   if (v.kart && b.utsnitt?.fasong && b.utsnitt.fasong !== 'firkant' && v.tilleggFasong) ut.push([b.utsnitt.fasong === 'rund' ? 'Rundt kart og ramme' : 'Sekskantet kart og ramme', v.tilleggFasong]);
   if (v.skilt && b.skilt?.symbol === 'eget' && v.tilleggBilde) ut.push(['Tilpassing av eget bilde', v.tilleggBilde]);
-  if (v.kart && b.utsnitt?.stil === 'sommer' && v.tilleggSommer) ut.push([`Sommerkart med opptil 10 farger${per}`, v.tilleggSommer * n]);
-  if (v.kart && b.utsnitt?.stil === 'farger' && v.tilleggSommer) ut.push([`Kart i opptil 8 farger${per}`, v.tilleggSommer * n]);
+  if (v.kart && b.utsnitt?.stil === 'sommer' && v.tilleggSommer) ut.push([`Sommerkart med opptil 7 farger${per}`, v.tilleggSommer * n]);
+  if (v.kart && b.utsnitt?.stil === 'farger' && v.tilleggSommer) ut.push([`Kart i opptil 7 farger${per}`, v.tilleggSommer * n]);
   if (v.karttype === 'by' && b.utsnitt?.bygg && v.tilleggBygg) ut.push([`Bygninger i 3D${per}`, v.tilleggBygg * n]);
   return ut;
 }

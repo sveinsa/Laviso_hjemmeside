@@ -2,14 +2,15 @@
 import { avstand, halv, hjorner, lengde, omriss, type Flate, type Utsnitt } from '../../delt/kart';
 import { flate, trekanter, type Del } from '../vis3d';
 import { bykart, BYPALETT, byggDeler, hentBy, type Bydata } from './by';
+import { hentTak, type Hoydebilde } from './tak';
 
-/** Fargene i modellen. Rammen er svart i begge. */
+/** Fargene i modellen. Med den svarte rammen blir det høyst sju. */
 export const PALETT = {
-  sommer: { vann: '#2f6ea5', skog: '#557f38', myr: '#9aa77d', dyrka: '#d8c25f', fjell: '#b7ad95', tettsted: '#c98f74', park: '#86ac45', veg: '#383a37', hovedveg: '#b93a2c' },
+  sommer: { vann: '#2f6ea5', skog: '#557f38', dyrka: '#d8c25f', fjell: '#b7ad95', tettsted: '#c98f74', veg: '#383a37' },
   vinter: { vann: '#3a78ad', land: '#f3f2ee', veg: '#55585a', loype: '#d3342b' },
   ...BYPALETT,
 } as const;
-export const FARGENAVN: Record<string, string> = { vann: 'Vann', skog: 'Skog', myr: 'Myr', dyrka: 'Dyrka mark', fjell: 'Fjell og åpent land', tettsted: 'Tettsted', park: 'Park', veg: 'Veger', hovedveg: 'Hovedveger', land: 'Snø', loype: 'Skiløyper', bane: 'Bane', bygg: 'Bygninger', landemerke: 'Kirker og landemerker' };
+export const FARGENAVN: Record<string, string> = { vann: 'Vann', skog: 'Skog', dyrka: 'Dyrka mark', fjell: 'Fjell og åpent land', tettsted: 'Tettsted', park: 'Park', veg: 'Veger', land: 'Snø', loype: 'Skiløyper', bygg: 'Bygninger', landemerke: 'Kirker og landemerker' };
 export const fargenavn = (stil: string, k: string) => (k === 'land' && stil !== 'vinter' ? 'Bakken' : k === 'veg' && stil in BYPALETT ? 'Gater' : FARGENAVN[k]);
 const T = 1024, G = 210, RAMME = 0.075; // bildepunkter og ruter langs den lengste siden, rammebredde
 const delt = (u: Flate, n: number) => halv(u).map((x) => Math.max(8, Math.round(n * x)));
@@ -54,7 +55,7 @@ async function fargekart(u: Utsnitt, signal: AbortSignal) {
   const loypebilde = vinter && !ski ? await wms('Skiloype', 'wms.friluftsruter2').then(data).catch(() => null) : null;
   const [l, c] = lerret(B, H), ut = c.createImageData(B, H), d = ut.data;
   // Kartverkets farger for arealdekke, og hva de blir i modellen
-  const S = PALETT.sommer, klasser: [number[], string][] = [[[210, 230, 124], S.skog], [[254, 247, 163], S.dyrka], [[250, 217, 188], S.tettsted], [[247, 190, 140], S.tettsted], [[215, 215, 215], S.tettsted], [[183, 223, 246], S.myr], [[191, 226, 246], S.myr], [[155, 185, 60], S.park], [[254, 254, 230], S.dyrka], [[254, 254, 254], S.fjell]];
+  const S = PALETT.sommer, klasser: [number[], string][] = [[[210, 230, 124], S.skog], [[254, 247, 163], S.dyrka], [[250, 217, 188], S.tettsted], [[247, 190, 140], S.tettsted], [[215, 215, 215], S.tettsted], [[183, 223, 246], S.fjell], [[191, 226, 246], S.fjell], [[155, 185, 60], S.skog], [[254, 254, 230], S.dyrka], [[254, 254, 254], S.fjell]];
   const farger = new Map<number, number[]>(), sett = (i: number, f: number[]) => { d[i] = f[0]; d[i + 1] = f[1]; d[i + 2] = f[2]; };
   const land = rgb(vinter ? PALETT.vinter.land : S.fjell), V = rgb(P.vann);
   for (let i = 0; i < d.length; i += 4) {
@@ -63,11 +64,10 @@ async function fargekart(u: Utsnitt, signal: AbortSignal) {
     sett(i, vann[i + 3] > 127 && vann[i + 2] > 200 ? V : f);
   }
   // Linjene gjøres litt tykkere enn på kartet, slik de må være for å printes
-  const tykk = (q: Uint8ClampedArray, r: number, f: (i: number) => number[] | null) => { for (let y = r; y < H - r; y++) for (let x = r; x < B - r; x++) { const i = (y * B + x) * 4; if (q[i + 3] < 90) continue; const g = f(i); if (!g) continue; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) sett(((y + a) * B + x + b) * 4, g); } };
+  const tykk = (q: Uint8ClampedArray, r: number, f: (i: number) => number[]) => { for (let y = r; y < H - r; y++) for (let x = r; x < B - r; x++) { const i = (y * B + x) * 4; if (q[i + 3] < 90) continue; const g = f(i); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) sett(((y + a) * B + x + b) * 4, g); } };
   tykk(elver, 1, () => V);
-  const veg = rgb(P.veg), hoved = rgb(S.hovedveg);
+  const veg = rgb(P.veg);
   tykk(veger, 1, () => veg);
-  if (!vinter) tykk(veger, 1, (i) => (veger[i] > 170 && veger[i + 1] < 110 ? hoved : null));
   c.putImageData(ut, 0, 0);
   if (vinter) {
     const L = PALETT.vinter.loype;
@@ -79,8 +79,10 @@ async function fargekart(u: Utsnitt, signal: AbortSignal) {
 
 /** Rammen er 7,5 % av lengste side, men aldri bredere enn 18 mm */
 export const rammebredde = (f: Flate) => Math.min(2 * RAMME, (2 * 1.8) / Math.max(f.b, f.h));
+/** Hva som skal stå på rammen i tillegg til navnet */
+export type Ramme = Pick<Utsnitt, 'nord' | 'skala'>;
 /** Rammen sett ovenfra, med navn, målestokk og nord. Brukes både i velgeren og i 3D. str er lengste side med ramme. */
-export function tegnRamme(str: number, navn: string, u: Flate & { km: number }) {
+export function tegnRamme(str: number, navn: string, u: Flate & Ramme & { km: number }) {
   const e = rammebredde(u), [hx, hy] = halv(u), S = str / (2 + 2 * e), B = Math.round((2 * hx + 2 * e) * S), H = Math.round((2 * hy + 2 * e) * S), [l, c] = lerret(B, H), r = e * S, X = B / 2, Y = H / 2;
   const linje = (ut: number) => omriss(u, ut).forEach(([x, y], i) => (i ? c.lineTo(X + x * S, Y - y * S) : c.moveTo(X + x * S, Y - y * S)));
   c.fillStyle = '#171816'; c.beginPath(); if (u.fasong === 'firkant') c.roundRect(0, 0, B, H, r * 0.42); else { linje(e); c.closePath(); } linje(0); c.closePath(); c.fill('evenodd');
@@ -99,30 +101,31 @@ export function tegnRamme(str: number, navn: string, u: Flate & { km: number }) 
   skrift(s); c.lineWidth = Math.max(1, r * 0.05);
   if (rund) {
     const v = lb / radius, start = -v / 2, felt = (til: number, fyll: boolean) => { c.beginPath(); c.arc(X, Y, radius + s * 0.22, Math.PI / 2 - start, Math.PI / 2 - til, true); c.arc(X, Y, radius - s * 0.22, Math.PI / 2 - til, Math.PI / 2 - start); c.closePath(); if (fyll) c.fill(); else c.stroke(); };
+    if (u.skala === false) { if (u.nord !== false) nord(X, Y + radius); return l; }
     felt(start + v, false); felt(start + v / 2, true);
-    bue('0', start - (c.measureText('0').width + s * 0.3) / radius, true); const n = bue(lengde(steg), start + v + (s * 0.35) / radius, true) + (s * 2.2) / radius; nord(X + radius * Math.sin(n), Y + radius * Math.cos(n));
+    bue('0', start - (c.measureText('0').width + s * 0.3) / radius, true); const n = bue(lengde(steg), start + v + (s * 0.35) / radius, true) + (s * 2.2) / radius; if (u.nord !== false) nord(X + radius * Math.sin(n), Y + radius * Math.cos(n));
   } else {
     const sek = u.fasong === 'sekskant', x = sek ? X - (hx * S) / 2 + s * 0.8 : r * 1.35;
-    c.textAlign = 'right'; c.fillText('0', x - s * 0.3, y); c.strokeRect(x, y - s * 0.22, lb, s * 0.44); c.fillRect(x, y - s * 0.22, lb / 2, s * 0.44);
-    c.textAlign = 'left'; c.fillText(lengde(steg), x + lb + s * 0.35, y); nord(sek ? X + (hx * S) / 2 - s * 0.7 : B - r * 1.5, y);
+    if (u.skala !== false) { c.textAlign = 'right'; c.fillText('0', x - s * 0.3, y); c.strokeRect(x, y - s * 0.22, lb, s * 0.44); c.fillRect(x, y - s * 0.22, lb / 2, s * 0.44); c.textAlign = 'left'; c.fillText(lengde(steg), x + lb + s * 0.35, y); }
+    if (u.nord !== false) nord(sek ? X + (hx * S) / 2 - s * 0.7 : B - r * 1.5, y);
   }
   return l;
 }
 
-export interface Terreng { h: Float32Array; b: number; hh: number; farger: HTMLCanvasElement; km: number; by?: { d: Bydata; sjo: Uint8ClampedArray; stil: 'lys' | 'farger'; bygg: boolean } }
+export interface Terreng { h: Float32Array; b: number; hh: number; farger: HTMLCanvasElement; km: number; by?: { d: Bydata; sjo: Uint8ClampedArray; stil: 'lys' | 'farger'; bygg: boolean; tak: Hoydebilde | null } }
 export async function hentTerreng(u: Utsnitt, signal: AbortSignal): Promise<Terreng> {
   if (u.stil === 'lys' || u.stil === 'farger') {
     const [B, H] = delt(u, T), k = hjorner(u), [vx, sy] = meter(k.s, k.v), [ox, ny] = meter(k.n, k.o);
-    const [h, d, vann] = await Promise.all([hoyder(u, signal), hentBy(u, signal), bildeFra(`https://wms.geonorge.no/skwms1/wms.topo?service=WMS&version=1.3.0&request=GetMap&layers=kd_vannflate,fkb_vann,vann_omrade&styles=&crs=EPSG:3857&bbox=${vx},${sy},${ox},${ny}&width=${B}&height=${H}&format=image/png&transparent=true`, signal)]);
+    const [h, d, tak, vann] = await Promise.all([hoyder(u, signal), hentBy(u, signal), u.bygg ? hentTak(u, signal) : null, bildeFra(`https://wms.geonorge.no/skwms1/wms.topo?service=WMS&version=1.3.0&request=GetMap&layers=kd_vannflate,fkb_vann,vann_omrade&styles=&crs=EPSG:3857&bbox=${vx},${sy},${ox},${ny}&width=${B}&height=${H}&format=image/png&transparent=true`, signal)]);
     const [l, c] = lerret(B, H); c.drawImage(vann, 0, 0, B, H);
-    return { h, b: u.b, hh: u.h, farger: l, km: u.km, by: { d, sjo: c.getImageData(0, 0, B, H).data, stil: u.stil, bygg: !!u.bygg } };
+    return { h, b: u.b, hh: u.h, farger: l, km: u.km, by: { d, sjo: c.getImageData(0, 0, B, H).data, stil: u.stil, bygg: !!u.bygg, tak } };
   }
   const [h, farger] = await Promise.all([hoyder(u, signal), fargekart(u, signal)]);
   return { h, b: u.b, hh: u.h, farger, km: u.km };
 }
-export interface Modell { deler: Del[]; /** Bygg som er store nok, og alle i utsnittet */ med?: number; alle?: number }
+export interface Modell { deler: Del[]; /** Bygg som er store nok, og alle i utsnittet */ med?: number; alle?: number; /** Takene er målt */ tak?: boolean }
 /** Lengste side er 2 enheter uten ramme. f gir fasongen og størrelsen den printes i. */
-export function terrengDeler(t: Terreng, navn: string, f: Flate): Modell {
+export function terrengDeler(t: Terreng, navn: string, f: Flate & Ramme): Modell {
   let lav = 1e9, hoy = -1e9; for (const x of t.h) { lav = Math.min(lav, x); hoy = Math.max(hoy, x); }
   const mm = Math.max(f.b, f.h) * 10, fra = { b: t.b, h: t.hh, fasong: f.fasong }, [gx, gy] = delt(fra, G), [hx, hy] = halv(f), e = rammebredde(f);
   const pr = 2 / (t.km * 1000), bunn = 0.1, ov = Math.min(t.by ? 1.35 : 2.4, 0.46 / Math.max(0.02, (hoy - lav) * pr)), n = gx + 1; // høydene overdrives litt, som i modellene
@@ -144,7 +147,7 @@ export function terrengDeler(t: Terreng, navn: string, f: Flate): Modell {
   let farger = t.farger, by: ReturnType<typeof byggDeler> | undefined;
   if (t.by) {
     const [l] = lerret(t.farger.width, t.farger.height); farger = l; bykart(l, t.by.d, t.by.stil, t.km, mm, t.by.sjo);
-    if (t.by.bygg) by = byggDeler(t.by.d, t.by.stil, t.km, mm, (x, y) => z(Math.round(((x / hx + 1) / 2) * gx), Math.round(((1 - y / hy) / 2) * gy)), 1.35, omriss(f));
+    if (t.by.bygg) by = byggDeler(t.by.d, t.by.stil, t.km, mm, (x, y) => z(Math.round(((x / hx + 1) / 2) * gx), Math.round(((1 - y / hy) / 2) * gy)), 1.35, omriss(f), t.by.tak);
   }
-  return { med: by?.med, alle: by?.alle, deler: [flate((2 * R * 512) / 328, (2 * R * 512) / 328, -0.004, s, true), { pos: new Float32Array(pos), norm: new Float32Array(norm), uv: new Float32Array(uv), tekstur: farger }, ...(by?.deler ?? []), { ...trekanter(v, tr), farge: '#1b1c1a' }, flate(2 * (hx + e), 2 * (hy + e), topp, tegnRamme(1024, navn, { ...f, km: t.km }))] };
+  return { med: by?.med, alle: by?.alle, tak: by?.tak, deler: [flate((2 * R * 512) / 328, (2 * R * 512) / 328, -0.004, s, true), { pos: new Float32Array(pos), norm: new Float32Array(norm), uv: new Float32Array(uv), tekstur: farger }, ...(by?.deler ?? []), { ...trekanter(v, tr), farge: '#1b1c1a' }, flate(2 * (hx + e), 2 * (hy + e), topp, tegnRamme(1024, navn, { ...f, km: t.km }))] };
 }
