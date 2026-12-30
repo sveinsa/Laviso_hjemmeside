@@ -226,7 +226,7 @@ content:
     format: json
     fields:
       - { name: apen, label: Nettbutikken er åpen, type: boolean, default: false, description: Åpner for kjøp. Krever også at Vipps er koblet til. }
-      - { name: apning, label: Når åpner nettbutikken?, type: string, description: Vises øverst i nettbutikken og i handlekurven så lenge den er stengt. }
+      - { name: apning, label: Tekst om når nettbutikken åpner, type: string, description: Vises øverst i nettbutikken og i handlekurven så lenge den er stengt. }
       - { name: overskrift, label: Overskrift, type: string, required: true }
       - { name: ingress, label: Innledning, type: text }
       - { name: produksjon, label: Om produksjonstid, type: text, description: Vises i nettbutikken og ved varer du lager selv når varen ikke har egen leveringstid. }
