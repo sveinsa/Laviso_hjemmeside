@@ -206,8 +206,8 @@ export function App() {
               <a href="#kontakt" className="knapp ramme bg-black/60">Spør om 3D-print</a>
             </div>
           </div>
-          <div className="lg:col-span-2 grid gap-x-10 gap-y-8 lg:grid-cols-3">
-            <div className="order-last lg:order-none self-start">
+          <div className="lg:col-span-2 grid gap-x-8 gap-y-8 sm:grid-cols-3 lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
+            <div className="order-last sm:col-span-3 lg:col-span-1 lg:order-none self-start">
               <h3 className="text-white text-xl font-semibold">Dette kan lages</h3>
               <ul className="mt-3">
                 {printliste.map((t) => <li key={t} className="py-1.5 leading-snug border-t border-[#454941]">{t}</li>)}

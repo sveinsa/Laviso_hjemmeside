@@ -1,6 +1,6 @@
 {
   "overskrift": "3D-print på bestilling",
-  "ingress": "Kart, bymodeller, premier, medaljer, skilt og gaver, i flere farger. Har du en idé eller en ferdig fil? Ta kontakt for en vurdering.",
+  "ingress": "Kart, bymodeller, premier, medaljer, skilt og gaver, i flere farger. Alt printes hjemme på Byåsen med en moderne flerfargeprinter, Bambu Lab X1 Carbon. Har du en idé eller en ferdig fil? Ta kontakt for en vurdering.",
   "bilder": [
     {
       "bilde": "bilder/print-bymarka.jpg",
@@ -8,13 +8,21 @@
     },
     {
       "bilde": "bilder/print-samling.jpg",
-      "bildetekst": "Puslespill av Bymarka, terrengmodell av Bymarka og bymodell av Trondheim"
+      "bildetekst": "Puslespill av Bymarka, terrengmodell av Bymarka og bymodell av Trondheim",
+      "lenke": "shop/#kategori/3D-kart",
+      "lenketekst": "Se kartene"
     },
     {
       "bilde": "bilder/print-skilt.jpg",
       "bildetekst": "3D-printede fareskilt med fly, elg og syklist i en vinduskarm",
       "lenke": "shop/#vare/fareskilt",
       "lenketekst": "Lag ditt eget skilt"
+    },
+    {
+      "bilde": "bilder/butikk/oppvaskskilt.jpg",
+      "bildetekst": "Statusskilt til oppvaskmaskinen, med skyver mellom Vask pågår og Skittent",
+      "lenke": "shop/#vare/oppvaskskilt",
+      "lenketekst": "Se oppvaskskiltet"
     }
   ],
   "liste": [

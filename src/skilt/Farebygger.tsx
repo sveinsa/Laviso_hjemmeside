@@ -46,7 +46,7 @@ type Visning = '3d' | 'foran' | 'bak';
 
 export default function Farebygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) => void }) {
   const [valg, setValg] = useState((v.valg[1] ?? v.valg[0])?.navn ?? '15 cm');
-  const [f, setF] = useState<Fareskilt>({ motiv: '146_1', bunn: 'hvit', feste: 'skruer' });
+  const [f, setF] = useState<Fareskilt>({ motiv: '146_1', bunn: 'hvit', feste: 'uten' });
   const [visning, setVisning] = useState<Visning>('3d');
   const [utenGl, setUtenGl] = useState(false);
   const [lagt, setLagt] = useState(false);

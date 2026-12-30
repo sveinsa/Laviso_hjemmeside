@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
+import motiver from './bakgrunnsskilt.json';
 
 type Punkt = [number, number];
-interface Strek { punkter: Punkt[]; niva: number }
+/** skilt: farge på streken når den hører til et fareskilt. fyll: linjene som fylles når skiltet er ferdig. */
+interface Strek { punkter: Punkt[]; niva: number; skilt?: string; fyll?: Punkt[][] }
 const RUTE = 14, NIVAER = 11;
 
 /** Lager et tilfeldig landskap og finner høydekurvene (marching squares), sortert lag for lag som i en ekte print. */
@@ -55,6 +57,18 @@ function lagKurver(b: number, h: number, fro: number): Strek[] {
   return ut;
 }
 
+const ROD = 'rgba(226, 72, 58, 0.75)', LYS = 'rgba(236, 233, 224, 0.62)';
+/** Et lite fareskilt som printes linje for linje: rammen først, så elgen eller syklisten */
+function lagSkilt(x: number, y: number, b: number): Strek[] {
+  const m = Object.values(motiver)[Math.floor(Math.random() * 2)] as Punkt[][], z = b / 1000, P = (p: Punkt): Punkt => [x + p[0] * z, y + p[1] * z];
+  const ytre: Punkt[] = [];
+  for (const [cx, cy, fra] of [[465, -35, -30], [-465, -35, 90], [0, -840, 210]]) for (let i = 0; i <= 6; i++) { const v = ((fra + i * 20) * Math.PI) / 180; ytre.push([cx + 35 * Math.cos(v), cy + 35 * Math.sin(v)]); }
+  // Lange, rette linjer deles opp, så hodet beveger seg i jevn fart
+  const tett = (l: Punkt[]) => l.flatMap((q, i) => { if (!i) return [q]; const p = l[i - 1], n = Math.max(1, Math.ceil((Math.hypot(q[0] - p[0], q[1] - p[1]) * z) / 5)); return Array.from({ length: n }, (_, j): Punkt => [p[0] + ((q[0] - p[0]) * (j + 1)) / n, p[1] + ((q[1] - p[1]) * (j + 1)) / n]); });
+  const linjer = [[...ytre, ytre[0]], [[-343, -105], [343, -105], [0, -700], [-343, -105]] as Punkt[], ...m].map((l) => tett(l).map(P));
+  return linjer.map((punkter, i) => ({ punkter, niva: 1, skilt: i < 2 ? ROD : LYS, ...(i === linjer.length - 1 && { fyll: linjer.slice(2) }) }));
+}
+
 /** Bakgrunn til 3D-print: et skrivehode legger høydekurver på en byggeplate. Står stille når den ikke er synlig. */
 export function Printer() {
   const ferdig = useRef<HTMLCanvasElement>(null);
@@ -76,14 +90,34 @@ export function Printer() {
     const farge = (n: number) => `rgba(${96 + 40 * n}, ${140 + 60 * n}, ${84 + 20 * n}, ${0.2 + 0.2 * n})`;
     const strek = (c: CanvasRenderingContext2D, fra: Punkt, til: Punkt) => { c.beginPath(); c.moveTo(...fra); c.lineTo(...til); c.stroke(); };
 
+    /** Finner en ledig plass som ikke ligger bak tekst eller bilder. Er det for trangt, blir det ikke noe skilt. */
+    const plass = (): [number, number, number] | undefined => {
+      const del = c1.closest('section')!, o = del.getBoundingClientRect();
+      const opptatt = [...del.querySelectorAll('img, h2, h3, p, li, a, button')].map((e) => e.getBoundingClientRect()).map((r) => [r.left - o.left - 10, r.top - o.top - 10, r.right - o.left + 10, r.bottom - o.top + 10]);
+      for (let n = 0; n < 160; n++) {
+        const s = (n < 80 ? 120 : 78) + Math.random() * 30, x = s / 2 + 8 + Math.random() * (b - s - 16), y = s + Math.random() * (h - s - 16);
+        if (!opptatt.some(([l, t, r, u]) => x + s / 2 > l && x - s / 2 < r && y > t && y - s * 0.88 < u)) return [x, y, s];
+      }
+    };
+    /** Innimellom, helt tilfeldig, printes et fareskilt mellom kurvene */
+    const strooSkilt = () => {
+      const brukt: [number, number, number][] = [];
+      for (let i = 2 + Math.floor(Math.random() * 5); i < kurver.length && brukt.length < 4; i += 9 + Math.floor(Math.random() * 16)) {
+        const s = plass();
+        if (!s || brukt.some((q) => Math.hypot(q[0] - s[0], q[1] - s[1]) < 190)) continue;
+        const skilt = lagSkilt(...s); kurver.splice(i, 0, ...skilt); i += skilt.length; brukt.push(s);
+      }
+    };
+    const fyll = (s: Strek) => { if (!s.fyll) return; lag.fillStyle = 'rgba(236, 233, 224, 0.34)'; lag.beginPath(); for (const l of s.fyll) { l.forEach((q, i) => (i ? lag.lineTo(...q) : lag.moveTo(...q))); lag.closePath(); } lag.fill('evenodd'); };
+
     const nyPlate = () => {
       lag.clearRect(0, 0, b, h);
       c1.style.opacity = '1';
-      kurver = lagKurver(b, h, fro); k = p = vent = 0; varm = [];
+      kurver = lagKurver(b, h, fro); k = p = vent = 0; varm = []; strooSkilt();
       if (kurver[0]) hode = kurver[0].punkter[0];
     };
     const tegnAlt = () => {
-      for (const s of kurver) { lag.strokeStyle = farge(s.niva); lag.beginPath(); s.punkter.forEach((q, i) => (i ? lag.lineTo(...q) : lag.moveTo(...q))); lag.stroke(); }
+      for (const s of kurver) { lag.strokeStyle = s.skilt ?? farge(s.niva); lag.beginPath(); s.punkter.forEach((q, i) => (i ? lag.lineTo(...q) : lag.moveTo(...q))); lag.stroke(); fyll(s); }
       k = kurver.length; topp.clearRect(0, 0, b, h);
     };
 
@@ -99,9 +133,9 @@ export function Printer() {
             hode = [hode[0] + (mal[0] - hode[0]) * d, hode[1] + (mal[1] - hode[1]) * d];
             continue;
           }
-          if (p > 0) { lag.strokeStyle = farge(s.niva); strek(lag, hode, mal); varm.push({ fra: hode, til: mal, alder: 0 }); }
+          if (p > 0) { lag.strokeStyle = s.skilt ?? farge(s.niva); strek(lag, hode, mal); varm.push({ fra: hode, til: mal, alder: 0 }); }
           hode = mal;
-          if (++p >= s.punkter.length) { k++; p = 0; }
+          if (++p >= s.punkter.length) { fyll(s); k++; p = 0; }
         }
       } else if (++vent === 700) c1.style.opacity = '0';
       else if (vent > 800) { fro += 977; nyPlate(); }

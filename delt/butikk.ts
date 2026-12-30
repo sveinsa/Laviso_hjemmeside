@@ -8,6 +8,8 @@ export type Pakke = [number, number, number, number];
 export interface Valg { navn: string; ore: number }
 export interface Vare {
   id: string; tittel: string; kort: string; ore: number; bilder: string[];
+  /** GIF som vises først på varesiden. Kortet i nettbutikken viser det første bildet. */
+  animasjon: string;
   valgNavn: string; valg: Valg[]; leveringstid: string;
   tilpasses: boolean; sporsmal: string; utsolgt: boolean; eksempel: boolean; skjult: boolean; rekkefolge: number; kategorier: string[];
   /** Brukt vare: finnes i ett eksemplar og selges uten garanti */
@@ -48,6 +50,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
   return {
     id, tittel: tekst(r.tittel) || id, kort: tekst(r.kort), ore: tilOre(r.pris),
     bilder: (Array.isArray(r.bilder) ? r.bilder : [r.bilder]).filter(Boolean).map(String),
+    animasjon: tekst(r.animasjon),
     valgNavn: tekst(r.valg_navn) || 'Velg', valg, leveringstid: tekst(r.leveringstid),
     tilpasses: !!r.tilpasses, sporsmal: tekst(r.sporsmal), utsolgt: !!r.utsolgt,
     eksempel: !!r.eksempel, skjult: !!r.skjult, rekkefolge: Number(r.rekkefolge) || 100,

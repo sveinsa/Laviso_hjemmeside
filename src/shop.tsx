@@ -111,6 +111,8 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
   const [valg, setValg] = useState(v.valg[0]?.navn ?? '');
   const [antall, setAntall] = useState(1);
   const [lagt, setLagt] = useState(false);
+  // Animasjonen kommer først, men ikke hos dem som har bedt om mindre bevegelse
+  const bilder = v.animasjon && !matchMedia('(prefers-reduced-motion: reduce)').matches ? [v.animasjon, ...v.bilder] : v.bilder;
   const pris = v.valg.find((x) => x.navn === valg)?.ore ?? v.ore;
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -137,15 +139,15 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
         </Suspense>
       ) : <div className="mt-6 grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-8 items-start">
         <div>
-          {v.bilder[vist] && (
+          {bilder[vist] && (
             <button type="button" onClick={() => setStort(true)} aria-label={`Vis bildet av ${v.tittel} større`} className="block w-full cursor-zoom-in">
-              <img src={bilde(v.bilder[vist])} alt={v.tittel} className="w-full aspect-[4/3] object-contain rounded-md bg-[#282b26]" />
+              <img src={bilde(bilder[vist])} alt={v.tittel} className="w-full aspect-[4/3] object-contain rounded-md bg-[#282b26]" />
             </button>
           )}
-          <Bildevisning visning={stort ? { bilder: v.bilder.map(bilde), nr: vist, tittel: v.tittel } : null} sett={(n) => { setStort(!!n); if (n) setVist(n.nr); }} />
-          {v.bilder.length > 1 && (
+          <Bildevisning visning={stort ? { bilder: bilder.map(bilde), nr: vist, tittel: v.tittel } : null} sett={(n) => { setStort(!!n); if (n) setVist(n.nr); }} />
+          {bilder.length > 1 && (
             <div className="mt-3 flex flex-wrap gap-3">
-              {v.bilder.map((b, i) => (
+              {bilder.map((b, i) => (
                 <button key={b} onClick={() => setVist(i)} aria-label={`Vis bilde ${i + 1}`} aria-pressed={i === vist} className={`w-24 aspect-[4/3] overflow-hidden rounded cursor-pointer border-2 ${i === vist ? 'border-white' : 'border-transparent'}`}>
                   <img src={bilde(b)} alt="" className="size-full object-cover" />
                 </button>

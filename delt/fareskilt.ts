@@ -28,7 +28,7 @@ export const erForbud = (motiv: string) => Object.hasOwn(FORBUD, motiv);
 export const erBla = (motiv: string) => motiv === '370_0' || motiv === '372_0';
 export const MAKS_UNDER = 3;
 export const FAREBUNN = { hvit: 'Hvit', gul: 'Gul' } as const;
-export const FAREFESTER = { ...FESTER, uten: 'Glatt bakside' } as const;
+export const FAREFESTER = { uten: 'Glatt bakside', ...FESTER } as const;
 export interface Fareskilt { motiv: string; bunn: keyof typeof FAREBUNN; feste: keyof typeof FAREFESTER; /** Linjene på underskiltet. Uten underskilt mangler feltet. */ under?: string[] }
 
 const en = <T extends object>(o: T, v: unknown): v is keyof T => typeof v === 'string' && Object.hasOwn(o, v);
