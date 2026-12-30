@@ -1,7 +1,7 @@
 // Lager en enkel 3D-modell av utsnittet, med ekte høyder, vann, veger og skiløyper.
-import { avstand, halv, hjorner, lengde, omriss, type Flate, type Utsnitt } from '../../delt/kart';
+import { avstand, dekker, dreid, halv, hjorner, lengde, omriss, type Flate, type Utsnitt } from '../../delt/kart';
 import { flate, trekanter, type Del } from '../vis3d';
-import { bykart, BYPALETT, byggDeler, hentBy, type Bydata } from './by';
+import { bykart, BYPALETT, byggDeler, dreiBy, hentBy, type Bydata } from './by';
 import { overpass } from './osm';
 import { hentTak, type Hoydebilde } from './tak';
 
@@ -24,8 +24,8 @@ const bildeFra = (src: string, signal: AbortSignal) => new Promise<HTMLImageElem
 const lerret = (b: number, h = b) => { const l = document.createElement('canvas'); l.width = b; l.height = h; return [l, l.getContext('2d', { willReadFrequently: true })!] as const; };
 const meter = (lat: number, lon: number) => [(lon * Math.PI) / 180 * 6378137, Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 6378137];
 
-async function hoyder(u: Utsnitt, signal: AbortSignal) {
-  const h = hjorner(u), [gx, gy] = delt(u, G); let z = 7; const px = (lat: number, lon: number) => { const n = 256 * 2 ** z, f = (lat * Math.PI) / 180; return [((lon + 180) / 360) * n, ((1 - Math.log(Math.tan(f) + 1 / Math.cos(f)) / Math.PI) / 2) * n]; };
+async function hoyder(u: Utsnitt, signal: AbortSignal, tett: number) {
+  const h = hjorner(u), [gx, gy] = delt(u, G * tett); let z = 7; const px = (lat: number, lon: number) => { const n = 256 * 2 ** z, f = (lat * Math.PI) / 180; return [((lon + 180) / 360) * n, ((1 - Math.log(Math.tan(f) + 1 / Math.cos(f)) / Math.PI) / 2) * n]; };
   while (z < 15 && px(h.s, h.o)[0] - px(h.s, h.v)[0] < gx * 1.15) z++;
   const [x0, y0] = px(h.n, h.v), [x1, y1] = px(h.s, h.o), X = Math.floor(x0 / 256), Y = Math.floor(y0 / 256), nx = Math.floor(x1 / 256) - X + 1, ny = Math.floor(y1 / 256) - Y + 1;
   const [, c] = lerret(nx * 256, ny * 256), jobb: Promise<void>[] = [];
@@ -45,8 +45,8 @@ async function loyper(u: Utsnitt, signal: AbortSignal): Promise<[number, number]
   } catch { return null; } finally { clearTimeout(t); }
 }
 
-async function fargekart(u: Utsnitt, signal: AbortSignal) {
-  const h = hjorner(u), [vx, sy] = meter(h.s, h.v), [ox, ny] = meter(h.n, h.o), [WB, WH] = delt(u, 768), [B, H] = delt(u, T);
+async function fargekart(u: Utsnitt, signal: AbortSignal, tett: number) {
+  const h = hjorner(u), [vx, sy] = meter(h.s, h.v), [ox, ny] = meter(h.n, h.o), [WB, WH] = delt(u, 768 * tett), [B, H] = delt(u, T * tett);
   const wms = (lag: string, tjeneste = 'wms.topo') => bildeFra(`https://wms.geonorge.no/skwms1/${tjeneste}?service=WMS&version=1.3.0&request=GetMap&layers=${lag}&styles=&crs=EPSG:3857&bbox=${vx},${sy},${ox},${ny}&width=${WB}&height=${WH}&format=image/png&transparent=true`, signal);
   const data = (b: HTMLImageElement) => { const [, c] = lerret(B, H); c.imageSmoothingEnabled = false; c.drawImage(b, 0, 0, B, H); return c.getImageData(0, 0, B, H).data; };
   const vinter = u.stil === 'vinter', P = vinter ? PALETT.vinter : PALETT.sommer;
@@ -79,7 +79,7 @@ async function fargekart(u: Utsnitt, signal: AbortSignal) {
 /** Rammen er 7,5 % av lengste side, men aldri bredere enn 18 mm */
 export const rammebredde = (f: Flate) => Math.min(2 * RAMME, (2 * 1.8) / Math.max(f.b, f.h));
 /** Hva som skal stå på rammen i tillegg til navnet */
-export type Ramme = Pick<Utsnitt, 'nord' | 'skala'>;
+export type Ramme = Pick<Utsnitt, 'nord' | 'skala' | 'rot'>;
 /** Rammen sett ovenfra, med navn, målestokk og nord. Brukes både i velgeren og i 3D. str er lengste side med ramme. */
 export function tegnRamme(str: number, navn: string, u: Flate & Ramme & { km: number }) {
   const e = rammebredde(u), [hx, hy] = halv(u), S = str / (2 + 2 * e), B = Math.round((2 * hx + 2 * e) * S), H = Math.round((2 * hy + 2 * e) * S), [l, c] = lerret(B, H), r = e * S, X = B / 2, Y = H / 2;
@@ -96,7 +96,7 @@ export function tegnRamme(str: number, navn: string, u: Flate & Ramme & { km: nu
     if (rund) bue(t, -[...t].reduce((q, g) => q + c.measureText(g).width, 0) / radius / 2, false); else { c.textAlign = 'center'; c.fillText(t, X, r * 0.54); }
     c.letterSpacing = '0px';
   }
-  const steg = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10].find((x) => x >= u.km / 8) ?? 10, lb = (steg / u.km) * 2 * S, s = r * 0.36, y = H - r * 0.52, nord = (nx: number, ny: number) => { c.textAlign = 'right'; c.fillText('N', nx - s * 0.2, ny); c.beginPath(); c.moveTo(nx + s * 0.42, ny - s * 0.5); c.lineTo(nx + s * 0.8, ny + s * 0.42); c.lineTo(nx + s * 0.42, ny + s * 0.2); c.lineTo(nx + s * 0.04, ny + s * 0.42); c.closePath(); c.fill(); };
+  const steg = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10].find((x) => x >= u.km / 8) ?? 10, lb = (steg / u.km) * 2 * S, s = r * 0.36, y = H - r * 0.52, nord = (nx: number, ny: number) => { c.textAlign = 'right'; c.fillText('N', nx - s * 0.2, ny); c.save(); c.translate(nx + s * 0.42, ny); c.rotate((-(u.rot ?? 0) * Math.PI) / 180); c.beginPath(); c.moveTo(0, -s * 0.5); c.lineTo(s * 0.38, s * 0.42); c.lineTo(0, s * 0.2); c.lineTo(-s * 0.38, s * 0.42); c.closePath(); c.fill(); c.restore(); }; // pilen peker mot nord også når kartet er dreid
   skrift(s); c.lineWidth = Math.max(1, r * 0.05);
   if (rund) {
     const v = lb / radius, start = -v / 2, felt = (til: number, fyll: boolean) => { c.beginPath(); c.arc(X, Y, radius + s * 0.22, Math.PI / 2 - start, Math.PI / 2 - til, true); c.arc(X, Y, radius - s * 0.22, Math.PI / 2 - til, Math.PI / 2 - start); c.closePath(); if (fyll) c.fill(); else c.stroke(); };
@@ -112,14 +112,38 @@ export function tegnRamme(str: number, navn: string, u: Flate & Ramme & { km: nu
 }
 
 export interface Terreng { h: Float32Array; b: number; hh: number; farger: HTMLCanvasElement; km: number; by?: { d: Bydata; sjo: Uint8ClampedArray; stil: 'lys' | 'farger'; bygg: boolean; tak: Hoydebilde | null } }
+let sist: { n: string; t: Terreng } | undefined;
 export async function hentTerreng(u: Utsnitt, signal: AbortSignal): Promise<Terreng> {
+  if (!u.rot) return hentRett(u, signal);
+  // Et dreid kart lages av kvadratet rundt. Det er likt for alle vinkler, så det hentes bare én gang.
+  const k = dekker(u), n = [u.lat, u.lon, u.km, u.b / u.h, u.stil, u.bygg].join(), t = sist?.n === n ? sist.t : await hentRett(k, signal, k.km / u.km);
+  sist = { n, t }; return drei(t, u, k.km);
+}
+const punkter = (c: CanvasRenderingContext2D, l: HTMLCanvasElement) => c.getImageData(0, 0, l.width, l.height).data;
+/** Skjærer det dreide utsnittet ut av kvadratet rundt. km er siden i kvadratet. */
+function drei(t: Terreng, u: Utsnitt, km: number): Terreng {
+  const [hx, hy] = halv(u), k = u.km / km, d = dreid(u.rot), n = Math.round(Math.sqrt(t.h.length)) - 1, [gx, gy] = delt(u, G), h = new Float32Array((gx + 1) * (gy + 1));
+  for (let j = 0; j <= gy; j++) for (let i = 0; i <= gx; i++) {
+    const [o, v] = d(((i / gx) * 2 - 1) * hx, (1 - (j / gy) * 2) * hy), x = Math.min(n - 1e-6, Math.max(0, ((o * k + 1) / 2) * n)), y = Math.min(n - 1e-6, Math.max(0, ((1 - v * k) / 2) * n)), a = Math.floor(x), b = Math.floor(y), p = x - a, q = y - b, z = (e: number, f: number) => t.h[f * (n + 1) + e];
+    h[j * (gx + 1) + i] = (z(a, b) * (1 - p) + z(a + 1, b) * p) * (1 - q) + (z(a, b + 1) * (1 - p) + z(a + 1, b + 1) * p) * q;
+  }
+  const [B, H] = delt(u, T), [l, c] = lerret(B, H), S = Math.max(B, H) / k; c.imageSmoothingEnabled = !t.by; c.translate(B / 2, H / 2); c.rotate((-u.rot! * Math.PI) / 180); c.drawImage(t.farger, -S / 2, -S / 2, S, S);
+  return { h, b: u.b, hh: u.h, farger: l, km: u.km, ...(t.by && { by: { ...t.by, d: dreiBy(t.by.d, u.rot!), sjo: punkter(c, l), tak: t.by.tak && dreiTak(t.by.tak, u, d) } }) };
+}
+function dreiTak(t: Hoydebilde, u: Utsnitt, d: ReturnType<typeof dreid>): Hoydebilde {
+  const [hx, hy] = halv(u), bm = u.km * 1000 * hx, hm = u.km * 1000 * hy, m = t.W / t.bm, W = Math.round(bm * m), H = Math.round(hm * m), a = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const [o, n] = d(((x + 0.5) / W - 0.5) * bm, (0.5 - (y + 0.5) / H) * hm), i = Math.floor((o / t.bm + 0.5) * t.W), j = Math.floor((0.5 - n / t.hm) * t.H); a[y * W + x] = i >= 0 && j >= 0 && i < t.W && j < t.H ? t.a[j * t.W + i] : -9999; }
+  return { a, W, H, bm, hm };
+}
+/** tett: hvor mye større enn utsnittet området er. Oppløsningen følger med, så linjer og detaljer blir like tykke. */
+async function hentRett(u: Utsnitt, signal: AbortSignal, tett = 1): Promise<Terreng> {
   if (u.stil === 'lys' || u.stil === 'farger') {
-    const [B, H] = delt(u, T), k = hjorner(u), [vx, sy] = meter(k.s, k.v), [ox, ny] = meter(k.n, k.o);
-    const [h, d, tak, vann] = await Promise.all([hoyder(u, signal), hentBy(u, signal), u.bygg ? hentTak(u, signal) : null, bildeFra(`https://wms.geonorge.no/skwms1/wms.topo?service=WMS&version=1.3.0&request=GetMap&layers=kd_vannflate,fkb_vann,vann_omrade&styles=&crs=EPSG:3857&bbox=${vx},${sy},${ox},${ny}&width=${B}&height=${H}&format=image/png&transparent=true`, signal)]);
+    const [B, H] = delt(u, T * tett), k = hjorner(u), [vx, sy] = meter(k.s, k.v), [ox, ny] = meter(k.n, k.o);
+    const [h, d, tak, vann] = await Promise.all([hoyder(u, signal, tett), hentBy(u, signal, tett), u.bygg ? hentTak(u, signal, tett) : null, bildeFra(`https://wms.geonorge.no/skwms1/wms.topo?service=WMS&version=1.3.0&request=GetMap&layers=kd_vannflate,fkb_vann,vann_omrade&styles=&crs=EPSG:3857&bbox=${vx},${sy},${ox},${ny}&width=${B}&height=${H}&format=image/png&transparent=true`, signal)]);
     const [l, c] = lerret(B, H); c.drawImage(vann, 0, 0, B, H);
     return { h, b: u.b, hh: u.h, farger: l, km: u.km, by: { d, sjo: c.getImageData(0, 0, B, H).data, stil: u.stil, bygg: !!u.bygg, tak } };
   }
-  const [h, farger] = await Promise.all([hoyder(u, signal), fargekart(u, signal)]);
+  const [h, farger] = await Promise.all([hoyder(u, signal, tett), fargekart(u, signal, tett)]);
   return { h, b: u.b, hh: u.h, farger, km: u.km };
 }
 export interface Modell { deler: Del[]; /** Bygg som er store nok, og alle i utsnittet */ med?: number; alle?: number; /** Takene er målt */ tak?: boolean }

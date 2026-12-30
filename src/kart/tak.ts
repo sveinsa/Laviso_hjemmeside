@@ -6,8 +6,8 @@ export interface Hoydebilde { a: Float32Array; W: number; H: number; /** Bredde 
 
 let sist: { n: string; d: Hoydebilde } | undefined;
 /** Gir null når tjenesten ikke svarer. Da tegnes byggene med flate tak. */
-export async function hentTak(u: Utsnitt, signal: AbortSignal): Promise<Hoydebilde | null> {
-  const h = hjorner(u), [hx, hy] = halv(u), lang = Math.round(Math.min(1100, u.km * 1000)), W = Math.round(lang * hx), H = Math.round(lang * hy);
+export async function hentTak(u: Utsnitt, signal: AbortSignal, tett = 1): Promise<Hoydebilde | null> {
+  const h = hjorner(u), [hx, hy] = halv(u), lang = Math.round(Math.min(1100 * tett, u.km * 1000)), W = Math.round(lang * hx), H = Math.round(lang * hy);
   // Mercator er vinkelrett, så utsnittet får samme form som bildet. I grader ville tjenesten ha utvidet det.
   const merk = (lat: number, lon: number) => [(lon * Math.PI) / 180, Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))].map((x) => (x * 6378137).toFixed(2));
   const n = [...merk(h.s, h.v), ...merk(h.n, h.o)].join(); if (sist?.n === n) return sist.d;

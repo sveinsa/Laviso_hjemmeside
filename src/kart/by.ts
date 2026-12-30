@@ -1,7 +1,7 @@
 // Enkel 3D-visning av en by: bygninger, gater, vann og parker. Bygg som er for små til å printes, tas ikke med.
 import ClipperLib from 'clipper-lib';
 import earcut from 'earcut';
-import { hjorner, type Utsnitt } from '../../delt/kart';
+import { dreid, hjorner, type Utsnitt } from '../../delt/kart';
 import { trekanter, type Del } from '../vis3d';
 import { overpass } from './osm';
 import { lagTak, type Hoydebilde } from './tak';
@@ -39,11 +39,11 @@ function ringer(deler: P[][]): P[][] {
 }
 
 let sist: { n: string; d: Bydata } | undefined;
-export async function hentBy(u: Utsnitt, signal: AbortSignal): Promise<Bydata> {
+export async function hentBy(u: Utsnitt, signal: AbortSignal, tett = 1): Promise<Bydata> {
   const h = hjorner(u), n = [h.s, h.v, h.n, h.o].map((x) => x.toFixed(5)).join();
   if (sist?.n === n) return sist.d;
   const felt = ['way["building"]', 'relation["building"]["type"="multipolygon"]', `way["highway"~"^(${Object.keys(VEGBREDDE).join('|')})$"]`, 'way["railway"~"^(rail|tram|light_rail)$"]', 'way["natural"="water"]', 'relation["natural"="water"]', 'way["leisure"~"^(park|garden|pitch)$"]', 'relation["leisure"="park"]', 'way["landuse"~"^(grass|forest|cemetery|recreation_ground)$"]', 'way["natural"="wood"]'];
-  const svar = await overpass(`[out:json][timeout:18];(${felt.map((f) => `${f}(${n});`).join('')});out geom qt 14000;`, signal);
+  const svar = await overpass(`[out:json][timeout:18];(${felt.map((f) => `${f}(${n});`).join('')});out geom qt ${Math.round(14000 * tett * tett)};`, signal);
   const my = 111_320, mx = my * Math.cos((u.lat * Math.PI) / 180), pkt = (g: any[]): P[] => (g ?? []).filter(Boolean).map((p) => [(p.lon - u.lon) * mx, (p.lat - u.lat) * my]);
   const d: Bydata = { bygg: [], veger: [], park: [], vann: [] };
   for (const e of svar) {
@@ -59,6 +59,11 @@ export async function hentBy(u: Utsnitt, signal: AbortSignal): Promise<Bydata> {
   return d;
 }
 
+/** Byen dreid, så opp på modellen er rett opp i dataene også */
+export function dreiBy(d: Bydata, rot: number): Bydata {
+  const v = dreid(-rot), p = (r: P[]) => r.map(([x, y]) => v(x, y)), f = <F extends { ytre: P[][]; hull: P[][] }>(a: F[]) => a.map((q) => ({ ...q, ytre: q.ytre.map(p), hull: q.hull.map(p) }));
+  return { bygg: f(d.bygg), veger: d.veger.map((q) => ({ ...q, p: p(q.p) })), park: f(d.park), vann: f(d.vann) };
+}
 /** Kartet som males på terrenget. mm er lengste side på modellen. */
 export function bykart(l: HTMLCanvasElement, d: Bydata, stil: 'lys' | 'farger', km: number, mm: number, sjo: Uint8ClampedArray) {
   const W = l.width, H = l.height, T = Math.max(W, H), c = l.getContext('2d')!, m = T / (km * 1000), P = BYPALETT[stil], x = (p: P) => W / 2 + p[0] * m, y = (p: P) => H / 2 - p[1] * m;

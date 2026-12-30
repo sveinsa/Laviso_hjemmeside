@@ -1,6 +1,6 @@
 // Reglene for kartutsnitt. Brukes av kartvelgeren og av serveren.
 import { lesMaal, TILLATT } from './skilt';
-export interface Utsnitt { lat: number; lon: number; km: number; navn: string; sted: string; stil: Stil; /** Målene på modellen i cm */ b: number; h: number; fasong: Fasong; /** Bare for bykart */ bygg?: boolean; /** Nordpil og målestokk på rammen. De er med hvis ikke annet er valgt. */ nord?: boolean; skala?: boolean }
+export interface Utsnitt { lat: number; lon: number; km: number; navn: string; sted: string; stil: Stil; /** Målene på modellen i cm */ b: number; h: number; fasong: Fasong; /** Bare for bykart */ bygg?: boolean; /** Nordpil og målestokk på rammen. De er med hvis ikke annet er valgt. */ nord?: boolean; skala?: boolean; /** Hele grader utsnittet er dreid med klokka, fra -180 til 180. Mangler når nord er rett opp. */ rot?: number }
 export type Fasong = 'firkant' | 'rund' | 'sekskant';
 export const FASONGER: [Fasong, string][] = [['firkant', 'Firkant'], ['rund', 'Rund'], ['sekskant', 'Sekskant']];
 export type Karttype = 'terreng' | 'by';
@@ -41,6 +41,11 @@ export function avstand(f: Flate, px: number, py: number) {
   const [x, y] = halv(f), a = Math.abs(px) / x, c = Math.abs(py) / y;
   return f.fasong === 'rund' ? Math.hypot(a, c) : f.fasong === 'sekskant' ? Math.max(c, a + c / 2) : Math.max(a, c);
 }
+/** Fra et punkt i modellen, med y oppover, til øst og nord på kartet */
+export const dreid = (rot = 0) => { const v = (rot * Math.PI) / 180, c = Math.cos(v), s = Math.sin(v); return (x: number, y: number): [number, number] => [x * c + y * s, y * c - x * s]; };
+export const dreietekst = (rot = 0) => (rot ? `dreid ${Math.abs(rot)}° ${rot > 0 ? 'med' : 'mot'} klokka` : '');
+/** Kvadratet rett nord-sør som dekker utsnittet uansett hvor mye det er dreid */
+export const dekker = <U extends { km: number; b: number; h: number }>(u: U) => ({ ...u, km: u.km * Math.hypot(...halv(u)), b: 10, h: 10, rot: undefined });
 export const MAKS_NAVN = 24;
 
 /** Leser og kontrollerer et utsnitt. Gir en feilmelding hvis noe ikke stemmer. */
@@ -53,14 +58,20 @@ export function lesUtsnitt(r: any, tillatt: number[], type: Karttype, maal: { b:
   // Grov ramme rundt Norge med Svalbard. Kartvelgeren sjekker mot kommunegrensene.
   if (typeof lat !== 'number' || typeof lon !== 'number' || !(lat > 57.5 && lat < 81.5 && lon > 4 && lon < 34)) return 'Utsnittet må ligge i Norge.';
   if (!KARTSTILER[type].some(([s]) => s === r.stil)) return 'Velg hvordan kartet skal se ut.';
+  const rot = r.rot ?? 0; if (!Number.isInteger(rot) || Math.abs(rot) > 180) return 'Kartet kan dreies fra -180 til 180 grader.';
   const navn = String(r.navn ?? '').trim().replace(/ +/g, ' '), sted = String(r.sted ?? '').trim();
   if (navn.length > MAKS_NAVN || !TILLATT.test(navn)) return `Navnet på kartet kan ha ${MAKS_NAVN} vanlige bokstaver og tall.`;
   if (!/^[\p{L} .,\-–/()]{0,60}$/u.test(sted)) return 'Stedet kunne ikke leses.';
-  return { lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, km, navn, sted, stil: r.stil, b: maal.b, h: maal.h, fasong, nord: r.nord !== false, skala: r.skala !== false, ...(type === 'by' && { bygg: r.bygg === true }) };
+  return { lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, km, navn, sted, stil: r.stil, b: maal.b, h: maal.h, fasong, nord: r.nord !== false, skala: r.skala !== false, ...(rot && { rot }), ...(type === 'by' && { bygg: r.bygg === true }) };
 }
 export function hjorner({ lat, lon, km, b, h }: { lat: number; lon: number; km: number; b: number; h: number }) {
   const [x, y] = halv({ b, h }), grad = km / 2 / 111.32, dy = grad * y, dx = (grad * x) / Math.cos((lat * Math.PI) / 180);
   return { s: lat - dy, n: lat + dy, v: lon - dx, o: lon + dx };
+}
+/** Omrisset på kartet som [lon, lat] */
+export function kartring(u: Flate & { lat: number; lon: number; km: number; rot?: number }) {
+  const h = hjorner({ ...u, b: 1, h: 1 }), d = dreid(u.rot);
+  return omriss(u).map(([x, y]) => { const [o, n] = d(x, y); return [u.lon + (o * (h.o - h.v)) / 2, u.lat + (n * (h.n - h.s)) / 2] as [number, number]; });
 }
 /** «24 × 24 cm» og 12 km gir 1:50 000 */
 export const malestokk = (valg: string, km: number) => {
@@ -68,10 +79,9 @@ export const malestokk = (valg: string, km: number) => {
   const t = (km * 100_000) / Math.max(m.b, m.h);
   return `1:${String(t >= 10_000 ? Math.round(t / 1000) * 1000 : Math.round(t / 100) * 100).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}`;
 };
-export const beskrivUtsnitt = (u: Utsnitt) => [stilnavn[u.stil], u.bygg !== undefined && (u.bygg ? 'med bygg' : 'uten bygg'), flatemaal(u.km, u), u.fasong === 'rund' ? 'rundt' : u.fasong === 'sekskant' && 'sekskantet', u.nord === false && 'uten nordpil', u.skala === false && 'uten målestokk', plater(u) > 1 && `printes i ${plater(u)} plater`, u.sted, `midtpunkt ${u.lat.toFixed(5)}, ${u.lon.toFixed(5)}`, u.navn && `navn på kartet: «${u.navn}»`].filter(Boolean).join(', ');
+export const beskrivUtsnitt = (u: Utsnitt) => [stilnavn[u.stil], u.bygg !== undefined && (u.bygg ? 'med bygg' : 'uten bygg'), flatemaal(u.km, u), u.fasong === 'rund' ? 'rundt' : u.fasong === 'sekskant' && 'sekskantet', u.nord === false && 'uten nordpil', u.skala === false && 'uten målestokk', dreietekst(u.rot), plater(u) > 1 && `printes i ${plater(u)} plater`, u.sted, `midtpunkt ${u.lat.toFixed(5)}, ${u.lon.toFixed(5)}`, u.navn && `navn på kartet: «${u.navn}»`].filter(Boolean).join(', ');
 /** Utsnittet som GeoJSON, til å lage modellen fra */
 export const geojson = (u: Utsnitt) => {
-  const h = hjorner(u), r = (x: number) => Math.round(x * 1e6) / 1e6, [x, y] = halv(u);
-  const ring = omriss(u).map(([a, c]) => [u.lon + ((a / x) * (h.o - h.v)) / 2, u.lat + ((c / y) * (h.n - h.s)) / 2]);
-  return JSON.stringify({ type: 'Feature', properties: { navn: u.navn, stil: u.stil, ...(u.bygg !== undefined && { bygg: u.bygg }), sted: u.sted, km: u.km, storrelse: kartmaal(u.b, u.h), fasong: u.fasong, plater: plater(u), midtpunkt: [u.lon, u.lat] }, geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]].map((p) => p.map(r))] } });
+  const r = (x: number) => Math.round(x * 1e6) / 1e6, ring = kartring(u);
+  return JSON.stringify({ type: 'Feature', properties: { navn: u.navn, stil: u.stil, ...(u.bygg !== undefined && { bygg: u.bygg }), sted: u.sted, km: u.km, storrelse: kartmaal(u.b, u.h), fasong: u.fasong, rotasjon: u.rot ?? 0, plater: plater(u), midtpunkt: [u.lon, u.lat] }, geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]].map((p) => p.map(r))] } });
 };

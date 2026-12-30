@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Search } from 'lucide-react';
+import { RotateCcw, RotateCw, Search } from 'lucide-react';
 import { finnValg, kr, portoFor, prisdeler, regnUt, type Bestilt, type Vare } from '../../delt/butikk';
-import { FASONGER, flatemaal, geojson, gyldigKart, halv, hjorner, hoydeFor, KARTSTILER, kartmaal, lengde, lesUtsnitt, MAKS_NAVN, malestokk, MIN_KART, omriss, PLATE, plater, type Fasong, type Flate, type Stil } from '../../delt/kart';
+import { dekker, dreietekst, FASONGER, flatemaal, geojson, gyldigKart, halv, hjorner, hoydeFor, kartring, KARTSTILER, kartmaal, lengde, lesUtsnitt, MAKS_NAVN, malestokk, MIN_KART, PLATE, plater, type Fasong, type Flate, type Stil } from '../../delt/kart';
 import { lesMaal } from '../../delt/skilt';
 import { butikk } from '../innhold';
 import { Prisboks } from '../Prisboks';
@@ -58,9 +58,9 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
   const [mal, setMal] = useState(faste[0] ?? { b: 20, h: 20 }); // det kunden har skrevet, også når det ikke er gyldig ennå
   const [egne, setEgne] = useState(false);
   const riktig = gyldigKart({ b: mal.b, h: hoydeFor(fasong, mal.b, mal.h) }, v.maksMaal || PLATE), sisteMal = useRef(mal); if (riktig) sisteMal.current = mal;
-  const [nord, setNord] = useState(true), [skala, setSkala] = useState(true);
+  const [nord, setNord] = useState(true), [skala, setSkala] = useState(true), [rot, setRot] = useState(0);
   const [under, over] = [PLATE, PLATE + 1].map((x) => finnValg(v, kartmaal(x, x))?.ore), hopp = under && over ? [under, over] : null;
-  const f: Flate & Ramme = { b: sisteMal.current.b, h: hoydeFor(fasong, sisteMal.current.b, sisteMal.current.h), fasong, nord, skala }, valg = kartmaal(f.b, f.h), antPlater = plater(f), form = f.b / f.h;
+  const f: Flate & Ramme = { b: sisteMal.current.b, h: hoydeFor(fasong, sisteMal.current.b, sisteMal.current.h), fasong, nord, skala, rot }, valg = kartmaal(f.b, f.h), antPlater = plater(f), form = f.b / f.h;
   const [km, setKm] = useState([12, 1].find((x) => v.utsnitt.includes(x)) ?? v.utsnitt[0]);
   const by = v.karttype === 'by', stiler = KARTSTILER[v.karttype];
   const [midt, setMidt] = useState(by ? { lat: 63.4298, lon: 10.3947 } : { lat: 63.4115, lon: 10.262 });
@@ -77,11 +77,12 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
   const [treff, setTreff] = useState<Treff[] | null>(null);
   const [sokefeil, setSokefeil] = useState('');
   const [lagt, setLagt] = useState(false);
+  const sisteRot = useRef(0), snu = (g: number) => setRot(((g + 540) % 360) - 180 || 0);
   const boks = useRef<HTMLDivElement>(null), kart = useRef<L.Map>(null), na = useRef({ ...f, km }); na.current = { ...f, km };
 
   // Plass til rammen rundt utsnittet
   const luft = () => Math.round((boks.current?.clientWidth ?? 400) * 0.14);
-  const tilpass = (m: L.Map, lat: number, lon: number) => { const h = hjorner({ lat, lon, ...na.current }); m.fitBounds([[h.s, h.v], [h.n, h.o]], { padding: [luft(), luft()], animate: false }); };
+  const tilpass = (m: L.Map, lat: number, lon: number) => { const n = na.current, h = hjorner({ lat, lon, ...(n.rot && n.fasong === 'firkant' ? dekker(n) : n) }); m.fitBounds([[h.s, h.v], [h.n, h.o]], { padding: [luft(), luft()], animate: false }); };
 
   useEffect(() => {
     // Rammen står midt i kartet. Kunden flytter kartet under den.
@@ -90,7 +91,7 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
     L.tileLayer(FLIS, { maxZoom: 18, attribution: '© <a href="https://www.kartverket.no" target="_blank" rel="noopener">Kartverket</a>' }).addTo(m);
     const verden: L.LatLngTuple[] = [[40, -60], [85, -60], [85, 90], [40, 90]];
     const skygge = L.polygon([], { stroke: false, fillColor: '#10120f', fillOpacity: 0.5, interactive: false }).addTo(m);
-    const tegn = () => { const c = m.getCenter(), h = hjorner({ lat: c.lat, lon: c.lng, ...na.current }), [hx, hy] = halv(na.current), e = rammebredde(na.current); const hull = omriss(na.current).map(([x, y]) => [(h.n + h.s) / 2 + ((y / hy) * (h.n - h.s)) / 2, c.lng + ((x / hx) * (h.o - h.v)) / 2] as L.LatLngTuple); skygge.setLatLngs([verden, hull]); const p = m.latLngToContainerPoint([h.n, h.v]), q = m.latLngToContainerPoint([h.s, h.o]), b = (q.x - p.x) * (1 + e / hx), d = (q.y - p.y) * (1 + e / hy), s = rammeboks.current; if (s) { s.style.width = `${b}px`; s.style.height = `${d}px`; s.style.left = `${(p.x + q.x - b) / 2}px`; s.style.top = `${(p.y + q.y - d) / 2}px`; } };
+    const tegn = () => { const c = m.getCenter(), h = hjorner({ lat: c.lat, lon: c.lng, ...na.current }), [hx, hy] = halv(na.current), e = rammebredde(na.current); const hull = kartring({ ...na.current, lat: c.lat, lon: c.lng }).map(([o, n]) => [n, o] as L.LatLngTuple); skygge.setLatLngs([verden, hull]); const p = m.latLngToContainerPoint([h.n, h.v]), q = m.latLngToContainerPoint([h.s, h.o]), b = (q.x - p.x) * (1 + e / hx), d = (q.y - p.y) * (1 + e / hy), s = rammeboks.current; if (s) { s.style.width = `${b}px`; s.style.height = `${d}px`; s.style.left = `${(p.x + q.x - b) / 2}px`; s.style.top = `${(p.y + q.y - d) / 2}px`; s.style.transform = `rotate(${na.current.rot ?? 0}deg)`; } };
     m.on('move zoom', tegn);
     m.on('moveend', () => { const c = m.getCenter(); setMidt((f) => (Math.abs(f.lat - c.lat) < 1e-5 && Math.abs(f.lon - c.lng) < 1e-5 ? f : { lat: c.lat, lon: c.lng })); });
     m.on('click', (e) => m.panTo(e.latlng));
@@ -99,9 +100,10 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
     return () => { m.remove(); kart.current = null; };
   }, []);
 
-  useEffect(() => { if (kart.current) { const c = kart.current.getCenter(); tilpass(kart.current, c.lat, c.lng); kart.current.fire('move'); } setLagt(false); }, [km, valg, fasong]);
+  useEffect(() => { if (kart.current) { const c = kart.current.getCenter(); tilpass(kart.current, c.lat, c.lng); kart.current.fire('move'); } setLagt(false); }, [km, valg, fasong, !rot]);
+  useEffect(() => { kart.current?.fire('move'); setLagt(false); }, [rot]);
 
-  useEffect(() => { document.fonts?.load('600 20px "Hanken Grotesk Variable"').finally(() => { const l = rammelerret.current; if (!l) return; const t = tegnRamme(1100, navn.trim(), { ...f, km }); l.width = t.width; l.height = t.height; l.getContext('2d')!.drawImage(t, 0, 0); }); }, [navn, km, valg, fasong, nord, skala]);
+  useEffect(() => { document.fonts?.load('600 20px "Hanken Grotesk Variable"').finally(() => { const l = rammelerret.current; if (!l) return; const t = tegnRamme(1100, navn.trim(), { ...f, km }); l.width = t.width; l.height = t.height; l.getContext('2d')!.drawImage(t, 0, 0); }); }, [navn, km, valg, fasong, nord, skala, rot]);
 
   // Forhåndsvisningen hentes når kartet har ligget stille litt
   useEffect(() => {
@@ -111,9 +113,9 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
   useEffect(() => {
     if (!vis.current) return;
     const a = new AbortController(); setLager('venter');
-    const t = setTimeout(() => hentTerreng({ ...midt, ...f, km, navn: '', sted: '', stil, bygg }, a.signal).then((x) => { if (!a.signal.aborted) { setTerreng(x); setLager('klar'); } }).catch(() => { if (!a.signal.aborted) setLager('feil'); }), 900);
+    const t = setTimeout(() => hentTerreng({ ...midt, ...f, km, navn: '', sted: '', stil, bygg }, a.signal).then((x) => { if (!a.signal.aborted) { setTerreng(x); setLager('klar'); } }).catch(() => { if (!a.signal.aborted) setLager('feil'); }), rot && sisteRot.current !== rot ? 300 : 900); sisteRot.current = rot;
     return () => { clearTimeout(t); a.abort(); };
-  }, [midt, km, stil, bygg, form]);
+  }, [midt, km, stil, bygg, form, rot]);
   useEffect(() => { if (terreng && vis.current) { const l = lerret3d.current!; l.width = 1300; l.height = 1000; const m = terrengDeler(terreng, navn.trim(), f); vis.current.sett(m.deler, 1.5); setAntall(m.alle === undefined ? undefined : { med: m.med!, alle: m.alle, tak: m.tak }); } }, [terreng, navn, valg, fasong, nord, skala]);
 
   // Kommunen viser kunden hvor utsnittet er, og stopper utsnitt utenfor Norge
@@ -140,7 +142,7 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
   const ga = (t: Treff) => { if (kart.current) tilpass(kart.current, t.lat, t.lon); setQ(''); setTreff(null); };
   const send = (e: FormEvent) => {
     e.preventDefault();
-    const u = lesUtsnitt({ ...midt, km, navn, sted, stil, bygg, fasong, nord, skala }, v.utsnitt, v.karttype, f);
+    const u = lesUtsnitt({ ...midt, km, navn, sted, stil, bygg, fasong, nord, skala, rot }, v.utsnitt, v.karttype, f);
     if (typeof u === 'string') return setFeil(u);
     leggI({ id: v.id, valg, antall: 1, utsnitt: u }); setLagt(true);
   };
@@ -168,6 +170,15 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
         </div>
         <p className="mt-2.5 text-[15px]" aria-live="polite">Flytt kartet til området ditt ligger i rammen.{sted && <span className="text-white"> Nå: {sted}.</span>}</p>
         <p role="status" className={feil ? 'mt-1 text-[#ff8a7d]' : 'sr-only'}>{feil}</p>
+        <div className="mt-4">
+          <div className="flex items-baseline justify-between gap-4"><label htmlFor="kartrot" className="font-semibold text-white">Drei kartet</label><output htmlFor="kartrot" className="text-[15px]">{rot ? `${dreietekst(rot).replace('dreid ', '')}` : 'Nord er rett opp'}</output></div>
+          <div className="mt-1 flex items-center gap-3">
+            <button type="button" onClick={() => snu(rot - 15)} aria-label="Drei 15 grader mot klokka" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md border border-[#777b73] text-white hover:border-white"><RotateCcw size={19} /></button>
+            <input id="kartrot" type="range" min={-180} max={180} step={1} value={rot} onChange={(e) => setRot(Number(e.target.value))} aria-valuetext={rot ? dreietekst(rot) : 'Nord er rett opp'} className="h-11 min-w-0 grow cursor-pointer accent-gronn" />
+            <button type="button" onClick={() => snu(rot + 15)} aria-label="Drei 15 grader med klokka" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md border border-[#777b73] text-white hover:border-white"><RotateCw size={19} /></button>
+          </div>
+          {rot !== 0 && <button type="button" onClick={() => setRot(0)} className="min-h-11 cursor-pointer text-white underline underline-offset-4">Sett nord rett opp igjen</button>}
+        </div>
 
         <h2 className="mt-8 text-white text-2xl">Slik kan det bli</h2>
         <div className="relative mt-3 w-full aspect-[13/10] rounded-md overflow-hidden bg-[linear-gradient(160deg,#dcd9d2,#b3b0a7)]">
