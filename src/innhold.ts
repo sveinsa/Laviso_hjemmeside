@@ -2,6 +2,7 @@
 // Felter kan være tomme, så hver verdi har en trygg standard.
 import forsideFil from '../content/forside.json';
 import tjenesterFil from '../content/tjenester.json';
+import omtalerFil from '../content/omtaler.json';
 import priserFil from '../content/priser.json';
 import printFil from '../content/print.json';
 import omFil from '../content/om.json';
@@ -28,6 +29,8 @@ export const kontakt = les(kontaktFil);
 export const butikk = les(butikkFil);
 
 export const tjenesteliste = liste(tjenester.tjenester).map(les);
+export const omtaler = les(omtalerFil);
+export const omtaleliste = liste(omtaler.omtaler).map(les).filter((o) => o.sitat);
 export const avsnitt = liste(tjenester.avsnitt).map(les);
 export const prislinjer = liste(priser.linjer).map(les);
 export const printbilder = liste(print3d.bilder).map(les).filter((b) => b.bilde);

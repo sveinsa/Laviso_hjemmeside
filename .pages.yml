@@ -67,6 +67,21 @@ content:
           - { name: overskrift, label: Overskrift, type: string, required: true }
           - { name: tekst, label: Tekst, type: rich-text }
 
+  - name: omtaler
+    label: Tilbakemeldinger
+    type: file
+    path: content/omtaler.json
+    format: json
+    fields:
+      - { name: overskrift, label: Overskrift, type: string }
+      - name: omtaler
+        label: Omtaler
+        type: object
+        list: { collapsible: { summary: "{fields.oppdrag}" } }
+        fields:
+          - { name: oppdrag, label: Type oppdrag, type: string, required: true, description: Ikke navn på kunden. }
+          - { name: sitat, label: Hva kunden skrev, type: text, required: true }
+
   - name: priser
     label: Priser
     type: file

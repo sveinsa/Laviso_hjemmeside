@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mail, Menu, Phone, ShoppingBag, X } from 'lucide-react';
-import { avsnitt, bilde, forside, galleri, kontakt, om, oppdatert, poster, print3d, printbilder, printliste, priser, prislinjer, tjenester, tjenesteliste } from './innhold';
+import { avsnitt, bilde, forside, galleri, kontakt, om, omtaleliste, omtaler, oppdatert, poster, print3d, printbilder, printliste, priser, prislinjer, tjenester, tjenesteliste } from './innhold';
 import { InstagramIkon } from './InstagramIkon';
 import { Innlegg } from './Innlegg';
 import { Kontaktskjema } from './Kontaktskjema';
@@ -152,6 +152,20 @@ export function App() {
           ))}
         </div>
       </section>
+
+      {omtaleliste.length > 0 && (
+        <section id="omtaler" className="bredde pt-16 md:pt-24">
+          <h2 className="text-white text-2xl font-semibold">{omtaler.overskrift}</h2>
+          <div className="mt-5 grid sm:grid-cols-2 lg:grid-cols-4 gap-x-10">
+            {omtaleliste.map((o) => (
+              <figure key={o.oppdrag + o.sitat} className="py-4 border-t border-strek">
+                <blockquote>«{o.sitat}»</blockquote>
+                <figcaption className="mt-2 text-[15px] text-white">{o.oppdrag}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section id="priser" className="bredde pt-20 md:pt-32">
         <h2 className="stor">Priser</h2>
