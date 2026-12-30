@@ -94,7 +94,7 @@ export function lesEget(v: Vare, b: { valg?: string; skilt?: unknown; utsnitt?: 
 /** Filamentene i det kunden har laget */
 function egneFilament(v: Vare, d: unknown): string[] {
   if (v.kart) return KARTFILAMENT[(d as Utsnitt).stil];
-  if (v.fare) { const f = d as Fareskilt; return erBla(f.motiv) ? ['Rød', 'Blå', ...(f.under ? (f.fast ? ['Hvit'] : ['Hvit', 'Svart']) : [])] : ['Rød', f.bunn === 'gul' ? 'Gul' : 'Hvit', 'Svart']; }
+  if (v.fare) { const f = d as Fareskilt; return erBla(f.motiv) ? ['Rød', 'Blå', ...(f.under ? ['Hvit', 'Svart'] : [])] : ['Rød', f.bunn === 'gul' ? 'Gul' : 'Hvit', 'Svart']; }
   const u = d as Utforming; return [u.bunn, u.farge, ...(u.symbol.startsWith('kunst-') ? [u.aksent] : [])];
 }
 /** Fast oppsett. X1C har fire plasser i AMS-en og tar skilt og rammer. P3C har fem verktøy og tar kart og alt med blått eller grått. */

@@ -1,7 +1,7 @@
 // Gjør en utforming om til former i millimeter. Forhåndsvisningen og 3MF-filen bruker de samme formene.
 import ClipperLib from 'clipper-lib';
 import { STORRELSER, type Utforming } from '../../delt/skilt';
-import { erBla, erForbud, FOR_HOYT, forHoyt, GLIPE, underHoyde, type Fareskilt } from '../../delt/fareskilt';
+import { erForbud, FOR_HOYT, forHoyt, GLIPE, underHoyde, type Fareskilt } from '../../delt/fareskilt';
 import forbudstegninger from './forbudsskilt.json';
 import faretegninger from './fareskilt.json';
 import kunst from './kunst.json';
@@ -10,11 +10,11 @@ import symboler from './symboler.json';
 export type P = [number, number];
 /** Ytterkant og hull */
 export interface Flate { ytre: P[]; hull: P[][] }
-export interface Skilt { b: number; h: number; plate: P[]; skruer: P[]; lommer: { x: number; y: number; b: number; h: number }[]; relieff: Flate[]; aksent: Flate[]; innfelt: boolean; feil: string; /** Rett hull tvers gjennom, til nøkkelring */ ring?: { x: number; y: number; r: number }; /** Fargene ligger også i baksiden, speilvendt så de leses riktig */ bak?: boolean }
+export interface Skilt { b: number; h: number; plate: P[]; skruer: P[]; lommer: { x: number; y: number; b: number; h: number }[]; relieff: Flate[]; aksent: Flate[]; innfelt: boolean; feil: string; /** Rett hull tvers gjennom, til nøkkelring */ ring?: { x: number; y: number; r: number }; /** Fargene ligger også i baksiden, speilvendt så de leses riktig */ bak?: boolean; /** Skjult skjøt inn i skiltet over, midt i tykkelsen */ tunge?: Flate[] }
 export interface Skrift { tegn: Record<string, { b: number; p: number[][][] }>; knip: Record<string, number> }
 
 /** Mål for en 0,4 mm dyse og 0,2 mm lag */
-export const TYKKELSE = 3, RELIEFF = 1, /** Dybden på innfelte farger. Fire lag dekker, og gir færrest mulig fargeskift. */ INNFELT = 0.8, LOMME = 0.8, SKRUE = 2.1, HODE = 4.2;
+export const TYKKELSE = 3, RELIEFF = 1, /** Dybden på innfelte farger. Fire lag dekker, og gir færrest mulig fargeskift. */ INNFELT = 0.8, LOMME = 0.8, /** Høyden der skjøten til et fast underskilt ligger */ TUNGE = [1, 2] as const, SKRUE = 2.1, HODE = 4.2;
 const MINSTE = 0.7; // tynneste strek som blir pen
 const S = 1000;
 const inn = (p: P[]) => p.map(([X, Y]) => ({ X: Math.round(X * S), Y: Math.round(Y * S) }));
@@ -127,20 +127,17 @@ export function lagUnderskilt(S1: number, f: Fareskilt, skrift: Skrift): Skilt |
   return r.feil ? { ...r, feil: `Underskiltet: ${r.feil.replace(', større linje eller et større skilt', ' per linje, eller velg et større skilt')}` } : r;
 }
 
-const flyttet = (s: Pick<Skilt, 'plate' | 'skruer' | 'lommer' | 'relieff' | 'aksent' | 'ring'>, dy: number) => {
-  const f = (p: P[]) => p.map(([x, y]) => [x, y + dy] as P), fl = (a: Flate[]) => a.map((q) => ({ ytre: f(q.ytre), hull: q.hull.map(f) }));
-  return { plate: f(s.plate), skruer: f(s.skruer), lommer: s.lommer.map((l) => ({ ...l, y: l.y + dy })), relieff: fl(s.relieff), aksent: fl(s.aksent), ring: s.ring && { ...s.ring, y: s.ring.y + dy } };
-};
-/** Skilt og underskilt i ett stykke: felles rød plate med en hals mellom. Feltene legges inn i den, så delene ikke kan løsne fra hverandre. */
-export function lagFast(S1: number, f: Fareskilt, skrift: Skrift): Skilt {
-  const over = lagFareskilt(S1, f), u = lagUnderskilt(S1, f, skrift)!, h = over.h + GLIPE + u.h, a = flyttet(over, (over.h - h) / 2), dy = (h - u.h) / 2, b = flyttet(u, dy);
-  const hals = S1 * 0.18, y0 = -h / 2 + over.h - S1 * 0.05, y1 = -h / 2 + over.h + GLIPE + 3;
-  const plate = slaSammen([a.plate, b.plate, [[-hals, y0], [hals, y0], [hals, y1], [-hals, y1]]].map((p) => { const s = inn(p as P[]); return ut(ClipperLib.Clipper.Area(s) < 0 ? s.reverse() : s); })).sort((p, q) => areal([q]) - areal([p]))[0];
-  // Blått skilt får hvit tekst på blått felt. De andre får svart tekst og kant på lyst felt.
-  const tekst = slaSammen(b.relieff.flatMap((x) => [x.ytre, ...x.hull]), true), felt = omriss(S1, u.h, 'rektangel', 2.4).map(([x, y]) => [x, y + dy] as P);
-  // Halsen er lys, så skiltet og underskiltet ser ut som to skilt. En hårfin kant holder feltet inne på platen.
-  const kant = hals - 0.06, mellom = tilFlater([inn([[-kant, y0], [kant, y0], [kant, y1], [-kant, y1]])], [inn(a.plate), inn(b.plate)]), bla = erBla(f.motiv);
-  return { b: S1, h, plate: vask(plate), skruer: a.skruer, lommer: [...a.lommer, ...b.lommer], relieff: [...a.relieff, ...tilFlater([inn(felt)], flytt(tekst, 0.05)), ...(bla ? [] : mellom)], aksent: [...a.aksent, ...b.relieff, ...(bla ? mellom : [])], innfelt: true, feil: over.feil || u.feil || (forHoyt(S1, f) ? FOR_HOYT : ''), ...(a.ring && { ring: a.ring }), bak: f.tosidig };
+/** Skilt og underskilt i ett stykke, med hver sin farge tvers gjennom, slik som på veien. Underskiltet har en bred hals opp til skiltet,
+ *  og en tunge som ligger skjult inni det røde. Lagene over og under tungen holder delene sammen. */
+export function lagFast(S1: number, f: Fareskilt, skrift: Skrift): { over: Skilt; under: Skilt } {
+  const over = lagFareskilt(S1, f), u = lagUnderskilt(S1, f, skrift)!, dy = -(over.h + u.h) / 2 - GLIPE; // midten av skiltet, sett fra midten av underskiltet
+  const vend = (p: P[]) => { const q = inn(p); return ClipperLib.Clipper.Area(q) < 0 ? q.reverse() : q; }, firkant = (b: number, y0: number, y1: number) => vend([[-b, y0], [b, y0], [b, y1], [-b, y1]]);
+  const hals = S1 * (erForbud(f.motiv) ? 0.27 : 0.36), topp = -u.h / 2, r = vend(over.plate.map(([x, y]) => [x, y + dy] as P)), inni = Math.max(8, S1 * 0.1);
+  const plate = tilFlater([vend(u.plate), firkant(hals, topp - GLIPE - S1 * 0.1, topp + 5)], [r]).sort((a, b) => areal([inn(b.ytre)]) - areal([inn(a.ytre)]))[0].ytre;
+  // Tungen går utenom skruehullet nederst på runde skilt
+  const hull = over.skruer.map(([x, y]) => vend(ellipse(x, y + dy, HODE + 1.5, HODE + 1.5)));
+  const tunge = tilFlater([firkant(hals - 2, topp - GLIPE - inni, topp + 6)], hull);
+  return { over, under: { ...u, plate, tunge, feil: u.feil || (forHoyt(S1, f) ? FOR_HOYT : '') } };
 }
 
 export function lagSkilt(b: number, h: number, u: Utforming, skrift: Skrift): Skilt {

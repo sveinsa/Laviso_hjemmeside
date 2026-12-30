@@ -8,7 +8,7 @@ import { butikk } from '../innhold';
 import { Prisboks } from '../Prisboks';
 import { Vis3D } from '../vis3d';
 import { lagFareskilt, lagFast, lagUnderskilt, lastSkrift, type Flate, type Skrift } from './geometri';
-import { flereDeler, tegnFlere, type Del2 } from './tegn';
+import { flereDeler, samletHoyde, tegnFlere, type Del2 } from './tegn';
 import { ramme, Valg, valgt } from './Valg';
 
 const hex = (v: Vare, navn: string, ellers: string) => v.farger.find((f) => f.navn === navn)?.hex ?? ellers;
@@ -16,9 +16,8 @@ const farger = (v: Vare, f: Pick<Fareskilt, 'motiv' | 'bunn'>) => [hex(v, 'Rød'
 /** Skiltet, og underskiltet når det er valgt */
 function lagAlle(v: Vare, mm: number, f: Fareskilt, skrift?: Skrift): Del2[] {
   const fg = farger(v, f);
-  if (skrift && f.under && f.fast) return [{ s: lagFast(mm, f, skrift), f: erBla(f.motiv) ? [fg[0], fg[1], hex(v, 'Hvit', '#f4f3ef')] as const : fg }];
-  const under = skrift && lagUnderskilt(mm, f, skrift), lys = erBla(f.motiv) ? hex(v, 'Hvit', '#f4f3ef') : fg[1];
-  return [{ s: lagFareskilt(mm, f), f: fg }, ...(under ? [{ s: under, f: [lys, fg[2], fg[2]] as const }] : [])];
+  const fast = skrift && f.under && f.fast ? lagFast(mm, f, skrift) : undefined, under = fast?.under ?? (skrift && lagUnderskilt(mm, f, skrift)), lys = erBla(f.motiv) ? hex(v, 'Hvit', '#f4f3ef') : fg[1];
+  return [{ s: fast?.over ?? lagFareskilt(mm, f), f: fg }, ...(under ? [{ s: under, f: [lys, fg[2], fg[2]] as const }] : [])];
 }
 async function les(v: Vare, b: Bestilt) { const mm = fareMaal(b.valg), f = lesFare(b.skilt); if (!mm || typeof f === 'string') throw new Error(typeof f === 'string' ? f : 'Velg størrelse på skiltet.'); return { f, alle: lagAlle(v, mm, f, f.under && await lastSkrift('moderne')) }; }
 
@@ -32,7 +31,7 @@ export async function lagFiler(v: Vare, b: Bestilt) {
   const { f, alle } = await les(v, b), feil = alle.find((d) => d.s.feil)?.s.feil;
   if (feil) throw new Error(feil);
   const { pakk3mf } = await import('./fil3mf'), type = erForbud(f.motiv) ? 'Forbudsskilt' : 'Fareskilt', bunn = erBla(f.motiv) ? 'Blå' : FAREBUNN[f.bunn];
-  const data = pakk3mf(type, [{ s: alle[0].s, tittel: type, deler: [['Plate, Rød', 1], [`Bunn, ${bunn}`, 2], f.fast && erBla(f.motiv) ? ['Tekst og kant, Hvit', 3] : ['Motiv, Svart', 3]] }, ...alle.slice(1).map((d) => ({ s: d.s, tittel: 'Underskilt', deler: [[`Plate, ${erBla(f.motiv) ? 'Hvit' : bunn}`, erBla(f.motiv) ? 4 : 2], ['Tekst og kant, Svart', 3], ['', 3]] as [string, number][] }))]); let bin = '';
+  const data = pakk3mf(type, [{ s: alle[0].s, tittel: type, deler: [['Plate, Rød', 1], [`Bunn, ${bunn}`, 2], ['Motiv, Svart', 3]] }, ...alle.slice(1).map((d) => ({ s: d.s, tittel: 'Underskilt', deler: [[`Plate, ${erBla(f.motiv) ? 'Hvit' : bunn}`, erBla(f.motiv) ? 4 : 2], ['Tekst og kant, Svart', 3], ['', 3]] as [string, number][] }))]); let bin = '';
   for (let i = 0; i < data.length; i += 8192) bin += String.fromCharCode(...data.subarray(i, i + 8192));
   const l = document.createElement('canvas'); l.width = 900; l.height = f.under ? 1000 : 860; tegnFlere(l, alle);
   return { fil: btoa(bin), bilde: l.toDataURL('image/png').split(',')[1] };
@@ -83,7 +82,7 @@ export default function Farebygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
   }, []);
   useEffect(() => {
     // Større skilt fyller mer av bildet, så forskjellen på størrelsene synes
-    const h = alle.reduce((n, d) => n + d.s.h, 0) + 6 * (alle.length - 1);
+    const h = samletHoyde(alle);
     if (visning === '3d') { const l = lerret3d.current!; l.width = 1400; l.height = 980; vis.current?.sett(flereDeler(alle), (h / 2) * 1.2 * Math.sqrt(200 / mm)); }
     else { const l = lerret.current!; l.width = 1400; l.height = 980; tegnFlere(l, alle, visning === 'bak'); }
   }, [alle, visning]);
@@ -104,7 +103,7 @@ export default function Farebygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
           <div role="group" aria-label="Visning" className="flex gap-1.5">
             {([['3d', '3D'], ['foran', 'Forfra'], ['bak', 'Bakfra']] as const).filter(([x]) => x !== '3d' || !utenGl).map(([x, n]) => <button key={x} type="button" aria-pressed={visning === x} onClick={() => setVisning(x)} className={`rounded-full border px-3.5 min-h-9 cursor-pointer ${visning === x ? valgt : ramme}`}>{n}</button>)}
           </div>
-          <span className="text-right">{forbud && skilt.h === mm ? `${mm / 10} cm i diameter` : `${mm / 10} × ${cm(skilt.h)} cm`}{under && <span className="hidden sm:inline">, underskilt {cm(under.b)} × {cm(under.h)} cm</span>}</span>
+          <span className="text-right">{forbud && !under?.tunge ? `${mm / 10} cm i diameter` : `${mm / 10} × ${cm(under?.tunge ? samletHoyde(alle) : skilt.h)} cm`}{under && !under.tunge && <span className="hidden sm:inline">, underskilt {cm(under.b)} × {cm(under.h)} cm</span>}</span>
         </div>
         <p role="status" className={feil ? 'mt-1 text-[#ff8a7d]' : 'sr-only'}>{feil || `${FAREMOTIV[f.motiv]}, ${valg}`}</p>
       </div>

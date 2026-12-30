@@ -1,17 +1,20 @@
 // Tegner skiltet på et lerret. Samme bilde vises i byggeren og sendes i ordrebekreftelsen.
 import { flate, trekanter, type Del } from '../vis3d';
 import { lagNett } from './fil3mf';
+import { GLIPE } from '../../delt/fareskilt';
 import { ellipse, HODE, SKRUE, type P, type Skilt } from './geometri';
 
 const lys = (hex: string, d: number) => `rgb(${[1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) + d)))).join()})`;
 
 /** Et skilt med farger, og eventuelt et underskilt under */
 export interface Del2 { s: Skilt; f: readonly [string, string, string] }
-const LUFT = 6;
+/** Luften over et skilt. Et fast underskilt står tett på skiltet over. */
+const luft = (d: Del2, i: number) => (!i ? 0 : d.s.tunge ? GLIPE : 6);
+export const samletHoyde = (alle: Del2[]) => alle.reduce((n, d, i) => n + d.s.h + luft(d, i), 0);
 /** Hvor hvert skilt står når de henger under hverandre */
 function plasser(alle: Del2[]) {
-  const H = alle.reduce((n, d) => n + d.s.h, 0) + LUFT * (alle.length - 1); let y = -H / 2;
-  return { b: Math.max(...alle.map((d) => d.s.b)), h: H, deler: alle.map((d) => { const m = y + d.s.h / 2; y += d.s.h + LUFT; return { ...d, y: m }; }) };
+  const H = samletHoyde(alle); let y = -H / 2;
+  return { b: Math.max(...alle.map((d) => d.s.b)), h: H, deler: alle.map((d, i) => { y += luft(d, i); const m = y + d.s.h / 2; y += d.s.h; return { ...d, y: m }; }) };
 }
 export function tegnFlere(lerret: HTMLCanvasElement, alle: Del2[], bakside = false) {
   const c = lerret.getContext('2d')!, W = lerret.width, H = lerret.height, p = plasser(alle);
@@ -19,14 +22,16 @@ export function tegnFlere(lerret: HTMLCanvasElement, alle: Del2[], bakside = fal
   c.setTransform(1, 0, 0, 1, 0, 0);
   const vegg = c.createLinearGradient(0, 0, W, H); vegg.addColorStop(0, '#d9d6cf'); vegg.addColorStop(1, '#b9b6ae');
   c.fillStyle = vegg; c.fillRect(0, 0, W, H);
-  for (const { s, f, y } of p.deler) { c.setTransform(m, 0, 0, m, W / 2, H / 2 + y * m); tegnEtt(c, m, s, ...f, bakside); }
+  // Skyggene først, så et skilt ikke kaster skygge på det som henger fast i det
+  for (const skygge of [true, false]) for (const { s, f, y } of p.deler) { c.setTransform(m, 0, 0, m, W / 2, H / 2 + y * m); tegnEtt(c, m, s, ...f, bakside, skygge); }
 }
 export const tegnSkilt = (lerret: HTMLCanvasElement, s: Skilt, bunn: string, farge: string, aksent: string, bakside = false) => tegnFlere(lerret, [{ s, f: [bunn, farge, aksent] }], bakside);
 
-function tegnEtt(c: CanvasRenderingContext2D, m: number, s: Skilt, bunn: string, farge: string, aksent: string, bakside: boolean) {
+function tegnEtt(c: CanvasRenderingContext2D, m: number, s: Skilt, bunn: string, farge: string, aksent: string, bakside: boolean, bareSkygge: boolean) {
   const sti = (...p: P[][]) => { c.beginPath(); for (const q of p) { q.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); } };
   const skygge = (f: string, uskarp: number, x: number, y: number) => { c.shadowColor = f; c.shadowBlur = uskarp * m; c.shadowOffsetX = x * m; c.shadowOffsetY = y * m; };
-  sti(s.plate); skygge('rgba(0,0,0,.45)', 4, 1.4, 2.4); c.fillStyle = bunn; c.fill(); skygge('transparent', 0, 0, 0);
+  sti(s.plate);
+  if (bareSkygge) { skygge('rgba(0,0,0,.45)', 4, 1.4, 2.4); c.fillStyle = bunn; c.fill(); skygge('transparent', 0, 0, 0); return; }
   const g = c.createLinearGradient(-s.b / 2, -s.h / 2, s.b / 2, s.h / 2); g.addColorStop(0, lys(bunn, 20)); g.addColorStop(1, lys(bunn, -12)); c.fillStyle = g; c.fill();
   c.save(); c.clip(); c.lineWidth = 1; c.strokeStyle = lys(bunn, 48); c.stroke(); c.restore();
   if (bakside && !s.bak) {

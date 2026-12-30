@@ -1,7 +1,8 @@
 // Lager en 3MF-fil med platen (filament 1), tekst, motiv og kant (filament 2) og aksent (filament 3).
 import earcut from 'earcut';
 import { strToU8, zipSync } from 'fflate';
-import { ellipse, HODE, INNFELT, LOMME, RELIEFF, SKRUE, TYKKELSE, type Flate, type P, type Skilt } from './geometri';
+import { GLIPE } from '../../delt/fareskilt';
+import { ellipse, HODE, INNFELT, LOMME, RELIEFF, SKRUE, TUNGE, TYKKELSE, type Flate, type P, type Skilt } from './geometri';
 
 class Nett {
   v: number[][] = []; t: number[][] = []; private kart = new Map<string, number>();
@@ -34,8 +35,8 @@ class Nett {
       if (rett) { this.tri(a, b, c); this.tri(a, c, d); } else { this.tri(a, c, b); this.tri(a, d, c); }
     });
   }
-  xml(id: number, navn: string) {
-    return `<object id="${id}" type="model" name="${navn}"><mesh><vertices>${this.v.map(([x, y, z]) => `<vertex x="${x}" y="${y}" z="${z}"/>`).join('')}</vertices><triangles>${this.t.map(([a, b, c]) => `<triangle v1="${a}" v2="${b}" v3="${c}"/>`).join('')}</triangles></mesh></object>`;
+  xml(id: number, navn: string, dy = 0) {
+    return `<object id="${id}" type="model" name="${navn}"><mesh><vertices>${this.v.map(([x, y, z]) => `<vertex x="${x}" y="${Math.round((y + dy) * 1e4) / 1e4}" z="${z}"/>`).join('')}</vertices><triangles>${this.t.map(([a, b, c]) => `<triangle v1="${a}" v2="${b}" v3="${c}"/>`).join('')}</triangles></mesh></object>`;
   }
 }
 
@@ -123,20 +124,34 @@ const trygg = (s: string) => s.replace(/[<>&"']/g, '');
 export function lag3mf(s: Skilt, farger: { bunn: string; farge: string; aksent: string }): Uint8Array {
   return pakk3mf('Navneskilt', [{ s, tittel: 'Navneskilt', deler: [[`Plate, ${farger.bunn}`, 1], [`Tekst og motiv, ${farger.farge}`, 2], [`Aksent, ${farger.aksent}`, 3]] }]);
 }
-/** Ett objekt per skilt. deler er navn og filament for plate, tekst og aksent. Får ikke alt plass på én plate, legges resten til høyre for den. */
+/** Skjøten mellom skilt og fast underskilt, som en egen lukket del */
+export function lagTunge(s: Skilt) {
+  const n = new Nett();
+  for (const f of s.tunge ?? []) { n.lokk(f, TUNGE[0], false); n.lokk(f, TUNGE[1], true); n.vegg(f.ytre, TUNGE[0], f.ytre, TUNGE[1], true); for (const h of f.hull) n.vegg(h, TUNGE[0], h, TUNGE[1], false); }
+  return n;
+}
+/** Ett objekt per skilt, og fast underskilt i samme objekt som skiltet. deler er navn og filament for plate, tekst og aksent. Får ikke alt plass på én plate, legges resten til høyre for den. */
 export function pakk3mf(tittel: string, skilt: { s: Skilt; tittel: string; deler: [string, number][] }[]): Uint8Array {
-  const hoyde = skilt.reduce((n, x) => n + x.s.h, 0) + 8 * (skilt.length - 1), samlet = hoyde <= 240; let y = 128 + hoyde / 2;
-  const obj = skilt.map((x, nr) => {
-    const nett = lagNett(x.s), deler = [nett.plate, nett.tekst, nett.aksent].map((n, i) => ({ n, navn: trygg(x.deler[i][0]), f: x.deler[i][1], id: nr * 10 + i + 1 })).filter((d) => d.n.t.length);
-    const midt = y - x.s.h / 2; y -= x.s.h + 8;
-    return { id: nr * 10 + 9, tittel: x.tittel, deler, sted: samlet ? `128 ${Math.round(midt * 100) / 100}` : `${128 + nr * 270} 128` };
+  const grupper: (typeof skilt)[] = []; for (const x of skilt) if (x.s.tunge) grupper.at(-1)!.push(x); else grupper.push([x]);
+  const h = (g: typeof skilt) => g.reduce((n, x) => n + x.s.h, 0) + GLIPE * (g.length - 1);
+  const hoyde = grupper.reduce((n, g) => n + h(g), 0) + 8 * (grupper.length - 1), samlet = hoyde <= 240; let y = 128 + hoyde / 2;
+  const obj = grupper.map((g, nr) => {
+    let topp = h(g) / 2;
+    const deler = g.flatMap((x, k) => {
+      const nett = lagNett(x.s), dy = topp - x.s.h / 2; topp -= x.s.h + GLIPE;
+      const d = [nett.plate, nett.tekst, nett.aksent].map((n, i) => ({ n, dy, navn: trygg(x.deler[i][0]), f: x.deler[i][1], id: nr * 100 + k * 10 + i + 1 }));
+      // Skjøten står sist, så den går foran det røde der de overlapper
+      return [...d, ...(x.s.tunge ? [{ n: lagTunge(x.s), dy, navn: 'Skjøt', f: x.deler[0][1], id: nr * 100 + k * 10 + 5 }] : [])].filter((q) => q.n.t.length);
+    });
+    const midt = y - h(g) / 2; y -= h(g) + 8;
+    return { id: nr * 100 + 99, tittel: g[0].tittel, deler, sted: samlet ? `128 ${Math.round(midt * 100) / 100}` : `${128 + nr * 270} 128` };
   });
   const hode = '<?xml version="1.0" encoding="UTF-8"?>\n';
   const filer = {
     '[Content_Types].xml': `${hode}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`,
     '_rels/.rels': `${hode}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`,
     // Midt på en byggeplate på 256 × 256 mm
-    '3D/3dmodel.model': `${hode}<model unit="millimeter" xml:lang="nb-NO" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">${tittel}</metadata><metadata name="Designer">Sæterbø Foto &amp; Print, laviso.no</metadata><resources>${obj.map((o) => `${o.deler.map((d) => d.n.xml(d.id, d.navn)).join('')}<object id="${o.id}" type="model" name="${o.tittel}"><components>${o.deler.map((d) => `<component objectid="${d.id}"/>`).join('')}</components></object>`).join('')}</resources><build>${obj.map((o) => `<item objectid="${o.id}" transform="1 0 0 0 1 0 0 0 1 ${o.sted} 0"/>`).join('')}</build></model>`,
+    '3D/3dmodel.model': `${hode}<model unit="millimeter" xml:lang="nb-NO" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">${tittel}</metadata><metadata name="Designer">Sæterbø Foto &amp; Print, laviso.no</metadata><resources>${obj.map((o) => `${o.deler.map((d) => d.n.xml(d.id, d.navn, d.dy)).join('')}<object id="${o.id}" type="model" name="${o.tittel}"><components>${o.deler.map((d) => `<component objectid="${d.id}"/>`).join('')}</components></object>`).join('')}</resources><build>${obj.map((o) => `<item objectid="${o.id}" transform="1 0 0 0 1 0 0 0 1 ${o.sted} 0"/>`).join('')}</build></model>`,
     'Metadata/model_settings.config': `${hode}<config>${obj.map((o) => `<object id="${o.id}"><metadata key="name" value="${o.tittel}"/><metadata key="extruder" value="${o.deler[0].f}"/>${o.deler.map((d) => `<part id="${d.id}" subtype="normal_part"><metadata key="name" value="${d.navn}"/><metadata key="extruder" value="${d.f}"/></part>`).join('')}</object>`).join('')}</config>`,
   };
   return zipSync(Object.fromEntries(Object.entries(filer).map(([k, v]) => [k, strToU8(v)])), { level: 6 });
