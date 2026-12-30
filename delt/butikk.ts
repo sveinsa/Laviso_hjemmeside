@@ -97,7 +97,9 @@ export function prisdeler(v: Vare, b: { valg?: string; skilt?: { symbol?: string
 export function pakkeFor(v: Vare, valg?: string): Pakke {
   const m = egen(v) ? lesMaal(valg ?? v.valg[0]?.navn ?? '') : null;
   if (!m) return v.pakke;
-  return v.kart ? [m.b + 5, m.h + 5, 5, 0.2 + m.b * m.h * 0.0013] : [m.b / 10 + 3, m.h / 10 + 3, 2, 0.05 + (m.b * m.h) / 100 * 0.0006];
+  // Kart opp til 24 cm pakkes så de går i Norgespakke liten, som er 25 cm bred
+  const side = (x: number) => (x <= 24 ? Math.min(x + 5, 25) : x + 5);
+  return v.kart ? [side(m.b), side(m.h), 5, 0.2 + m.b * m.h * 0.0013] : [m.b / 10 + 3, m.h / 10 + 3, 2, 0.05 + (m.b * m.h) / 100 * 0.0006];
 }
 /** Postens grenser for Norgespakke: lengde, bredde og høyde i cm, og kg */
 const LITEN: Pakke = [35, 25, 12, 5], STOR: Pakke = [120, 60, 60, 35];

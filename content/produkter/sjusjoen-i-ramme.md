@@ -9,8 +9,8 @@ bilder:
   - bilder/butikk/sjusjoen-front.jpg
   - bilder/butikk/sjusjoen-side.jpg
   - bilder/butikk/sjusjoen-bakside.jpg
-pakke_lengde: 29
-pakke_bredde: 29
+pakke_lengde: 25
+pakke_bredde: 25
 pakke_hoyde: 6
 pakke_vekt: 1.2
 rekkefolge: 2.5
