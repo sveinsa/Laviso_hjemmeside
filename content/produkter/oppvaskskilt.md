@@ -31,7 +31,7 @@ Du er på kontoret og skal sette koppen i oppvaskmaskinen. Er det rent eller ski
 
 Her er en enkel løsning på et evig spørsmål. Skyv til «Skittent» når maskinen kan fylles, og til «Vask pågår» når den er satt i gang. Så vet alle på kontoret eller i huset hva som gjelder.
 
-Skyveren dekker ett ord om gangen og stopper med et lite klikk. Skiltet heller litt oppover, så det er lett å lese når du står foran maskinen. Eget design.
+Eget design.
 
 - 10,4 × 3,4 cm
 - Teksten er printet i farger, så den ikke slites av
