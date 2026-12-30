@@ -1,6 +1,11 @@
 ---
 tittel: Statusskilt til oppvaskmaskinen
 pris: 149
+rabatt:
+  - fra: 4
+    prosent: 10
+  - fra: 11
+    prosent: 15
 kort: Slutt på å lure på om koppen kan settes inn
 kategorier:
   - Nyttige ting

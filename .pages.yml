@@ -176,6 +176,14 @@ content:
         fields:
           - { name: navn, label: Navn, type: string, required: true }
           - { name: pris, label: Pris i kroner, type: number, description: Tomt felt gir samme pris som varen. }
+      - name: rabatt
+        label: Mengderabatt
+        type: object
+        list: true
+        description: For eksempel 10 % fra 4 stykker og 15 % fra 11. Den høyeste rabatten kunden når, gjelder alle stykkene.
+        fields:
+          - { name: fra, label: Fra og med antall, type: number, required: true }
+          - { name: prosent, label: Rabatt i prosent, type: number, required: true }
       - { name: sporsmal, label: Spørsmål kunden må svare på, type: string, description: "For eksempel: Hvilket område vil du ha?" }
       - { name: tilpasses, label: Lages spesielt til kunden (ingen angrerett), type: boolean, default: false }
       - { name: verktoy, label: Byggeverktøy, type: select, options: { values: [skilt, kart, fareskilt] }, description: "Skilt åpner skiltbyggeren, og kart åpner kartvelgeren. Utgavene må da hete bredde × høyde, for eksempel 160 × 70 mm eller 24 × 24 cm. Fareskilt åpner fareskiltgeneratoren, og utgavene heter da bare bredden, for eksempel 15 cm." }

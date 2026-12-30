@@ -6,7 +6,7 @@ import './index.css';
 import vilkarFil from '../content/vilkar.json';
 import { Bildevisning } from './Bildevisning';
 import { bilde, butikk, kontakt, rot } from './innhold';
-import { BRUKT, egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, portoFor, regnUt, selgerLinjer, type Bestilt, type Levering, type Vare } from '../delt/butikk';
+import { BRUKT, egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, portoFor, rabattFor, regnUt, stykkpris, selgerLinjer, type Bestilt, type Levering, type Vare } from '../delt/butikk';
 
 const vilkar = vilkarFil as Record<string, any>;
 const filer = import.meta.glob('../content/produkter/*.md', { eager: true, import: 'default' }) as Record<string, any>;
@@ -158,7 +158,12 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
         </div>
         <form onSubmit={send}>
           <h1 className="text-white text-[34px] md:text-[44px]">{v.tittel}</h1>
-          <p className="mt-3 text-2xl text-white">{pris ? kr(pris) : 'Pris etter avtale'}</p>
+          <p className="mt-3 text-2xl text-white" aria-live="polite">{pris ? kr(stykkpris(v, pris, antall)) : 'Pris etter avtale'}{rabattFor(v, antall) > 0 && <span className="text-lg"> per stk., {rabattFor(v, antall)} % rabatt</span>}</p>
+          {pris > 0 && v.rabatt.length > 0 && (
+            <ul className="mt-3 text-white" aria-label="Mengderabatt">
+              {v.rabatt.map((r, i) => <li key={r.fra} className={rabattFor(v, antall) === r.prosent ? 'font-semibold' : ''}>{v.rabatt[i + 1] ? `${r.fra}–${v.rabatt[i + 1].fra - 1} stk.` : `${r.fra} stk. eller flere`}: {r.prosent} % rabatt, {kr(stykkpris(v, pris, r.fra))} per stk.</li>)}
+            </ul>
+          )}
           <div className="mt-5"><Tekst html={v.html} /></div>
           {v.valg.length > 0 && (
             <fieldset className="mt-6">
@@ -180,6 +185,7 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
           {kanKjopes(v) ? (
             <div className="mt-7 flex flex-wrap items-center gap-4">
               <Antall verdi={antall} sett={(n) => { setAntall(n); setLagt(false); }} navn={v.tittel} maks={maksAntall(v)} />
+              {antall > 1 && pris > 0 && <span className="text-lg text-white" aria-live="polite">{kr(stykkpris(v, pris, antall) * antall)}</span>}
               {lagt
                 ? <a href="#kurv" className="knapp fylt">Gå til handlekurven</a>
                 : <button className="knapp fylt">Legg i handlekurven</button>}
@@ -256,6 +262,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
                     <span className="shrink-0">{l.feil.length ? '' : kr(l.varesum)}</span>
                   </div>
                   {b.valg && <p>{b.valg}</p>}
+                  {!!l.linjer[0]?.rabatt && <p>{kr(l.linjer[0].ore)} per stk., {l.linjer[0].rabatt} % mengderabatt</p>}
                   {egen(v) && l.linjer[0] && <p className="break-words">{l.linjer[0].notat}</p>}
                   {b.notat && <p className="break-words">{b.notat}</p>}
                   {v.tilpasses && <p className="text-[15px]">Lages spesielt til deg, uten angrerett</p>}
