@@ -206,16 +206,21 @@ export function App() {
               <a href="#kontakt" className="knapp ramme bg-black/60">Spør om 3D-print</a>
             </div>
           </div>
-          <div className="order-last lg:order-none">
-            <h3 className="text-white text-xl font-semibold">Dette kan lages</h3>
-            <ul className="mt-3">
-              {printliste.map((t) => <li key={t} className="py-1.5 leading-snug border-t border-[#454941]">{t}</li>)}
-            </ul>
-            <p className="pt-3 border-t border-[#454941]">{print3d.pris}</p>
+          <div className="lg:col-span-2 grid gap-x-10 gap-y-8 lg:grid-cols-3">
+            <div className="order-last lg:order-none self-start">
+              <h3 className="text-white text-xl font-semibold">Dette kan lages</h3>
+              <ul className="mt-3">
+                {printliste.map((t) => <li key={t} className="py-1.5 leading-snug border-t border-[#454941]">{t}</li>)}
+              </ul>
+              <p className="pt-3 border-t border-[#454941]">{print3d.pris}</p>
+            </div>
+            {printbilder.slice(1).map((b) => {
+              const img = <img src={bilde(b.bilde)} alt={b.bildetekst} loading="lazy" className="w-full aspect-[4/3] object-cover rounded-md" />;
+              return b.lenke
+                ? <a key={b.bilde} href={`./${String(b.lenke).replace(/^\.?\//, '')}`} className="group block">{img}<span className="mt-3 inline-block text-white underline underline-offset-4 decoration-gronn group-hover:text-gronn">{b.lenketekst || 'Se mer'}</span></a>
+                : <div key={b.bilde}>{img}</div>;
+            })}
           </div>
-          {printbilder.slice(1).map((b) => (
-            <img key={b.bilde} src={bilde(b.bilde)} alt={b.bildetekst} loading="lazy" className="w-full h-64 lg:h-80 object-cover rounded-md" />
-          ))}
         </div>
       </section>
 

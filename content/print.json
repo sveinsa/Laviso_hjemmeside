@@ -9,6 +9,12 @@
     {
       "bilde": "bilder/print-samling.jpg",
       "bildetekst": "Puslespill av Bymarka, terrengmodell av Bymarka og bymodell av Trondheim"
+    },
+    {
+      "bilde": "bilder/print-skilt.jpg",
+      "bildetekst": "3D-printede fareskilt med fly, elg og syklist i en vinduskarm",
+      "lenke": "shop/#vare/fareskilt",
+      "lenketekst": "Lag ditt eget skilt"
     }
   ],
   "liste": [

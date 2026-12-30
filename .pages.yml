@@ -120,6 +120,8 @@ content:
         fields:
           - { name: bilde, label: Bilde, type: image, required: true }
           - { name: bildetekst, label: Beskrivelse av bildet, type: string }
+          - { name: lenke, label: Lenke fra bildet, type: string, description: "For eksempel shop/#vare/fareskilt. Tomt felt gir bilde uten lenke." }
+          - { name: lenketekst, label: Tekst på lenken, type: string }
       - { name: liste, label: Dette kan jeg lage, type: string, list: true }
       - { name: pris, label: Om pris, type: text }
 

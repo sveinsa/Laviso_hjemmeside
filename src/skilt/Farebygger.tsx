@@ -95,7 +95,9 @@ export default function Farebygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
 
       <form onSubmit={send} className="min-w-0">
         <h1 className="text-white text-[34px] md:text-[44px]">{v.tittel}</h1>
-        <Valg navn="type" tittel="Type" valg={[['fare', 'Fareskilt'], ['forbud', 'Forbudsskilt']]} verdi={forbud ? 'forbud' : 'fare'} sett={(t) => sett({ motiv: t === 'forbud' ? 'f-hund' : '146_1', bunn: 'hvit' })} />
+        <Valg navn="type" tittel="Type" valg={[['fare', 'Fareskilt'], ['forbud', 'Forbudsskilt']]} verdi={forbud ? 'forbud' : 'fare'} vis={(t, n) => (
+          <span className="flex items-center gap-3 text-left"><span className="size-11 shrink-0"><Lite motiv={t === 'forbud' ? 'f-royk' : '156_0'} v={v} /></span><span>{n}<span className="block text-[14px] leading-snug opacity-75">{t === 'forbud' ? 'Rundt, sier hva som ikke er lov' : 'Trekantet, advarer om noe'}</span></span></span>
+        )} sett={(t) => sett({ motiv: t === 'forbud' ? 'f-hund' : '146_1', bunn: 'hvit' })} />
         <Valg navn="str" tittel="Størrelse (bredde)" valg={v.valg.map((x) => [x.navn, x.navn] as [string, string])} verdi={valg} sett={(x) => { setValg(x); setLagt(false); }} />
         <fieldset className="mt-7">
           <legend className="font-semibold text-white">Motiv: <span className="font-normal">{FAREMOTIV[f.motiv]}</span></legend>

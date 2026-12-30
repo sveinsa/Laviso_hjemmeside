@@ -3,7 +3,7 @@ import { FESTER, MAKS_TEGN, TILLATT } from './skilt';
 
 /** Motivene, gruppert slik de vises. Nummeret er skiltnummeret hos Statens vegvesen, og «kunst-» er egne motiver. */
 export const FAREGRUPPER: Record<string, Record<string, string>> = {
-  Dyr: { '146_1': 'Elg', '146_2': 'Rein', '146_3': 'Hjort', '146_4': 'Ku', '146_5': 'Sau', 'kunst-katt': 'Katt', 'kunst-hund': 'Hund', 'kunst-dachs': 'Dachs', 'kunst-rev': 'Rev', 'kunst-bjorn': 'Bjørn', 'kunst-ugle': 'Ugle', 'kunst-fisk': 'Fisk' },
+  Dyr: { '146_1': 'Elg', '146_2': 'Rein', '146_3': 'Hjort', '146_4': 'Ku', '146_5': 'Sau', hund: 'Hund', katt: 'Katt', 'kunst-dachs': 'Dachs', 'kunst-rev': 'Rev', 'kunst-bjorn': 'Bjørn', 'kunst-ugle': 'Ugle', 'kunst-fisk': 'Fisk' },
   Folk: { '142_0': 'Barn', '140_0': 'Gangfelt', '144_0': 'Syklende', mtb: 'Terrengsyklist', '154_0': 'Skiløpere', '155_0': 'Ridende', '110_0': 'Veiarbeid' },
   'Vei og føre': {
     '156_0': 'Annen fare', '116_0': 'Glatt kjørebane', '109_0': 'Fartshump', '108_0': 'Ujevn vei', '112_0': 'Steinsprut', '152_0': 'Sidevind', '114_1': 'Ras fra høyre', '114_2': 'Ras fra venstre', '104_1': 'Bratt stigning', '104_2': 'Bratt fall',
