@@ -67,6 +67,13 @@ export default function Farebygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
   const skilt = alle[0].s, feil = typeof klar === 'string' ? klar : alle.find((d) => d.s.feil)?.s.feil ?? '';
   const sett = (d: Partial<Fareskilt>) => { setF((x) => ({ ...x, ...d })); setLagt(false); };
 
+  /** Nytt motiv eller ny type. Teksten fra en idé hører til motivet og blir borte, mens egen tekst blir med videre. */
+  const settMotiv = (d: Partial<Fareskilt>) => {
+    if (d.motiv === f.motiv) return;
+    const ide = !!f.under && FAREIDEER.some((i) => i.under.join('\n') === f.under!.join('\n'));
+    if (ide) setLinjer(['Vis hensyn']);
+    sett({ ...d, ...(ide && { under: undefined, fast: undefined }) });
+  };
   const settUnder = (l: string[]) => { setLinjer(l); sett({ under: l }); };
 
   useEffect(() => { lastSkrift('moderne').then(setSkrift).catch(() => {}); }, []);
@@ -113,7 +120,7 @@ export default function Farebygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
         </fieldset>}
         <Valg navn="type" tittel="Type" valg={[['fare', 'Fareskilt'], ['forbud', 'Forbudsskilt']]} verdi={forbud ? 'forbud' : 'fare'} vis={(t, n) => (
           <span className="flex items-center gap-3 text-left"><span className="size-11 shrink-0"><Lite motiv={t === 'forbud' ? 'f-royk' : '156_0'} v={v} /></span><span>{n}<span className="block text-[14px] leading-snug opacity-75">{t === 'forbud' ? 'Rundt, sier hva som ikke er lov' : 'Trekantet, advarer om noe'}</span></span></span>
-        )} sett={(t) => sett({ motiv: t === 'forbud' ? 'f-hund' : '146_1', bunn: 'hvit' })} />
+        )} sett={(t) => (t === 'forbud') !== forbud && settMotiv({ motiv: t === 'forbud' ? 'f-hund' : '146_1', bunn: 'hvit' })} />
         <Valg navn="str" tittel="Størrelse (bredde)" valg={v.valg.map((x) => [x.navn, x.navn] as [string, string])} verdi={valg} sett={(x) => { setValg(x); setLagt(false); if (fareMaal(x)! < 80 && !utenVeggfeste(f.feste)) sett({ feste: 'ring' }); }} />
         <fieldset className="mt-7">
           <legend className="font-semibold text-white">Motiv: <span className="font-normal">{FAREMOTIV[f.motiv]}</span></legend>
@@ -123,7 +130,7 @@ export default function Farebygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
                 <h2 className="text-[15px] tracking-normal font-normal">{g}</h2>
                 <div className="mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(78px,1fr))] gap-2 p-px">
                   {Object.entries(m).map(([id, n]) => (
-                    <button key={id} type="button" title={n} aria-label={n} aria-pressed={f.motiv === id} onClick={() => sett({ motiv: id, bunn: id === '110_0' ? 'gul' : f.motiv === '110_0' ? 'hvit' : f.bunn })} className={`h-[74px] p-1.5 rounded-md border cursor-pointer ${f.motiv === id ? 'border-white ring-1 ring-white bg-[#33372f]' : 'border-[#4a4e46] hover:border-white'}`}><Lite motiv={id} v={v} /></button>
+                    <button key={id} type="button" title={n} aria-label={n} aria-pressed={f.motiv === id} onClick={() => settMotiv({ motiv: id, bunn: id === '110_0' ? 'gul' : f.motiv === '110_0' ? 'hvit' : f.bunn })} className={`h-[74px] p-1.5 rounded-md border cursor-pointer ${f.motiv === id ? 'border-white ring-1 ring-white bg-[#33372f]' : 'border-[#4a4e46] hover:border-white'}`}><Lite motiv={id} v={v} /></button>
                   ))}
                 </div>
               </div>

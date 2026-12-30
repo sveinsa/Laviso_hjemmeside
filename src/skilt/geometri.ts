@@ -1,7 +1,7 @@
 // Gjør en utforming om til former i millimeter. Forhåndsvisningen og 3MF-filen bruker de samme formene.
 import ClipperLib from 'clipper-lib';
 import { STORRELSER, type Utforming } from '../../delt/skilt';
-import { erForbud, FOR_HOYT, forHoyt, GLIPE, underHoyde, type Fareskilt } from '../../delt/fareskilt';
+import { erBla, erForbud, FOR_HOYT, forHoyt, GLIPE, underHoyde, type Fareskilt } from '../../delt/fareskilt';
 import forbudstegninger from './forbudsskilt.json';
 import faretegninger from './fareskilt.json';
 import kunst from './kunst.json';
@@ -138,7 +138,9 @@ export function lagFast(S1: number, f: Fareskilt, skrift: Skrift): Skilt {
   const plate = slaSammen([a.plate, b.plate, [[-hals, y0], [hals, y0], [hals, y1], [-hals, y1]]].map((p) => { const s = inn(p as P[]); return ut(ClipperLib.Clipper.Area(s) < 0 ? s.reverse() : s); })).sort((p, q) => areal([q]) - areal([p]))[0];
   // Blått skilt får hvit tekst på blått felt. De andre får svart tekst og kant på lyst felt.
   const tekst = slaSammen(b.relieff.flatMap((x) => [x.ytre, ...x.hull]), true), felt = omriss(S1, u.h, 'rektangel', 2.4).map(([x, y]) => [x, y + dy] as P);
-  return { b: S1, h, plate: vask(plate), skruer: a.skruer, lommer: [...a.lommer, ...b.lommer], relieff: [...a.relieff, ...tilFlater([inn(felt)], flytt(tekst, 0.05))], aksent: [...a.aksent, ...b.relieff], innfelt: true, feil: over.feil || u.feil || (forHoyt(S1, f) ? FOR_HOYT : ''), ...(a.ring && { ring: a.ring }), bak: f.tosidig };
+  // Halsen er lys, så skiltet og underskiltet ser ut som to skilt. En hårfin kant holder feltet inne på platen.
+  const kant = hals - 0.06, mellom = tilFlater([inn([[-kant, y0], [kant, y0], [kant, y1], [-kant, y1]])], [inn(a.plate), inn(b.plate)]), bla = erBla(f.motiv);
+  return { b: S1, h, plate: vask(plate), skruer: a.skruer, lommer: [...a.lommer, ...b.lommer], relieff: [...a.relieff, ...tilFlater([inn(felt)], flytt(tekst, 0.05)), ...(bla ? [] : mellom)], aksent: [...a.aksent, ...b.relieff, ...(bla ? mellom : [])], innfelt: true, feil: over.feil || u.feil || (forHoyt(S1, f) ? FOR_HOYT : ''), ...(a.ring && { ring: a.ring }), bak: f.tosidig };
 }
 
 export function lagSkilt(b: number, h: number, u: Utforming, skrift: Skrift): Skilt {
