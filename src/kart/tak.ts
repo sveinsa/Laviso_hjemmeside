@@ -29,7 +29,7 @@ export function lagTak(o: Hoydebilde, bygg: { ytre: P[][]; hull: P[][] }[]) {
   const tegn = (b: { ytre: P[][]; hull: P[][] }) => { c.beginPath(); for (const r of [...b.ytre, ...b.hull]) { r.forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)))); c.closePath(); } };
   for (const b of bygg) { tegn(b); c.fill('evenodd'); }
   c.globalCompositeOperation = 'destination-out'; c.lineWidth = Math.max(1, 1.6 * m); for (const b of bygg) { tegn(b); c.stroke(); }
-  const q = c.getImageData(0, 0, W, H).data; let t = new Float32Array(W * H).fill(NaN);
+  const q = c.getImageData(0, 0, W, H).data; const t = new Float32Array(W * H).fill(NaN);
   // Medianen av naboene fjerner piper, antenner og enkeltmålinger
   const nab: number[] = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -37,15 +37,59 @@ export function lagTak(o: Hoydebilde, bygg: { ytre: P[][]; hull: P[][] }[]) {
     nab.length = 0; for (let v = Math.max(0, y - 1); v <= Math.min(H - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(W - 1, x + 1); u++) { const j = v * W + u; if (q[j * 4 + 3] >= 128 && ok(a[j])) nab.push(a[j]); }
     nab.sort((p, r) => p - r); t[i] = nab[nab.length >> 1];
   }
-  // Taket føres ut til veggene
-  for (let k = 0; k < Math.ceil(2.5 * m) + 1; k++) {
-    const ny = t.slice();
-    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (t[i] === t[i]) continue; let s = 0, g = 0; for (const j of [i - 1, i + 1, i - W, i + W]) if (t[j] === t[j]) { s += t[j]; g++; } if (g) ny[i] = s / g; }
-    t = ny;
+  // Målingene samles til plane takflater, så møner og gesimser blir rette. Uten dette ser takene smeltede ut.
+  const px = 1 / m, N = W * H, flate = new Int32Array(N).fill(-1), gx = new Float32Array(N), gy = new Float32Array(N), rest = new Float32Array(N).fill(9);
+  /** Minste kvadraters plan z = a + bx + cy fra summene [n, x, y, z, xx, xy, yy, xz, yz] */
+  const plan = (s: number[]) => {
+    const [n, x, y, z, xx, xy, yy, xz, yz] = s, A = xx - (x * x) / n, B = xy - (x * y) / n, C = yy - (y * y) / n, D = xz - (x * z) / n, E = yz - (y * z) / n, d = A * C - B * B;
+    if (d < 1e-6 * (A + C) ** 2 || n < 3) return [z / n, 0, 0];
+    const b = (D * C - E * B) / d, c = (E * A - D * B) / d; return [(z - b * x - c * y) / n, b, c];
+  };
+  const legg = (s: number[], x: number, y: number, z: number) => { s[0]++; s[1] += x; s[2] += y; s[3] += z; s[4] += x * x; s[5] += x * y; s[6] += y * y; s[7] += x * z; s[8] += y * z; };
+  const start: number[] = [];
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+    const i = y * W + x, z = t[i]; if (z !== z) continue;
+    const s = [0, 0, 0, 0, 0, 0, 0, 0, 0], q: number[] = [];
+    for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const w = t[i + v * W + u]; if (Math.abs(w - z) < 1.2 + 1.2 * px * Math.hypot(u, v)) { legg(s, u * px, v * px, w); q.push(u * px, v * px, w); } }
+    if (s[0] < 6) continue;
+    const [a0, b0, c0] = plan(s); let e = 0; for (let k = 0; k < q.length; k += 3) e += (q[k + 2] - a0 - b0 * q[k] - c0 * q[k + 1]) ** 2;
+    gx[i] = b0; gy[i] = c0; rest[i] = Math.sqrt(e / s[0]); if (rest[i] < 0.3 && Math.hypot(b0, c0) < 2) start.push(i);
+  }
+  start.sort((a, b) => rest[a] - rest[b]);
+  const planer: number[][] = [], minst = Math.max(6, 9 * m * m), verdi = (k: number, x: number, y: number) => planer[k][0] + planer[k][1] * x + planer[k][2] * y;
+  for (const fro of start) {
+    if (flate[fro] !== -1) continue;
+    const k = planer.length, ox = fro % W, oy = (fro / W) | 0, s = [0, 0, 0, 0, 0, 0, 0, 0, 0], ko = [fro]; let p = [t[fro], gx[fro], gy[fro]], neste = 8; flate[fro] = k; legg(s, 0, 0, t[fro]);
+    for (let n = 0; n < ko.length; n++) {
+      const i = ko[n];
+      for (const j of [i - 1, i + 1, i - W, i + W]) {
+        if (j < 0 || j >= N || flate[j] !== -1 || t[j] !== t[j]) continue;
+        const x = ((j % W) - ox) * px, y = (((j / W) | 0) - oy) * px;
+        if (Math.abs(t[j] - p[0] - p[1] * x - p[2] * y) > 0.35 || (rest[j] < 0.3 && Math.hypot(gx[j] - p[1], gy[j] - p[2]) > 0.3)) continue;
+        flate[j] = k; legg(s, x, y, t[j]); ko.push(j); if (s[0] >= neste) { p = plan(s); neste = Math.ceil(neste * 1.4); }
+      }
+    }
+    if (ko.length < minst) { for (const i of ko) flate[i] = -2; continue; } // piper, arker og støy
+    p = plan(s); planer.push([p[0] - p[1] * ox * px - p[2] * oy * px, p[1], p[2]]);
+  }
+  const naboer = [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1];
+  // Resten går til flaten ved siden av som passer best, og ut til veggene følger taket samme plan
+  for (let runde = 0; runde < 40; runde++) {
+    const ny: [number, number][] = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x; if (flate[i] >= 0) continue; const z = t[i], inne = z === z; if (!inne && runde > 2.5 * m + 1) continue;
+      let b = 1e9, v = -1; for (const d of naboer) { const f = flate[i + d]; if (f < 0) continue; const e = inne ? Math.abs(verdi(f, x * px, y * px) - z) : d === -1 || d === 1 || d === W || d === -W ? 0 : 1; if (e < b) { b = e; v = f; } }
+      if (v >= 0) ny.push([i, v]);
+    }
+    if (!ny.length) break; for (const [i, v] of ny) flate[i] = v;
+  }
+  for (let runde = 0; runde < 4; runde++) for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x, z = t[i]; if (z !== z || flate[i] < 0) continue;
+    let b = Math.abs(verdi(flate[i], x * px, y * px) - z) - 0.08, v = flate[i]; for (const d of naboer) { const f = flate[i + d]; if (f < 0 || f === v) continue; const e = Math.abs(verdi(f, x * px, y * px) - z); if (e < b) { b = e; v = f; } } flate[i] = v;
   }
   const hent = (x: number, y: number) => {
     const u = X(x) - 0.5, v = Y(y) - 0.5, i = Math.floor(u), j = Math.floor(v), p = u - i, r = v - j; let s = 0, g = 0;
-    for (const [di, dj, w] of [[0, 0, (1 - p) * (1 - r)], [1, 0, p * (1 - r)], [0, 1, (1 - p) * r], [1, 1, p * r]]) { const I = Math.min(W - 2, Math.max(1, i + di)), J = Math.min(H - 2, Math.max(1, j + dj)), z = t[J * W + I]; if (z === z) { s += z * (w + 1e-6); g += w + 1e-6; } }
+    for (const [di, dj, w] of [[0, 0, (1 - p) * (1 - r)], [1, 0, p * (1 - r)], [0, 1, (1 - p) * r], [1, 1, p * r]]) { const f = flate[Math.min(H - 2, Math.max(1, j + dj)) * W + Math.min(W - 2, Math.max(1, i + di))]; if (f >= 0) { s += verdi(f, u * px, v * px) * (w + 1e-6); g += w + 1e-6; } }
     return g ? s / g : NaN;
   };
   /** Bakken er de laveste målingene rundt bygget */
@@ -55,8 +99,9 @@ export function lagTak(o: Hoydebilde, bygg: { ytre: P[][]; hull: P[][] }[]) {
     for (let j = j0; j <= j1; j += hopp) for (let i = i0; i <= i1; i += hopp) { const z = a[j * W + i]; if (ok(z)) alle.push(z); }
     if (alle.length < 12) return null;
     alle.sort((p, s) => p - s); const bakke = alle[Math.floor(alle.length * 0.06)], h = r.map(([x, y]) => hent(x, y) - bakke).filter((x) => x === x).sort((p, s) => p - s);
-    // Under 2 meter: bygget er revet eller bygd etter skanningen
-    if (h.length < r.length * 0.7 || h[h.length >> 1] < 2) return null;
-    const midt = h[h.length >> 1]; return (x, y) => { const z = hent(x, y) - bakke; return z === z ? Math.max(1.5, z) : midt; };
+    // Små bygg uten egen takflate får flatt tak i målt høyde. Under 2 meter er bygget revet, eller bygd etter skanningen.
+    if (h.length < r.length * 0.7) { const z = alle[Math.floor(alle.length * 0.85)] - bakke; return z > 2 ? () => z : null; }
+    const midt = h[h.length >> 1], topp = alle[Math.floor(alle.length * 0.995)] - bakke + 0.5; if (midt < 2) return null;
+    return (x, y) => { const z = hent(x, y) - bakke; return z === z ? Math.min(topp, Math.max(2, z)) : midt; };
   };
 }
