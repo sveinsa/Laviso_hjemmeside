@@ -3,6 +3,7 @@ tittel: Navneskilt
 pris: 149
 pris_cm2: 1.35
 tillegg_bilde: 50
+tillegg_tosidig: 50
 kort: Lag ditt eget skilt til dør, postkasse eller hytte
 kategorier:
   - Skilt
@@ -39,6 +40,8 @@ Tekst og motiv printes i egen farge, så de verken flasser av eller må males. S
 
 - Fra 60 × 30 mm til 200 × 200 mm
 - Opptil seks linjer med 24 tegn, og tre farger
+- Skruehull, spor til tape eller ett hull til nøkkelring
+- Samme tekst og motiv på begge sider, hvis du vil
 - Bokstaver på minst 4,5 mm. Blir teksten eller motivet for lite, får du beskjed.
 - Streker på minst 0,7 mm i egne bilder. Tynnere detaljer faller bort.
 

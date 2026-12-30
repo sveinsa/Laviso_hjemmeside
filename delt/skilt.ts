@@ -2,7 +2,9 @@
 export interface Farge { navn: string; hex: string }
 export const FORMER = { rektangel: 'Avrundet', pille: 'Pille', oval: 'Oval' } as const;
 export const SKRIFTER = { moderne: 'Moderne', klassisk: 'Klassisk', rund: 'Rund', skraskrift: 'Skråskrift' } as const;
-export const FESTER = { skruer: 'Skruehull', tape: 'Spor til tape' } as const;
+export const FESTER = { skruer: 'Skruehull', tape: 'Spor til tape', ring: 'Hull til nøkkelring', uten: 'Uten hull' } as const;
+/** Skruehull og tapespor går ikke sammen med trykk på begge sider */
+export const utenVeggfeste = (feste: string) => feste === 'ring' || feste === 'uten';
 export const PLASSER = { over: 'Over teksten', under: 'Under teksten', venstre: 'Venstre', hoyre: 'Høyre', begge: 'Begge sider' } as const;
 export const STILER = { opphoyd: 'Opphøyd', innfelt: 'Innfelt' } as const;
 export const STORRELSER = { liten: 0.6, vanlig: 1, stor: 1.6 } as const;
@@ -23,6 +25,8 @@ export interface Utforming {
   symbol: string; plass: keyof typeof PLASSER;
   /** Omrisset av eget bilde. Hver liste er x,y,x,y … fra 0 til 1000. */
   bilde?: number[][];
+  /** Samme tekst og motiv på baksiden */
+  tosidig?: boolean;
 }
 
 const en = <T extends object>(o: T, v: unknown): v is keyof T => typeof v === 'string' && Object.hasOwn(o, v);
@@ -33,6 +37,7 @@ export function lesUtforming(r: any, farger: Farge[]): Utforming | string {
   if (!en(FORMER, r.form) || !en(SKRIFTER, r.skrift) || !en(FESTER, r.feste) || !en(PLASSER, r.plass) || !en(STILER, r.stil)) return 'Skiltet har et ugyldig valg.';
   const finnes = (n: unknown) => farger.some((f) => f.navn === n);
   if (!finnes(r.bunn) || !finnes(r.farge) || !finnes(r.aksent)) return 'Velg farger på skiltet.';
+  if (r.tosidig === true && (r.stil !== 'innfelt' || !utenVeggfeste(r.feste))) return 'Et tosidig skilt må ha innfelt tekst, og kan ikke ha skruehull eller tapespor.';
   const symbol = String(r.symbol ?? '');
   const kunst = symbol.startsWith('kunst-');
   if (kunst ? !en(KUNST, symbol.slice(6)) : !/^[a-z]{0,20}$/.test(symbol)) return 'Skiltet har et ugyldig symbol.';
@@ -57,7 +62,7 @@ export function lesUtforming(r: any, farger: Farge[]): Utforming | string {
     bilde = r.bilde;
   }
   if (!linjer.length && !symbol) return 'Skriv en tekst, eller velg et motiv.';
-  return { form: r.form, linjer, skrift: r.skrift, stil: r.stil, bunn: r.bunn, farge: r.farge, aksent: r.aksent, kant: r.kant === true, feste: r.feste, symbol, plass: r.plass, ...(bilde && { bilde }) };
+  return { form: r.form, linjer, skrift: r.skrift, stil: r.stil, bunn: r.bunn, farge: r.farge, aksent: r.aksent, kant: r.kant === true, feste: r.feste, symbol, plass: r.plass, ...(bilde && { bilde }), ...(r.tosidig === true && { tosidig: true }) };
 }
 
 /** «160 × 70 mm» til tall */
@@ -75,6 +80,6 @@ export const beskriv = (u: Utforming) => {
   const kunst = u.symbol.startsWith('kunst-') ? KUNST[u.symbol.slice(6) as keyof typeof KUNST] : '';
   return [
     u.linjer.map((l) => `«${l.t}»`).join(' / '), `${u.farge.toLowerCase()} på ${u.bunn.toLowerCase()}`, kunst && u.aksent !== u.farge && `aksent i ${u.aksent.toLowerCase()}`, `${STILER[u.stil].toLowerCase()} tekst`, `form: ${FORMER[u.form].toLowerCase()}`,
-    u.linjer.length && `skrift: ${SKRIFTER[u.skrift].toLowerCase()}`, u.symbol && (u.symbol === 'eget' ? 'eget bilde' : kunst ? `motiv: ${kunst.toLowerCase()}` : `symbol: ${u.symbol}`), u.kant && 'med kant', FESTER[u.feste].toLowerCase(),
+    u.linjer.length && `skrift: ${SKRIFTER[u.skrift].toLowerCase()}`, u.symbol && (u.symbol === 'eget' ? 'eget bilde' : kunst ? `motiv: ${kunst.toLowerCase()}` : `symbol: ${u.symbol}`), u.kant && 'med kant', u.tosidig && 'tosidig', FESTER[u.feste].toLowerCase(),
   ].filter(Boolean).join(', ');
 };

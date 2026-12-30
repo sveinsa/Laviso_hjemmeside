@@ -29,7 +29,7 @@ function tegnEtt(c: CanvasRenderingContext2D, m: number, s: Skilt, bunn: string,
   sti(s.plate); skygge('rgba(0,0,0,.45)', 4, 1.4, 2.4); c.fillStyle = bunn; c.fill(); skygge('transparent', 0, 0, 0);
   const g = c.createLinearGradient(-s.b / 2, -s.h / 2, s.b / 2, s.h / 2); g.addColorStop(0, lys(bunn, 20)); g.addColorStop(1, lys(bunn, -12)); c.fillStyle = g; c.fill();
   c.save(); c.clip(); c.lineWidth = 1; c.strokeStyle = lys(bunn, 48); c.stroke(); c.restore();
-  if (bakside) {
+  if (bakside && !s.bak) {
     for (const l of s.lommer) { c.fillStyle = lys(bunn, -28); c.fillRect(l.x, l.y, l.b, l.h); c.strokeStyle = lys(bunn, 60); c.lineWidth = 0.35; c.strokeRect(l.x, l.y, l.b, l.h); }
   } else {
     for (const [flater, f] of [[s.relieff, farge], [s.aksent, aksent]] as const) {
@@ -39,6 +39,7 @@ function tegnEtt(c: CanvasRenderingContext2D, m: number, s: Skilt, bunn: string,
       c.save(); c.clip('evenodd'); c.lineWidth = 0.35; c.strokeStyle = lys(f, s.innfelt ? -25 : 45); c.stroke(); c.restore();
     }
   }
+  if (s.ring) { const { x, y, r } = s.ring; sti(ellipse(bakside ? -x : x, y, r, r)); c.fillStyle = '#c4c1b9'; c.fill(); c.lineWidth = 0.35; c.strokeStyle = 'rgba(0,0,0,.45)'; c.stroke(); }
   for (const [x, y] of s.skruer) {
     if (!bakside) { sti(ellipse(x, y, HODE, HODE)); const k = c.createLinearGradient(x - HODE, y - HODE, x + HODE, y + HODE); k.addColorStop(0, lys(bunn, -45)); k.addColorStop(1, lys(bunn, 40)); c.fillStyle = k; c.fill(); }
     sti(ellipse(x, y, SKRUE, SKRUE)); c.fillStyle = '#8b887f'; c.fill(); c.lineWidth = 0.2; c.strokeStyle = 'rgba(0,0,0,.5)'; c.stroke();

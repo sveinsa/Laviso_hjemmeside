@@ -1,7 +1,7 @@
 // Gjør en utforming om til former i millimeter. Forhåndsvisningen og 3MF-filen bruker de samme formene.
 import ClipperLib from 'clipper-lib';
 import { STORRELSER, type Utforming } from '../../delt/skilt';
-import { erForbud, type Fareskilt } from '../../delt/fareskilt';
+import { erForbud, FOR_HOYT, forHoyt, GLIPE, underHoyde, type Fareskilt } from '../../delt/fareskilt';
 import forbudstegninger from './forbudsskilt.json';
 import faretegninger from './fareskilt.json';
 import kunst from './kunst.json';
@@ -10,7 +10,7 @@ import symboler from './symboler.json';
 export type P = [number, number];
 /** Ytterkant og hull */
 export interface Flate { ytre: P[]; hull: P[][] }
-export interface Skilt { b: number; h: number; plate: P[]; skruer: P[]; lommer: { x: number; y: number; b: number; h: number }[]; relieff: Flate[]; aksent: Flate[]; innfelt: boolean; feil: string }
+export interface Skilt { b: number; h: number; plate: P[]; skruer: P[]; lommer: { x: number; y: number; b: number; h: number }[]; relieff: Flate[]; aksent: Flate[]; innfelt: boolean; feil: string; /** Rett hull tvers gjennom, til nøkkelring */ ring?: { x: number; y: number; r: number }; /** Fargene ligger også i baksiden, speilvendt så de leses riktig */ bak?: boolean }
 export interface Skrift { tegn: Record<string, { b: number; p: number[][][] }>; knip: Record<string, number> }
 
 /** Mål for en 0,4 mm dyse og 0,2 mm lag */
@@ -79,6 +79,7 @@ const tilFlater = (sti: any[], bort: any[] = []): Flate[] => {
     .filter((f: Flate) => f.ytre.length > 2 && areal([inn(f.ytre)]) > 0.3);
 };
 
+const hullRadius = (S1: number) => (S1 < 80 ? 2 : 2.5);
 /** Fareskilt: rød trekant, lys bunn (filament 2) og svart motiv (filament 3), alt i flukt. Tegningene er 1000 brede med origo midt på grunnlinjen. */
 const HOYDE = 875.6, INDRE: P[] = [[-343.6, -105.2], [343.6, -105.2], [0, -700.3]];
 const TREKANT = (() => {
@@ -100,11 +101,13 @@ export function lagFareskilt(S1: number, f: Fareskilt): Skilt {
   // Lyse sprekker som er for smale til å printes, lukkes. Det samme gjelder svarte streker.
   const svart = aapne(flytt(flytt(hel, 0.21), -0.21), 0.4);
   const skruer: P[] = f.feste === 'skruer' ? mm([[-435, -52], [435, -52], [0, -806]]) : [];
-  const lommer: Skilt['lommer'] = [], h = HOYDE * k;
+  const lommer: Skilt['lommer'] = [], h = HOYDE * k, r = hullRadius(S1);
+  // Hullet står så langt ned fra spissen at det er minst 2 mm gods på hver side
+  const ring = f.feste === 'ring' ? { x: 0, y: Math.max((-910.6 + HOYDE / 2) * k + 2 * (r + 2), -h / 2 + r + 2.2), r } : undefined;
   if (f.feste === 'tape') for (const fra of S1 >= 150 ? [9, 9 + S1 * 0.3] : [9]) {
     const lb = 2 * Math.floor(((h - fra - 20) / Math.tan(Math.PI / 3) - 5)); lommer.push({ x: -lb / 2, y: h / 2 - fra - 20, b: lb, h: 20 });
   }
-  return { b: S1, h, plate: mm(TREKANT), skruer, lommer, relieff: tilFlater([inn(mm(INDRE))], flytt(svart, 0.05)), aksent: tilFlater(svart), innfelt: true, feil: areal(svart) < areal(hel) * 0.86 ? 'Motivet får for små detaljer i denne størrelsen. Velg et større skilt.' : '' };
+  return { b: S1, h, plate: mm(TREKANT), skruer, lommer, relieff: tilFlater([inn(mm(INDRE))], flytt(svart, 0.05)), aksent: tilFlater(svart), innfelt: true, feil: areal(svart) < areal(hel) * 0.86 ? 'Motivet får for små detaljer i denne størrelsen. Velg et større skilt.' : '', ...(ring && { ring }), bak: f.tosidig };
 }
 
 /** Forbudsskilt: rødt og rundt. «o» er feltet som ikke er rødt, og «s» er det svarte i det. Diameteren er 1000. */
@@ -114,14 +117,28 @@ function lagForbudsskilt(S1: number, f: Fareskilt): Skilt {
   const hel = les(s), svart = hel.length ? aapne(flytt(flytt(hel, 0.21), -0.21), 0.4) : [], lys = aapne(flytt(flytt(les(o), 0.18), -0.18), 0.4);
   const lommer: Skilt['lommer'] = [];
   if (f.feste === 'tape') for (const y of S1 >= 150 ? [-S1 / 5, S1 / 5] : [0]) { const lb = 2 * Math.floor(Math.sqrt((S1 / 2) ** 2 - (Math.abs(y) + 10) ** 2) - 6); lommer.push({ x: -lb / 2, y: y - 10, b: lb, h: 20 }); }
-  return { b: S1, h: S1, plate: ellipse(0, 0, S1 / 2, S1 / 2, 160), skruer: f.feste === 'skruer' ? [[0, -437 * k], [0, 437 * k]] : [], lommer, relieff: tilFlater(lys, svart.length ? flytt(svart, 0.05) : []), aksent: svart.length ? tilFlater(svart) : [], innfelt: true, feil: hel.length && areal(svart) < areal(hel) * 0.86 ? 'Motivet får for små detaljer i denne størrelsen. Velg et større skilt.' : '' };
+  return { b: S1, h: S1, plate: ellipse(0, 0, S1 / 2, S1 / 2, 160), skruer: f.feste === 'skruer' ? [[0, -437 * k], [0, 437 * k]] : [], lommer, relieff: tilFlater(lys, svart.length ? flytt(svart, 0.05) : []), aksent: svart.length ? tilFlater(svart) : [], innfelt: true, feil: hel.length && areal(svart) < areal(hel) * 0.86 ? 'Motivet får for små detaljer i denne størrelsen. Velg et større skilt.' : '', ...(f.feste === 'ring' && { ring: { x: 0, y: -S1 / 2 + 2 + hullRadius(S1), r: hullRadius(S1) } }), bak: f.tosidig };
 }
 /** Underskilt: lys plate med svart kant og tekst, like bredt som skiltet over */
 export function lagUnderskilt(S1: number, f: Fareskilt, skrift: Skrift): Skilt | undefined {
   if (!f.under) return;
-  const u: Utforming = { form: 'rektangel', linjer: f.under.map((t) => ({ t, s: 'vanlig' })), skrift: 'moderne', stil: 'innfelt', bunn: 'Hvit', farge: 'Svart', aksent: 'Svart', kant: true, feste: f.feste as Utforming['feste'], symbol: '', plass: 'over' };
-  const r = lagSkilt(S1, Math.max(30, Math.round(S1 * (0.16 + 0.12 * f.under.length))), u, skrift);
+  const u: Utforming = { form: 'rektangel', linjer: f.under.map((t) => ({ t, s: 'vanlig' })), skrift: 'moderne', stil: 'innfelt', bunn: 'Hvit', farge: 'Svart', aksent: 'Svart', kant: true, feste: f.feste === 'ring' || (f.fast && f.feste === 'skruer') ? 'uten' : f.feste, symbol: '', plass: 'over', tosidig: f.tosidig };
+  const r = lagSkilt(S1, underHoyde(S1, f.under.length, f.fast), u, skrift);
   return r.feil ? { ...r, feil: `Underskiltet: ${r.feil.replace(', større linje eller et større skilt', ' per linje, eller velg et større skilt')}` } : r;
+}
+
+const flyttet = (s: Pick<Skilt, 'plate' | 'skruer' | 'lommer' | 'relieff' | 'aksent' | 'ring'>, dy: number) => {
+  const f = (p: P[]) => p.map(([x, y]) => [x, y + dy] as P), fl = (a: Flate[]) => a.map((q) => ({ ytre: f(q.ytre), hull: q.hull.map(f) }));
+  return { plate: f(s.plate), skruer: f(s.skruer), lommer: s.lommer.map((l) => ({ ...l, y: l.y + dy })), relieff: fl(s.relieff), aksent: fl(s.aksent), ring: s.ring && { ...s.ring, y: s.ring.y + dy } };
+};
+/** Skilt og underskilt i ett stykke: felles rød plate med en hals mellom. Feltene legges inn i den, så delene ikke kan løsne fra hverandre. */
+export function lagFast(S1: number, f: Fareskilt, skrift: Skrift): Skilt {
+  const over = lagFareskilt(S1, f), u = lagUnderskilt(S1, f, skrift)!, h = over.h + GLIPE + u.h, a = flyttet(over, (over.h - h) / 2), dy = (h - u.h) / 2, b = flyttet(u, dy);
+  const hals = S1 * 0.18, y0 = -h / 2 + over.h - S1 * 0.05, y1 = -h / 2 + over.h + GLIPE + 3;
+  const plate = slaSammen([a.plate, b.plate, [[-hals, y0], [hals, y0], [hals, y1], [-hals, y1]]].map((p) => { const s = inn(p as P[]); return ut(ClipperLib.Clipper.Area(s) < 0 ? s.reverse() : s); })).sort((p, q) => areal([q]) - areal([p]))[0];
+  // Blått skilt får hvit tekst på blått felt. De andre får svart tekst og kant på lyst felt.
+  const tekst = slaSammen(b.relieff.flatMap((x) => [x.ytre, ...x.hull]), true), felt = omriss(S1, u.h, 'rektangel', 2.4).map(([x, y]) => [x, y + dy] as P);
+  return { b: S1, h, plate: vask(plate), skruer: a.skruer, lommer: [...a.lommer, ...b.lommer], relieff: [...a.relieff, ...tilFlater([inn(felt)], flytt(tekst, 0.05))], aksent: [...a.aksent, ...b.relieff], innfelt: true, feil: over.feil || u.feil || (forHoyt(S1, f) ? FOR_HOYT : ''), ...(a.ring && { ring: a.ring }), bak: f.tosidig };
 }
 
 export function lagSkilt(b: number, h: number, u: Utforming, skrift: Skrift): Skilt {
@@ -132,6 +149,9 @@ export function lagSkilt(b: number, h: number, u: Utforming, skrift: Skrift): Sk
   const dx = b / 2 - Math.max(9.5, u.form === 'oval' ? b * 0.075 : 0);
   const fire = u.form === 'rektangel' && !hoy && h >= 90, dy = h / 2 - Math.max(9.5, u.form === 'oval' && hoy ? h * 0.075 : 0);
   const skruer: P[] = u.feste !== 'skruer' ? [] : hoy ? [[0, -dy], [0, dy]] : fire ? [[-dx, -dy], [dx, -dy], [dx, dy], [-dx, dy]] : [[-dx, 0], [dx, 0]];
+  // Ett hull til nøkkelring: til venstre på liggende skilt, og øverst på stående
+  const rk = (u.kant ? 3.2 : 0) + 2 + 2, ringMidt = u.form === 'rektangel' ? rk + 1 : rk + 0.5;
+  const ring = u.feste === 'ring' ? { x: hoy ? 0 : -b / 2 + ringMidt, y: hoy ? -h / 2 + ringMidt : 0, r: 2 } : undefined;
   // Spor til 19 mm tape på baksiden, med kant rundt så det ikke synes fra siden
   const lommer: Skilt['lommer'] = [];
   if (u.feste === 'tape') {
@@ -151,6 +171,7 @@ export function lagSkilt(b: number, h: number, u: Utforming, skrift: Skrift): Sk
   if (u.form === 'pille') { if (hoy) H = Math.min(H, h - b * 0.55 - kant); else B = Math.min(B, b - h * 0.55 - kant); }
   if (u.form === 'oval') { B = Math.min(B, b * 0.76 - kant); H = Math.min(H, h * 0.7 - kant); }
 
+  if (ring) { if (hoy) H = Math.min(H, 2 * (h / 2 - ringMidt - 4)); else B = Math.min(B, 2 * (b / 2 - ringMidt - 4)); }
   // Hjørnene av feltet må ligge innenfor kanten også når formen er rund
   const m = kant + 3, r0 = Math.min(b, h) / 2, inne = () => {
     const x = B / 2, y = H / 2;
@@ -219,7 +240,7 @@ export function lagSkilt(b: number, h: number, u: Utforming, skrift: Skrift): Sk
 
   // Alt av én farge blir én ren form uten overlapp
   const aksent = aksentStier.length ? tilFlater(aksentStier) : [];
-  return { b, h, plate, skruer, lommer, relieff: tilFlater(relieff.map(inn), aksentStier.length ? flytt(aksentStier, 0.05) : []), aksent, innfelt: u.stil === 'innfelt', feil };
+  return { b, h, plate, skruer, lommer, relieff: tilFlater(relieff.map(inn), aksentStier.length ? flytt(aksentStier, 0.05) : []), aksent, innfelt: u.stil === 'innfelt', feil, ...(ring && { ring }), bak: u.tosidig };
 }
 
 export const lastSkrift = (navn: Utforming['skrift']): Promise<Skrift> =>

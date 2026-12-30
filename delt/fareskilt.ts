@@ -1,5 +1,5 @@
 // Reglene for fareskilt, forbudsskilt og underskilt. Brukes av generatoren og av serveren.
-import { FESTER, MAKS_TEGN, TILLATT } from './skilt';
+import { FESTER, MAKS_TEGN, TILLATT, utenVeggfeste } from './skilt';
 
 /** Motivene, gruppert slik de vises. Nummeret er skiltnummeret hos Statens vegvesen, og «kunst-» er egne motiver. */
 export const FAREGRUPPER: Record<string, Record<string, string>> = {
@@ -28,13 +28,29 @@ export const erForbud = (motiv: string) => Object.hasOwn(FORBUD, motiv);
 export const erBla = (motiv: string) => motiv === '370_0' || motiv === '372_0';
 export const MAKS_UNDER = 3;
 export const FAREBUNN = { hvit: 'Hvit', gul: 'Gul' } as const;
-export const FAREFESTER = { uten: 'Glatt bakside', ...FESTER } as const;
-export interface Fareskilt { motiv: string; bunn: keyof typeof FAREBUNN; feste: keyof typeof FAREFESTER; /** Linjene på underskiltet. Uten underskilt mangler feltet. */ under?: string[] }
+export const FAREFESTER = { uten: 'Glatt bakside', ring: FESTER.ring, skruer: FESTER.skruer, tape: FESTER.tape } as const;
+export interface Fareskilt { motiv: string; bunn: keyof typeof FAREBUNN; feste: keyof typeof FAREFESTER; /** Linjene på underskiltet. Uten underskilt mangler feltet. */ under?: string[]; /** Underskiltet er printet i ett med skiltet */ fast?: boolean; /** Samme motiv på baksiden */ tosidig?: boolean }
+/** Ferdige idéer kunden kan starte med */
+export const FAREIDEER: { motiv: string; under: string[] }[] = [
+  { motiv: '156_0', under: ['Sint fjortis'] },
+  { motiv: '150_0', under: ['Pappa flyr', 'simulator'] },
+  { motiv: '144_0', under: ['Pappa i lycra'] },
+  { motiv: '362_5', under: ['Still going strong'] },
+];
+/** Mål i mm. Skiltet og et fast underskilt må få plass på byggeplaten sammen. */
+export const GLIPE = 2.5, MAKS_HOYDE = 251;
+export const underHoyde = (mm: number, linjer: number, fast = false) => (fast ? Math.max(16 + 6 * linjer, Math.round(mm * (0.12 + 0.12 * linjer))) : Math.max(mm < 80 ? 16 + 6 * linjer : 30, Math.round(mm * (0.16 + 0.12 * linjer))));
+export const forHoyt = (mm: number, f: Fareskilt) => !!f.under && !!f.fast && mm * (erForbud(f.motiv) ? 1 : 0.8756) + GLIPE + underHoyde(mm, f.under.length, true) > MAKS_HOYDE;
+/** De minste skiltene har ikke plass til skruehull eller tapespor */
+export const forLite = (mm: number, f: Fareskilt) => mm < 80 && !utenVeggfeste(f.feste);
+export const FOR_LITE = 'Et så lite skilt har ikke plass til skruehull eller tapespor. Velg hull til nøkkelring eller glatt bakside.';
+export const FOR_HOYT = 'Skiltet blir for høyt til å printes i ett stykke. Velg færre linjer, et mindre skilt eller et løst underskilt.';
 
 const en = <T extends object>(o: T, v: unknown): v is keyof T => typeof v === 'string' && Object.hasOwn(o, v);
 export function lesFare(r: any): Fareskilt | string {
   if (!en(FAREMOTIV, r?.motiv)) return 'Velg et motiv til fareskiltet.';
   if (!en(FAREBUNN, r.bunn) || !en(FAREFESTER, r.feste)) return 'Fareskiltet har et ugyldig valg.';
+  if (r.tosidig === true && !utenVeggfeste(r.feste)) return 'Et tosidig skilt kan ikke ha skruehull eller tapespor.';
   let under: string[] | undefined;
   if (r.under !== undefined) {
     if (!Array.isArray(r.under) || r.under.length > MAKS_UNDER) return `Underskiltet kan ha ${MAKS_UNDER} linjer.`;
@@ -44,9 +60,9 @@ export function lesFare(r: any): Fareskilt | string {
     const feil = under.find((l) => !TILLATT.test(l)); if (feil) return `«${feil}» har et tegn som ikke kan printes. Emojier og spesialtegn går ikke.`;
   }
   // Gul bunn finnes bare på fareskilt
-  return { motiv: r.motiv, bunn: erForbud(r.motiv) ? 'hvit' : r.bunn, feste: r.feste, ...(under && { under }) };
+  return { motiv: r.motiv, bunn: erForbud(r.motiv) ? 'hvit' : r.bunn, feste: r.feste, ...(under && { under, ...(r.fast === true && { fast: true }) }), ...(r.tosidig === true && { tosidig: true }) };
 }
 const nummer = (m: string) => { const [a, b] = m.split('_'); return /^\d/.test(m) ? ` (${a}${b === '0' || a === '362' ? '' : `.${b}`})` : ''; };
-export const beskrivFare = (f: Fareskilt) => [`${erForbud(f.motiv) ? 'Forbudsskilt' : 'Fareskilt'}: ${FAREMOTIV[f.motiv]}${nummer(f.motiv)}`, !erForbud(f.motiv) && `${FAREBUNN[f.bunn].toLowerCase()} bunn`, FAREFESTER[f.feste].toLowerCase(), f.under && `underskilt: ${f.under.map((l) => `«${l}»`).join(' / ')}`].filter(Boolean).join(', ');
+export const beskrivFare = (f: Fareskilt) => [`${erForbud(f.motiv) ? 'Forbudsskilt' : 'Fareskilt'}: ${FAREMOTIV[f.motiv]}${nummer(f.motiv)}`, !erForbud(f.motiv) && `${FAREBUNN[f.bunn].toLowerCase()} bunn`, f.tosidig ? 'tosidig' : '', !(f.tosidig && f.feste === 'uten') && FAREFESTER[f.feste].toLowerCase(), f.under && `${f.fast ? 'fast' : 'løst'} underskilt: ${f.under.map((l) => `«${l}»`).join(' / ')}`].filter(Boolean).join(', ');
 /** «10 cm» til millimeter. Målet er bredden på skiltet. */
-export const fareMaal = (valg?: string) => { const m = valg?.match(/^(\d{1,2}) cm$/); return m && +m[1] >= 8 && +m[1] <= 24 ? +m[1] * 10 : null; };
+export const fareMaal = (valg?: string) => { const m = valg?.match(/^(\d{1,2}) cm$/); return m && +m[1] >= 5 && +m[1] <= 24 ? +m[1] * 10 : null; };

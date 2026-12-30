@@ -54,14 +54,27 @@ function tett(n: Nett) {
   for (const i of k.keys()) if (!k.has((i % N) * N + Math.floor(i / N))) return false;
   return true;
 }
+/** Oppdelingen i trekanter hopper av og til over en hårfin trekant i en flate. De små, flate åpningene det gir, fylles her. */
+function lapp(n: Nett) {
+  const kanter = new Set<string>(); for (const [a, b, c] of n.t) for (const k of [`${a},${b}`, `${b},${c}`, `${c},${a}`]) { if (kanter.has(k)) return; kanter.add(k); }
+  const neste = new Map<number, number>();
+  for (const k of kanter) { const [a, b] = k.split(',').map(Number); if (!kanter.has(`${b},${a}`)) { if (neste.has(b)) return; neste.set(b, a); } }
+  while (neste.size) {
+    const start = neste.keys().next().value!, ring = [start]; let p = neste.get(start)!; neste.delete(start);
+    while (p !== start) { const q = neste.get(p); if (q === undefined) return; ring.push(p); neste.delete(p); p = q; }
+    if (ring.length > 8 || new Set(ring.map((i) => n.v[i][2])).size > 1) return;
+    for (let i = 1; i < ring.length - 1; i++) n.tri(ring[0], ring[i], ring[i + 1]);
+  }
+}
 /** Bygger 3D-modellen. Skulle noe ikke bli helt tett, prøves det på nytt med en annen forskyvning. */
 export function lagNett(s: Skilt) {
+  const bygg = (x: Skilt, i: number) => { const r = byggEn(x, i); for (const n of [r.plate, r.tekst, r.aksent]) if (!tett(n)) lapp(n); return r; };
   let r = bygg(s, 1);
-  for (let i = 2; i < 18 && ![r.plate, r.tekst, r.aksent].every(tett); i++) r = bygg(s, i);
+  for (let i = 2; i < 24 && ![r.plate, r.tekst, r.aksent].every(tett); i++) r = bygg(s, i);
   return r;
 }
 
-function bygg(s: Skilt, fro: number) {
+function byggEn(s: Skilt, fro: number) {
   const plate = new Nett(), tekst = new Nett(), aksent = new Nett();
   const hel = (p: P[]) => p.map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000] as P);
   const ring = (r: number) => s.skruer.map(([x, y]) => hel(ellipse(x, y, r, r, 40)));
@@ -69,20 +82,31 @@ function bygg(s: Skilt, fro: number) {
   const lommer = s.lommer.map((l): P[] => [[l.x, l.y], [l.x + l.b, l.y], [l.x + l.b, l.y + l.h], [l.x, l.y + l.h]]);
   // Noen bokstaver har kanter på nøyaktig samme linje, og da kan trekantene bomme på hverandre. En forskyvning på 2 tusendels mm løser det.
   let nr = fro * 1013;
-  const str = 0.0014 + 0.001 * Math.min(fro, 6);
+  const str = 0.0014 + 0.001 * (fro < 7 ? fro : 1 + (fro % 7));
   // Hjelper ikke det, fjernes også punkter som knapt flytter linjen
-  const eps = 0.008 * Math.max(0, fro - 4);
+  const eps = 0.004 * (Math.max(0, fro - 4) % 9);
   const glatt = (p: P[]) => { if (!eps) return p; const r = [...p]; for (let i = 0; i < r.length && r.length > 4;) { const a = r[(i + r.length - 1) % r.length], b = r[i], c = r[(i + 1) % r.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > 1e-6 && Math.abs((c[0] - a[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (c[1] - a[1])) / l < eps) r.splice(i, 1); else i++; } return r; };
   const rist = (p: P[]) => hel(glatt(p).map(([x, y]) => { nr++; return [x + str * Math.sin(nr * 12.9898), y + str * Math.sin(nr * 78.233)] as P; }));
   const deler = ([[tekst, s.relieff], [aksent, s.aksent]] as const).map(([n, f]) => [n, f.map((x) => ({ ytre: rist(x.ytre), hull: x.hull.map(rist) }))] as const);
   const [z0, z1] = s.innfelt ? [TYKKELSE - INNFELT, TYKKELSE] : [TYKKELSE, TYKKELSE + RELIEFF];
 
-  plate.lokk({ ytre: kant, hull: [...smaa, ...lommer] }, 0, false);
+  const ringen = s.ring ? [hel(ellipse(s.ring.x, s.ring.y, s.ring.r, s.ring.r, 40))] : [];
+  // Baksiden er speilvendt, så den leses riktig når skiltet snus
+  const speil = (p: P[]) => rist(p.map(([x, y]) => [-x, y] as P));
+  const bak = s.bak && s.innfelt ? ([[tekst, s.relieff], [aksent, s.aksent]] as const).map(([n, f]) => [n, f.map((x) => ({ ytre: speil(x.ytre), hull: x.hull.map(speil) }))] as const) : [];
+  if (bak.length) for (const f of rundt(kant, bak.flatMap(([, fl]) => fl), ringen)) plate.lokk(f, 0, false);
+  else plate.lokk({ ytre: kant, hull: [...smaa, ...lommer, ...ringen] }, 0, false);
+  for (const [n, flater] of bak) for (const f of flater) {
+    n.lokk(f, 0, false); n.lokk(f, INNFELT, true); plate.lokk(f, INNFELT, false);
+    n.vegg(f.ytre, 0, f.ytre, INNFELT, true); plate.vegg(f.ytre, 0, f.ytre, INNFELT, false);
+    for (const h of f.hull) { n.vegg(h, 0, h, INNFELT, false); plate.vegg(h, 0, h, INNFELT, true); }
+  }
+  for (const r of ringen) plate.vegg(r, 0, r, TYKKELSE, false);
   plate.vegg(kant, 0, kant, TYKKELSE, true);
   smaa.forEach((r, i) => { plate.vegg(r, 0, r, knekk, false); plate.vegg(r, knekk, store[i], TYKKELSE, false); });
   for (const l of lommer) { plate.vegg(l, 0, l, LOMME, false); plate.lokk({ ytre: l, hull: [] }, LOMME, false); }
-  if (s.innfelt) for (const f of rundt(kant, deler.flatMap(([, fl]) => fl), store)) plate.lokk(f, TYKKELSE, true);
-  else plate.lokk({ ytre: kant, hull: store }, TYKKELSE, true);
+  if (s.innfelt) for (const f of rundt(kant, deler.flatMap(([, fl]) => fl), [...store, ...ringen])) plate.lokk(f, TYKKELSE, true);
+  else plate.lokk({ ytre: kant, hull: [...store, ...ringen] }, TYKKELSE, true);
   for (const [n, flater] of deler) for (const f of flater) {
     n.lokk(f, z0, false); n.lokk(f, z1, true);
     n.vegg(f.ytre, z0, f.ytre, z1, true);

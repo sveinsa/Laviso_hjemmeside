@@ -1,7 +1,7 @@
 // Regler for varer, priser og frakt. Brukes både av nettsiden og av serveren,
 // slik at kunden alltid ser samme sum som serveren krever.
 import { beskrivUtsnitt, KARTFILAMENT, gyldigKart, kartmaal, lesUtsnitt, plater, type Karttype, type Utsnitt } from './kart';
-import { beskrivFare, erBla, fareMaal, lesFare, type Fareskilt } from './fareskilt';
+import { beskrivFare, erBla, fareMaal, FOR_HOYT, FOR_LITE, forHoyt, forLite, lesFare, type Fareskilt } from './fareskilt';
 import { beskriv, gyldigMaal, lesMaal, lesUtforming, skiltmaal, skiltPris, type Farge, type Utforming } from './skilt';
 
 export type Pakke = [number, number, number, number];
@@ -21,7 +21,7 @@ export interface Vare {
   /** Kunden velger område i kartvelgeren. utsnitt er størrelsene i km. */
   kart: boolean; utsnitt: number[];
   /** Tillegg i øre: per cm² skilt, eget bilde på skilt, sommerkart */
-  cm2: number; tilleggBilde: number; tilleggSommer: number; tilleggBygg: number; tilleggFasong: number; tilleggUnder: number; /** Egne mål på kart: største side i cm, fast del av prisen, og pris per ekstra plate */ maksMaal: number; start: number; skjot: number; karttype: Karttype;
+  cm2: number; tilleggBilde: number; tilleggSommer: number; tilleggBygg: number; tilleggFasong: number; tilleggUnder: number; tilleggTosidig: number; /** Egne mål på kart: største side i cm, fast del av prisen, og pris per ekstra plate */ maksMaal: number; start: number; skjot: number; karttype: Karttype;
   /** Mengderabatt: prosent fra og med et antall, stigende */
   rabatt: { fra: number; prosent: number }[];
   /** Filamentene en ferdig vare trenger. Vises bare til oss. */
@@ -61,7 +61,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     tilpasses: !!r.tilpasses, sporsmal: tekst(r.sporsmal), utsolgt: !!r.utsolgt,
     eksempel: !!r.eksempel, skjult: !!r.skjult, rekkefolge: Number(r.rekkefolge) || 100,
     kategorier, brukt: kategorier.includes(BRUKT),
-    cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
+    cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), tilleggTosidig: tilOre(r.tillegg_tosidig), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
     skilt, kart: r.verktoy === 'kart', fare: r.verktoy === 'fareskilt',
     rabatt: (Array.isArray(r.rabatt) ? r.rabatt : []).map((x) => ({ fra: Number(x?.fra), prosent: Number(x?.prosent) })).filter((x) => Number.isInteger(x.fra) && x.fra > 1 && x.prosent > 0 && x.prosent < 100).sort((a, b) => a.fra - b.fra),
     filament: (Array.isArray(r.filament) ? r.filament : []).map(tekst).filter(Boolean), ramme: !!r.ramme || r.verktoy === 'kart',
@@ -85,7 +85,7 @@ export const stykkpris = (v: Vare, ore: number, antall: number) => { const p = r
 
 /** Det kunden har laget i skiltbyggeren eller kartvelgeren, kontrollert. Gir en feilmelding hvis noe ikke stemmer. */
 export function lesEget(v: Vare, b: { valg?: string; skilt?: unknown; utsnitt?: unknown }): { data: Utforming | Utsnitt | Fareskilt; notat: string } | string {
-  if (v.fare) { const f = fareMaal(b.valg) ? lesFare(b.skilt) : `Velg størrelse for ${v.tittel}.`; return typeof f === 'string' ? f : { data: f, notat: beskrivFare(f) }; }
+  if (v.fare) { const mm = fareMaal(b.valg), f = mm ? lesFare(b.skilt) : `Velg størrelse for ${v.tittel}.`; return typeof f === 'string' ? f : forHoyt(mm!, f) ? FOR_HOYT : forLite(mm!, f) ? FOR_LITE : { data: f, notat: beskrivFare(f) }; }
   if (!lesMaal(b.valg ?? '')) return `Velg størrelse for ${v.tittel}.`;
   if (v.kart) { const u = lesUtsnitt(b.utsnitt, v.utsnitt, v.karttype, lesMaal(b.valg ?? '')); return typeof u === 'string' ? u : { data: u, notat: beskrivUtsnitt(u) }; }
   const s = lesUtforming(b.skilt, v.farger);
@@ -94,7 +94,7 @@ export function lesEget(v: Vare, b: { valg?: string; skilt?: unknown; utsnitt?: 
 /** Filamentene i det kunden har laget */
 function egneFilament(v: Vare, d: unknown): string[] {
   if (v.kart) return KARTFILAMENT[(d as Utsnitt).stil];
-  if (v.fare) { const f = d as Fareskilt; return erBla(f.motiv) ? ['Rød', 'Blå', 'Hvit', 'Svart'] : ['Rød', f.bunn === 'gul' ? 'Gul' : 'Hvit', 'Svart']; }
+  if (v.fare) { const f = d as Fareskilt; return erBla(f.motiv) ? ['Rød', 'Blå', ...(f.under ? (f.fast ? ['Hvit'] : ['Hvit', 'Svart']) : [])] : ['Rød', f.bunn === 'gul' ? 'Gul' : 'Hvit', 'Svart']; }
   const u = d as Utforming; return [u.bunn, u.farge, ...(u.symbol.startsWith('kunst-') ? [u.aksent] : [])];
 }
 /** Fast oppsett. X1C har fire plasser i AMS-en og tar skilt og rammer. P3C har fem verktøy og tar kart og alt med blått eller grått. */
@@ -122,6 +122,7 @@ export function prisdeler(v: Vare, b: { valg?: string; skilt?: object; utsnitt?:
   if (v.kart && b.utsnitt?.fasong && b.utsnitt.fasong !== 'firkant' && v.tilleggFasong) ut.push([b.utsnitt.fasong === 'rund' ? 'Rundt kart og ramme' : 'Sekskantet kart og ramme', v.tilleggFasong]);
   if (v.skilt && (b.skilt as { symbol?: string } | undefined)?.symbol === 'eget' && v.tilleggBilde) ut.push(['Tilpassing av eget bilde', v.tilleggBilde]);
   if (v.fare && (b.skilt as Fareskilt | undefined)?.under && v.tilleggUnder) ut.push(['Underskilt med egen tekst', v.tilleggUnder]);
+  if ((v.fare || v.skilt) && (b.skilt as { tosidig?: boolean } | undefined)?.tosidig && v.tilleggTosidig) ut.push(['Tosidig print', v.tilleggTosidig]);
   if (v.kart && b.utsnitt?.stil === 'sommer' && v.tilleggSommer) ut.push([`Sommerkart i fem farger${per}`, v.tilleggSommer * n]);
   if (v.kart && b.utsnitt?.stil === 'farger' && v.tilleggSommer) ut.push([`Kart i fem farger${per}`, v.tilleggSommer * n]);
   if (v.karttype === 'by' && b.utsnitt?.bygg && v.tilleggBygg) ut.push([`Bygninger i 3D${per}`, v.tilleggBygg * n]);

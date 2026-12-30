@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Camera, Plus, Upload, X } from 'lucide-react';
 import { finnValg, prisdeler, portoFor, regnUt, type Bestilt, type Vare } from '../../delt/butikk';
-import { FESTER, FORMER, gyldigMaal, KUNST, lesMaal, lesUtforming, MAKS_LINJER, MAKS_MAAL, MAKS_TEGN, MIN_B, MIN_H, PLASSER, SKRIFTER, skiltmaal, STILER, type Utforming } from '../../delt/skilt';
+import { FESTER, FORMER, gyldigMaal, KUNST, lesMaal, lesUtforming, MAKS_LINJER, MAKS_MAAL, MAKS_TEGN, MIN_B, MIN_H, PLASSER, SKRIFTER, skiltmaal, STILER, utenVeggfeste, type Utforming } from '../../delt/skilt';
 import { butikk } from '../innhold';
 import { Prisboks } from '../Prisboks';
 import { Vis3D } from '../vis3d';
@@ -176,8 +176,9 @@ export default function Skiltbygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt)
           <span className="ml-3 text-[15px]">{u.linjer.length} av {MAKS_LINJER} linjer</span>
         </fieldset>
         {u.linjer.length > 0 && <Valg navn="skrift" tittel="Skrift" valg={Object.entries(SKRIFTER) as [Utforming['skrift'], string][]} verdi={u.skrift} sett={(skrift) => sett({ skrift })} />}
-        <Valg navn="stil" tittel="Tekst og motiv" valg={Object.entries(STILER) as [Utforming['stil'], string][]} verdi={u.stil} sett={(stil) => sett({ stil })} />
-        <p className="mt-2 text-[15px]">{u.stil === 'opphoyd' ? 'Står 1 mm opp fra platen, og kan kjennes med fingeren.' : 'Ligger i flukt med platen, så skiltet er glatt og lett å tørke av.'}</p>
+        <Valg navn="stil" tittel="Tekst og motiv" valg={(Object.entries(STILER) as [Utforming['stil'], string][]).filter(([x]) => !u.tosidig || x === 'innfelt')} verdi={u.stil} sett={(stil) => sett({ stil })} />
+        <p className="mt-2 text-[15px]">{u.stil === 'opphoyd' ? 'Står 1 mm opp fra platen, og kan kjennes med fingeren.' : 'Ligger i flukt med platen, så skiltet er glatt og lett å tørke av.'}{u.tosidig && ' Tosidige skilt lages bare slik.'}</p>
+        <label className="mt-2 inline-flex items-center gap-2.5 min-h-11 cursor-pointer"><input type="checkbox" checked={!!u.tosidig} onChange={(e) => { const tosidig = e.target.checked; sett({ tosidig, ...(tosidig && { stil: 'innfelt', ...(!utenVeggfeste(u.feste) && { feste: 'uten' }) }) }); }} className="size-5 accent-gronn" /> Tosidig, med samme tekst og motiv bak</label>
 
         <fieldset className="mt-7">
           <legend className="font-semibold text-white">Motiv</legend>
@@ -228,8 +229,8 @@ export default function Skiltbygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt)
         <Farger navn="bunn" tittel="Farge på platen" v={v} verdi={u.bunn} sett={(bunn) => sett({ bunn })} />
         <Farger navn="farge" tittel="Farge på tekst og motiv" v={v} verdi={u.farge} sett={(farge) => sett({ farge })} />
         {harKunst && <Farger navn="aksent" tittel="Farge på detaljene i motivet" v={v} verdi={u.aksent} sett={(aksent) => sett({ aksent })} />}
-        <Valg navn="feste" tittel="Feste" valg={Object.entries(FESTER) as [Utforming['feste'], string][]} verdi={u.feste} sett={(feste) => { sett({ feste }); if (feste === 'tape') setVisning('bak'); else if (visning === 'bak') setVisning(utenGl ? 'foran' : '3d'); }} />
-        <p className="mt-2 text-[15px]">{u.feste === 'skruer' ? 'Forsenkede hull til 4 mm skruer med flatt hode.' : 'Spor på baksiden til 19 mm bred, dobbeltsidig monteringstape på minst 1 mm.'} Festemateriell følger ikke med.</p>
+        <Valg navn="feste" tittel="Feste" valg={(Object.entries(FESTER) as [Utforming['feste'], string][]).filter(([x]) => !u.tosidig || utenVeggfeste(x))} verdi={u.feste} sett={(feste) => { sett({ feste }); if (feste === 'tape') setVisning('bak'); else if (visning === 'bak') setVisning(utenGl ? 'foran' : '3d'); }} />
+        <p className="mt-2 text-[15px]">{u.feste === 'ring' ? 'Ett hull på 4 mm. Selve nøkkelringen følger ikke med.' : u.feste === 'uten' ? 'Uten hull og spor, til hylle eller egen montering.' : u.feste === 'skruer' ? 'Forsenkede hull til 4 mm skruer med flatt hode. Skruer følger ikke med.' : 'Spor på baksiden til 19 mm bred, dobbeltsidig monteringstape på minst 1 mm. Tape følger ikke med.'}</p>
 
         {ok && finnValg(v, valg) && <Prisboks deler={prisdeler(v, { valg, skilt: u })} frakt={portoFor(v, butikk, valg).ore} til={[]} />}
         <div className="mt-6">
