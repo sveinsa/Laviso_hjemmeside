@@ -3,6 +3,7 @@ import ClipperLib from 'clipper-lib';
 import earcut from 'earcut';
 import { hjorner, type Utsnitt } from '../../delt/kart';
 import { trekanter, type Del } from '../vis3d';
+import { overpass } from './osm';
 import { lagTak, type Hoydebilde } from './tak';
 
 export const BYPALETT = {
@@ -41,25 +42,21 @@ let sist: { n: string; d: Bydata } | undefined;
 export async function hentBy(u: Utsnitt, signal: AbortSignal): Promise<Bydata> {
   const h = hjorner(u), n = [h.s, h.v, h.n, h.o].map((x) => x.toFixed(5)).join();
   if (sist?.n === n) return sist.d;
-  const a = new AbortController(), t = setTimeout(() => a.abort(), 20_000); signal.addEventListener('abort', () => a.abort());
   const felt = ['way["building"]', 'relation["building"]["type"="multipolygon"]', `way["highway"~"^(${Object.keys(VEGBREDDE).join('|')})$"]`, 'way["railway"~"^(rail|tram|light_rail)$"]', 'way["natural"="water"]', 'relation["natural"="water"]', 'way["leisure"~"^(park|garden|pitch)$"]', 'relation["leisure"="park"]', 'way["landuse"~"^(grass|forest|cemetery|recreation_ground)$"]', 'way["natural"="wood"]'];
-  try {
-    const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', signal: a.signal, body: new URLSearchParams({ data: `[out:json][timeout:18];(${felt.map((f) => `${f}(${n});`).join('')});out geom qt 14000;` }) });
-    if (!r.ok) throw new Error('OpenStreetMap svarer ikke');
-    const my = 111_320, mx = my * Math.cos((u.lat * Math.PI) / 180), pkt = (g: any[]): P[] => (g ?? []).filter(Boolean).map((p) => [(p.lon - u.lon) * mx, (p.lat - u.lat) * my]);
-    const d: Bydata = { bygg: [], veger: [], park: [], vann: [] };
-    for (const e of (await r.json()).elements ?? []) {
-      const g = e.tags ?? {};
-      if (g.highway || g.railway) { if (g.tunnel === 'yes' || g.tunnel === 'building_passage' || g.area === 'yes') continue; d.veger.push({ p: pkt(e.geometry), b: g.railway ? 4 : VEGBREDDE[g.highway] ?? 5 }); continue; }
-      const ytre = e.type === 'relation' ? ringer((e.members ?? []).filter((m: any) => m.role !== 'inner' && m.geometry).map((m: any) => pkt(m.geometry))) : ringer([pkt(e.geometry)]);
-      const hull = e.type === 'relation' ? ringer((e.members ?? []).filter((m: any) => m.role === 'inner' && m.geometry).map((m: any) => pkt(m.geometry))) : [];
-      if (!ytre.length) continue;
-      if (g.building) { if (g.building !== 'no' && g.location !== 'underground') d.bygg.push({ ytre, hull, h: hoyde(g), landemerke: /^(church|cathedral|chapel|castle)$/.test(g.building) || !!g.historic || g.tourism === 'museum' }); }
-      else (g.natural === 'water' ? d.vann : d.park).push({ ytre, hull });
-    }
-    sist = { n, d };
-    return d;
-  } finally { clearTimeout(t); }
+  const svar = await overpass(`[out:json][timeout:18];(${felt.map((f) => `${f}(${n});`).join('')});out geom qt 14000;`, signal);
+  const my = 111_320, mx = my * Math.cos((u.lat * Math.PI) / 180), pkt = (g: any[]): P[] => (g ?? []).filter(Boolean).map((p) => [(p.lon - u.lon) * mx, (p.lat - u.lat) * my]);
+  const d: Bydata = { bygg: [], veger: [], park: [], vann: [] };
+  for (const e of svar) {
+    const g = e.tags ?? {};
+    if (g.highway || g.railway) { if (g.tunnel === 'yes' || g.tunnel === 'building_passage' || g.area === 'yes') continue; d.veger.push({ p: pkt(e.geometry), b: g.railway ? 4 : VEGBREDDE[g.highway] ?? 5 }); continue; }
+    const ytre = e.type === 'relation' ? ringer((e.members ?? []).filter((m: any) => m.role !== 'inner' && m.geometry).map((m: any) => pkt(m.geometry))) : ringer([pkt(e.geometry)]);
+    const hull = e.type === 'relation' ? ringer((e.members ?? []).filter((m: any) => m.role === 'inner' && m.geometry).map((m: any) => pkt(m.geometry))) : [];
+    if (!ytre.length) continue;
+    if (g.building) { if (g.building !== 'no' && g.location !== 'underground') d.bygg.push({ ytre, hull, h: hoyde(g), landemerke: /^(church|cathedral|chapel|castle)$/.test(g.building) || !!g.historic || g.tourism === 'museum' }); }
+    else (g.natural === 'water' ? d.vann : d.park).push({ ytre, hull });
+  }
+  sist = { n, d };
+  return d;
 }
 
 /** Kartet som males på terrenget. mm er lengste side på modellen. */

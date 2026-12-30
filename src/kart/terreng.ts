@@ -2,6 +2,7 @@
 import { avstand, halv, hjorner, lengde, omriss, type Flate, type Utsnitt } from '../../delt/kart';
 import { flate, trekanter, type Del } from '../vis3d';
 import { bykart, BYPALETT, byggDeler, hentBy, type Bydata } from './by';
+import { overpass } from './osm';
 import { hentTak, type Hoydebilde } from './tak';
 
 /** Fargene i modellen. Med den svarte rammen blir det høyst sju. */
@@ -38,11 +39,9 @@ async function hoyder(u: Utsnitt, signal: AbortSignal) {
 
 /** Skiløyper fra OpenStreetMap. Svarer ikke tjenesten, brukes Kartverkets løyper. */
 async function loyper(u: Utsnitt, signal: AbortSignal): Promise<[number, number][][] | null> {
-  const h = hjorner(u), a = new AbortController(), t = setTimeout(() => a.abort(), 9000); signal.addEventListener('abort', () => a.abort());
+  const h = hjorner(u), a = new AbortController(), t = setTimeout(() => a.abort(), 16_000); signal.addEventListener('abort', () => a.abort());
   try {
-    const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', signal: a.signal, body: new URLSearchParams({ data: `[out:json][timeout:8];way["piste:type"="nordic"](${[h.s, h.v, h.n, h.o].map((x) => x.toFixed(4)).join()});out geom qt 3000;` }) });
-    if (!r.ok) return null;
-    return ((await r.json()).elements ?? []).map((e: any) => (e.geometry ?? []).map((p: any) => [p.lat, p.lon]));
+    return (await overpass(`[out:json][timeout:8];way["piste:type"="nordic"](${[h.s, h.v, h.n, h.o].map((x) => x.toFixed(4)).join()});out geom qt 3000;`, a.signal)).map((e) => (e.geometry ?? []).map((p: any) => [p.lat, p.lon]));
   } catch { return null; } finally { clearTimeout(t); }
 }
 
