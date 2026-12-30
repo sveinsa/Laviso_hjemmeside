@@ -11,6 +11,12 @@ filament:
 kategorier:
   - 3D-kart
 bilder:
+  - bilder/butikk/sjusjoen-bord.jpg
+  - bilder/butikk/sjusjoen-skra.jpg
+  - bilder/butikk/sjusjoen-slakt.jpg
+  - bilder/butikk/sjusjoen-lav.jpg
+  - bilder/butikk/sjusjoen-fotter.jpg
+  - bilder/butikk/sjusjoen-bak.jpg
   - bilder/butikk/sjusjoen.jpg
   - bilder/butikk/sjusjoen-front.jpg
   - bilder/butikk/sjusjoen-side.jpg
