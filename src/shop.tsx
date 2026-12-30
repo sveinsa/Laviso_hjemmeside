@@ -299,6 +299,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
           <div className="mt-5">
             {status?.apen ? (sender ? <p role="status" className="py-3 text-white">Åpner Vipps …</p> : <VippsKnapp klikk={betal} />)
               : <button disabled className="knapp w-full bg-[#333630] text-[#b4b8b0] cursor-default!">{status === undefined ? 'Et øyeblikk …' : 'Betaling er ikke åpnet ennå'}</button>}
+            {status && !status.apen && <p className="mt-3">{butikk.apning}</p>}
           </div>
           <p role="alert" className="mt-3 text-[#ff8a7d] empty:hidden">{feil}</p>
           <p className="mt-3 text-[15px]">Du forplikter deg til å betale når du godkjenner i Vipps. Beløpet trekkes først når varen er sendt eller hentet.</p>
@@ -479,7 +480,7 @@ function Butikk() {
           </nav>
         </div>
       </header>
-      {ute && <p className="bg-[#262924] text-white text-center px-5 py-2.5 text-[15px]">{status?.apen ? 'Testmodus. Ingen kjøp her er ekte.' : `Nettbutikken åpner snart.${varer.some((v) => v.eksempel) ? ' Varer merket «Eksempel» kan ikke kjøpes.' : ''}`}</p>}
+      {ute && <p className="bg-[#262924] text-white text-center px-5 py-2.5 text-[15px]">{status?.apen ? 'Testmodus. Ingen kjøp her er ekte.' : `${butikk.apning}${varer.some((v) => v.eksempel) ? ' Varer merket «Eksempel» kan ikke kjøpes.' : ''}`}</p>}
       <main className="bredde grow py-10 md:py-16">{innhold}</main>
       <footer className={`${strek} py-10 text-[15px]`}>
         <div className="bredde flex flex-wrap justify-between gap-x-10 gap-y-5">
