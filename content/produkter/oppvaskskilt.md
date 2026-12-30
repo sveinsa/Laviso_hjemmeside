@@ -17,8 +17,10 @@ kategorier:
   - Skilt
 animasjon: bilder/butikk/oppvaskskilt.gif
 bilder:
-  - bilder/butikk/oppvaskskilt.jpg
+  - bilder/butikk/oppvaskskilt-vask.jpg
   - bilder/butikk/oppvaskskilt-skittent.jpg
+  - bilder/butikk/oppvaskskilt-skra.jpg
+  - bilder/butikk/oppvaskskilt-side.jpg
 pakke_lengde: 14
 pakke_bredde: 7
 pakke_hoyde: 4
@@ -36,4 +38,4 @@ Skyveren dekker ett ord om gangen og stopper med et lite klikk. Skiltet heller l
 - Festes med dobbeltsidig tape i et spor på baksiden. Bruk fuktbestandig skumtape på 19 mm. Tapen følger ikke med.
 - Printet i PLA. Fest det unna dampen fra døra, siden varme kan gjøre plasten myk.
 
-Bildene er laget fra 3D-tegningen av skiltet.
+Bildene viser det ferdige skiltet. Animasjonen er laget fra 3D-tegningen.
