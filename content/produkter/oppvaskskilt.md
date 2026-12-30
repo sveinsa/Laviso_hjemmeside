@@ -1,7 +1,7 @@
 ---
 tittel: Statusskilt til oppvaskmaskinen
 pris: 149
-kort: Skyv mellom «Vask pågår» og «Skittent»
+kort: Slutt på å lure på om koppen kan settes inn
 kategorier:
   - Nyttige ting
   - Skilt
@@ -15,7 +15,9 @@ pakke_hoyde: 4
 pakke_vekt: 0.1
 rekkefolge: 5.7
 ---
-Er oppvasken ren eller skitten? Skyv til siden, så ser alle i huset om maskinen vasker eller kan fylles.
+Du er på kontoret og skal sette koppen i oppvaskmaskinen. Er det rent eller skittent der inne?
+
+Her er en enkel løsning på et evig spørsmål. Skyv til «Skittent» når maskinen kan fylles, og til «Vask pågår» når den er satt i gang. Så vet alle på kontoret eller i huset hva som gjelder.
 
 Skyveren dekker ett ord om gangen og stopper med et lite klikk. Skiltet heller litt oppover, så det er lett å lese når du står foran maskinen. Eget design.
 
