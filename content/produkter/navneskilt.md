@@ -23,15 +23,11 @@ farger:
   - navn: Grå
     hex: "#8a8d8c"
   - navn: Rød
-    hex: "#b3261e"
+    hex: "#c8281e"
   - navn: Blå
-    hex: "#1f4e8c"
-  - navn: Grønn
-    hex: "#2f6b3a"
+    hex: "#1f5fae"
   - navn: Gul
-    hex: "#f0b91d"
-  - navn: Brun
-    hex: "#6b4630"
+    hex: "#f0c81d"
 tilpasses: true
 rekkefolge: 5
 ---
