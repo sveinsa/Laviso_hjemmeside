@@ -1,6 +1,8 @@
 // Gjør en utforming om til former i millimeter. Forhåndsvisningen og 3MF-filen bruker de samme formene.
 import ClipperLib from 'clipper-lib';
 import { STORRELSER, type Utforming } from '../../delt/skilt';
+import type { Fareskilt } from '../../delt/fareskilt';
+import faretegninger from './fareskilt.json';
 import kunst from './kunst.json';
 import symboler from './symboler.json';
 
@@ -65,6 +67,43 @@ function utenRette(p: any[]): any[] {
   return p;
 }
 const vask = (p: any[]): P[] => ut(utenRette(ClipperLib.Clipper.CleanPolygon(p, 15)));
+
+const tilFlater = (sti: any[], bort: any[] = []): Flate[] => {
+  const c = new ClipperLib.Clipper(), tre = new ClipperLib.PolyTree(), nz = ClipperLib.PolyFillType.pftNonZero;
+  c.StrictlySimple = true;
+  c.AddPaths(sti, ClipperLib.PolyType.ptSubject, true); if (bort.length) c.AddPaths(bort, ClipperLib.PolyType.ptClip, true);
+  c.Execute(bort.length ? ClipperLib.ClipType.ctDifference : ClipperLib.ClipType.ctUnion, tre, nz, nz);
+  return ClipperLib.JS.PolyTreeToExPolygons(tre)
+    .map((e: any) => ({ ytre: vask(e.outer), hull: e.holes.map(vask).filter((q: P[]) => q.length > 2 && areal([inn(q)]) > 0.12) }))
+    .filter((f: Flate) => f.ytre.length > 2 && areal([inn(f.ytre)]) > 0.3);
+};
+
+/** Fareskilt: rød trekant, lys bunn (filament 2) og svart motiv (filament 3), alt i flukt. Tegningene er 1000 brede med origo midt på grunnlinjen. */
+const HOYDE = 875.6, INDRE: P[] = [[-343.6, -105.2], [343.6, -105.2], [0, -700.3]];
+const TREKANT = (() => {
+  const p: P[] = [], R = 35;
+  for (const [cx, cy, fra] of [[465, -35, -30], [-465, -35, 90], [0, -840.6, 210]]) for (let i = 0; i <= 20; i++) { const v = ((fra + i * 6) * Math.PI) / 180; p.push([cx + R * Math.cos(v), cy + R * Math.sin(v)]); }
+  return p;
+})();
+export function lagFareskilt(S1: number, f: Fareskilt): Skilt {
+  const k = S1 / 1000, mm = (p: P[]) => p.map(([x, y]) => [x * k, (y + HOYDE / 2) * k] as P);
+  let motiv: P[][];
+  if (f.motiv.startsWith('kunst-')) {
+    // Egne motiver skaleres så de fyller mest mulig av trekanten
+    const { p } = (kunst as unknown as Record<string, { p: P[][] }>)[f.motiv.slice(6)], b = boks(p), midt = (b.x0 + b.x1) / 2, helning = 343.6 / 595.1, bunn = 34;
+    const z = Math.min(...p.flat().map(([x, y]) => (343.6 - bunn * helning - 30) / (Math.abs(x - midt) + (b.y1 - y) * helning)));
+    motiv = p.map((q) => q.map(([x, y]) => [(x - midt) * z, -105.2 - bunn + (y - b.y1) * z] as P));
+  } else motiv = (faretegninger as unknown as Record<string, P[][]>)[f.motiv];
+  const partall = !f.motiv.startsWith('kunst-'), hel = slaSammen(motiv.map(mm), partall);
+  // Lyse sprekker som er for smale til å printes, lukkes. Det samme gjelder svarte streker.
+  const svart = aapne(flytt(flytt(hel, 0.21), -0.21), 0.4);
+  const skruer: P[] = f.feste === 'skruer' ? mm([[-435, -52], [435, -52], [0, -806]]) : [];
+  const lommer: Skilt['lommer'] = [], h = HOYDE * k;
+  if (f.feste === 'tape') for (const fra of S1 >= 150 ? [9, 9 + S1 * 0.3] : [9]) {
+    const lb = 2 * Math.floor(((h - fra - 20) / Math.tan(Math.PI / 3) - 5)); lommer.push({ x: -lb / 2, y: h / 2 - fra - 20, b: lb, h: 20 });
+  }
+  return { b: S1, h, plate: mm(TREKANT), skruer, lommer, relieff: tilFlater([inn(mm(INDRE))], flytt(svart, 0.05)), aksent: tilFlater(svart), innfelt: true, feil: areal(svart) < areal(hel) * 0.86 ? 'Motivet får for små detaljer i denne størrelsen. Velg et større skilt.' : '' };
+}
 
 export function lagSkilt(b: number, h: number, u: Utforming, skrift: Skrift): Skilt {
   const plate = omriss(b, h, u.form);
@@ -159,15 +198,6 @@ export function lagSkilt(b: number, h: number, u: Utforming, skrift: Skrift): Sk
   }
   if (u.kant) relieff.push(omriss(b, h, u.form, 1.6), [...omriss(b, h, u.form, 3.2)].reverse());
 
-  const tilFlater = (sti: any[], bort: any[] = []): Flate[] => {
-    const c = new ClipperLib.Clipper(), tre = new ClipperLib.PolyTree(), nz = ClipperLib.PolyFillType.pftNonZero;
-    c.StrictlySimple = true;
-    c.AddPaths(sti, ClipperLib.PolyType.ptSubject, true); if (bort.length) c.AddPaths(bort, ClipperLib.PolyType.ptClip, true);
-    c.Execute(bort.length ? ClipperLib.ClipType.ctDifference : ClipperLib.ClipType.ctUnion, tre, nz, nz);
-    return ClipperLib.JS.PolyTreeToExPolygons(tre)
-      .map((e: any) => ({ ytre: vask(e.outer), hull: e.holes.map(vask).filter((q: P[]) => q.length > 2 && areal([inn(q)]) > 0.12) }))
-      .filter((f: Flate) => f.ytre.length > 2 && areal([inn(f.ytre)]) > 0.3);
-  };
   // Alt av én farge blir én ren form uten overlapp
   const aksent = aksentStier.length ? tilFlater(aksentStier) : [];
   return { b, h, plate, skruer, lommer, relieff: tilFlater(relieff.map(inn), aksentStier.length ? flytt(aksentStier, 0.05) : []), aksent, innfelt: u.stil === 'innfelt', feil };

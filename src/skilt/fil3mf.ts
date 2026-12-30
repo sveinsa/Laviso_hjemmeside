@@ -96,17 +96,17 @@ function bygg(s: Skilt, fro: number) {
 }
 
 const trygg = (s: string) => s.replace(/[<>&"']/g, '');
-export function lag3mf(s: Skilt, farger: { bunn: string; farge: string; aksent: string }): Uint8Array {
+export function lag3mf(s: Skilt, farger: { bunn: string; farge: string; aksent: string }, tittel = 'Navneskilt', navn = ['Plate', 'Tekst og motiv', 'Aksent']): Uint8Array {
   const nett = lagNett(s);
-  const deler = ([[nett.plate, `Plate, ${farger.bunn}`], [nett.tekst, `Tekst og motiv, ${farger.farge}`], [nett.aksent, `Aksent, ${farger.aksent}`]] as const).filter(([n]) => n.t.length).map(([n, navn], i) => ({ n, navn: trygg(navn), id: i + 1 }));
+  const deler = ([[nett.plate, `${navn[0]}, ${farger.bunn}`], [nett.tekst, `${navn[1]}, ${farger.farge}`], [nett.aksent, `${navn[2]}, ${farger.aksent}`]] as const).filter(([n]) => n.t.length).map(([n, navn], i) => ({ n, navn: trygg(navn), id: i + 1 }));
   const hode = '<?xml version="1.0" encoding="UTF-8"?>\n';
   const del = (id: number, navn: string, f: number) => `<part id="${id}" subtype="normal_part"><metadata key="name" value="${navn}"/><metadata key="extruder" value="${f}"/></part>`;
   const filer = {
     '[Content_Types].xml': `${hode}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`,
     '_rels/.rels': `${hode}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`,
     // Midt på en byggeplate på 256 × 256 mm
-    '3D/3dmodel.model': `${hode}<model unit="millimeter" xml:lang="nb-NO" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">Navneskilt</metadata><metadata name="Designer">Sæterbø Foto &amp; Print, laviso.no</metadata><resources>${deler.map((d) => d.n.xml(d.id, d.navn)).join('')}<object id="9" type="model" name="Navneskilt"><components>${deler.map((d) => `<component objectid="${d.id}"/>`).join('')}</components></object></resources><build><item objectid="9" transform="1 0 0 0 1 0 0 0 1 128 128 0"/></build></model>`,
-    'Metadata/model_settings.config': `${hode}<config><object id="9"><metadata key="name" value="Navneskilt"/><metadata key="extruder" value="1"/>${deler.map((d) => del(d.id, d.navn, d.id)).join('')}</object></config>`,
+    '3D/3dmodel.model': `${hode}<model unit="millimeter" xml:lang="nb-NO" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">${tittel}</metadata><metadata name="Designer">Sæterbø Foto &amp; Print, laviso.no</metadata><resources>${deler.map((d) => d.n.xml(d.id, d.navn)).join('')}<object id="9" type="model" name="${tittel}"><components>${deler.map((d) => `<component objectid="${d.id}"/>`).join('')}</components></object></resources><build><item objectid="9" transform="1 0 0 0 1 0 0 0 1 128 128 0"/></build></model>`,
+    'Metadata/model_settings.config': `${hode}<config><object id="9"><metadata key="name" value="${tittel}"/><metadata key="extruder" value="1"/>${deler.map((d) => del(d.id, d.navn, d.id)).join('')}</object></config>`,
   };
   return zipSync(Object.fromEntries(Object.entries(filer).map(([k, v]) => [k, strToU8(v)])), { level: 6 });
 }

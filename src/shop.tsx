@@ -23,6 +23,9 @@ const kategorier = [...new Set(varer.flatMap((v) => v.kategorier))].sort((a, b) 
 const Skiltbygger = lazy(() => import('./skilt/Skiltbygger'));
 const Skiltbilde = lazy(() => import('./skilt/Skiltbygger').then((m) => ({ default: m.Skiltbilde })));
 
+const Farebygger = lazy(() => import('./skilt/Farebygger'));
+const Farebilde = lazy(() => import('./skilt/Farebygger').then((m) => ({ default: m.Farebilde })));
+
 const Kartvelger = lazy(() => import('./kart/Kartvelger'));
 const Kartbilde = lazy(() => import('./kart/Kartvelger').then((m) => ({ default: m.Kartbilde })));
 
@@ -120,7 +123,7 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
       <Tilbake />
       {egen(v) ? (
         <Suspense fallback={<p className="mt-10 min-h-[60vh]">Åpner {v.kart ? 'kartet' : 'skiltbyggeren'} …</p>}>
-          {v.kart ? <Kartvelger v={v} leggI={leggI} /> : <Skiltbygger v={v} leggI={leggI} />}
+          {v.kart ? <Kartvelger v={v} leggI={leggI} /> : v.fare ? <Farebygger v={v} leggI={leggI} /> : <Skiltbygger v={v} leggI={leggI} />}
           <div className="mt-10 grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-6"><Tekst html={v.html} /><Fakta v={v} /></div>
         </Suspense>
       ) : <div className="mt-6 grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-8 items-start">
@@ -216,7 +219,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
       for (const b of kurv) {
         const v = varer.find((x) => x.id === b.id)!;
         if (!egen(v)) { linjer.push(b); continue; }
-        const filer = await (v.kart ? await import('./kart/Kartvelger') : await import('./skilt/Skiltbygger')).lagFiler(v, b);
+        const filer = await (v.kart ? await import('./kart/Kartvelger') : v.fare ? await import('./skilt/Farebygger') : await import('./skilt/Skiltbygger')).lagFiler(v, b);
         linjer.push({ id: b.id, valg: b.valg, antall: b.antall, skiltId: (await api('skilt', { id: b.id, valg: b.valg, skilt: b.skilt, utsnitt: b.utsnitt, ...filer })).id });
       }
       location.href = (await api('ordre', { linjer, levering, godtatt, sum: u.sum })).url;
@@ -234,7 +237,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
             const l = regnUt([b], levering, varer, butikk);
             return (
               <li key={i} className={`py-5 ${strek} grid grid-cols-[88px_1fr] sm:grid-cols-[120px_1fr] gap-x-5`}>
-                {egen(v) ? <Suspense fallback={<span />}>{v.kart ? <Kartbilde v={v} b={b} /> : <Skiltbilde v={v} b={b} />}</Suspense> : <img src={bilde(v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#282b26]" />}
+                {egen(v) ? <Suspense fallback={<span />}>{v.kart ? <Kartbilde v={v} b={b} /> : v.fare ? <Farebilde v={v} b={b} /> : <Skiltbilde v={v} b={b} />}</Suspense> : <img src={bilde(v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#282b26]" />}
                 <div>
                   <div className="flex items-start justify-between gap-3 text-white">
                     <a href={`#vare/${v.id}`} className="font-semibold text-lg leading-snug hover:underline underline-offset-4">{v.tittel}</a>
