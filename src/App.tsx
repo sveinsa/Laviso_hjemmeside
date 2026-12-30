@@ -206,8 +206,8 @@ export function App() {
               <a href="#kontakt" className="knapp ramme bg-black/60">Spør om 3D-print</a>
             </div>
           </div>
-          <div className="lg:col-span-2 grid gap-x-8 gap-y-8 sm:grid-cols-3 lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
-            <div className="order-last sm:col-span-3 lg:col-span-1 lg:order-none self-start">
+          <div className="lg:col-span-2 grid grid-cols-3 gap-x-3 sm:gap-x-8 gap-y-8 lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
+            <div className="order-last col-span-3 lg:col-span-1 lg:order-none self-start">
               <h3 className="text-white text-xl font-semibold">Dette kan lages</h3>
               <ul className="mt-3">
                 {printliste.map((t) => <li key={t} className="py-1.5 leading-snug border-t border-[#454941]">{t}</li>)}
@@ -215,9 +215,9 @@ export function App() {
               <p className="pt-3 border-t border-[#454941]">{print3d.pris}</p>
             </div>
             {printbilder.slice(1).map((b) => {
-              const img = <img src={bilde(b.bilde)} alt={b.bildetekst} loading="lazy" className="w-full aspect-[4/3] object-cover rounded-md" />;
+              const img = <img src={bilde(b.bilde)} alt={b.bildetekst} loading="lazy" className="w-full aspect-square sm:aspect-[4/3] object-cover rounded-md" />;
               return b.lenke
-                ? <a key={b.bilde} href={`./${String(b.lenke).replace(/^\.?\//, '')}`} className="group block">{img}<span className="mt-3 inline-block text-white underline underline-offset-4 decoration-gronn group-hover:text-gronn">{b.lenketekst || 'Se mer'}</span></a>
+                ? <a key={b.bilde} href={`./${String(b.lenke).replace(/^\.?\//, '')}`} className="group block">{img}<span className="mt-2 sm:mt-3 inline-block text-[15px] sm:text-base leading-snug text-white underline underline-offset-4 decoration-gronn group-hover:text-gronn">{b.lenketekst || 'Se mer'}</span></a>
                 : <div key={b.bilde}>{img}</div>;
             })}
           </div>
