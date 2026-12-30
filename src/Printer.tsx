@@ -93,7 +93,7 @@ export function PrintStille() {
       if (b === sist) return; sist = b;
       l.width = b * tetthet; l.height = h * tetthet;
       const c = l.getContext('2d')!; c.scale(tetthet, tetthet); c.lineWidth = 1.6;
-      const kurver = lagKurver(b, h, 4211), skilt = b >= 1000 ? [...lagSkilt(b * 0.69, 218, 138, 0), ...lagSkilt(b * 0.9, 268, 112, 1)] : [];
+      const kurver = lagKurver(b, h, 4211), skilt = b >= 1000 ? [...lagSkilt(b * 0.69, 218, 138, 0), ...lagSkilt(b * 0.9, 236, 112, 1)] : [];
       tegnStreker(c, [...kurver, ...skilt]);
       if (b >= 1000) {
         // Hodet står på en ekte kurve mellom skiltene
