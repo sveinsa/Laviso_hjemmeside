@@ -219,6 +219,9 @@ content:
       - { name: ingress, label: Innledning, type: text }
       - { name: produksjon, label: Om produksjonstid, type: text, description: Vises i nettbutikken og ved varer du lager selv når varen ikke har egen leveringstid. }
       - { name: hobby, label: Om driften, type: text, description: Vises i nettbutikken og ved varer du lager selv. }
+      - { name: materiale, label: Om materialet, type: text, description: Vises ved alle varer du lager selv. Tomt felt skjuler linjen. }
+      - { name: materiale_lenke, label: Om materialet - lenke, type: string }
+      - { name: materiale_lenketekst, label: Om materialet - tekst på lenken, type: string }
       - { name: frakt_liten, label: Porto - Norgespakke liten, type: number, required: true, description: "Inntil 5 kg og 35 × 25 × 12 cm. Prisene står på posten.no/priser. Nettbutikken velger pakke ut fra mål og vekt på varene." }
       - { name: frakt_stor_10, label: Porto - Norgespakke stor 0-10 kg, type: number, required: true }
       - { name: frakt_stor_25, label: Porto - Norgespakke stor 10-25 kg, type: number, required: true }

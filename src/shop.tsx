@@ -98,6 +98,7 @@ function Fakta({ v }: { v: Vare }) {
     <ul className="mt-4">
         {v.brukt && <li className={`py-2.5 ${strek}`}>Finnes i ett eksemplar. Selges uten garanti. Reklamasjonsretten din etter loven gjelder.</li>}
         {(v.leveringstid || !v.brukt) && <li className={`py-2.5 ${strek}`}>{[v.leveringstid || butikk.produksjon, !v.brukt && butikk.hobby].filter(Boolean).join(' ')}</li>}
+        {!v.brukt && butikk.materiale && <li className={`py-2.5 ${strek}`}>{butikk.materiale}{butikk.materiale_lenke && <> <a href={butikk.materiale_lenke} target="_blank" rel="noopener" className="text-white underline underline-offset-4">{butikk.materiale_lenketekst || 'Les mer'}</a></>}</li>}
         <li className={`py-2.5 ${strek}`}>Sending i posten {(v.valg.length > 1 || !fraPris(v)) && 'fra '}{kr(portoFor(v, butikk).ore)}, eller {String(butikk.henting_navn).toLowerCase().replace('byåsen', 'Byåsen')} gratis</li>
         <li className={`py-2.5 ${strek}`}>{v.tilpasses ? 'Lages spesielt til deg, og har derfor ikke vanlig angrerett' : '14 dagers angrerett'}</li>
       {v.garanti && <li className={`py-2.5 ${strek} text-white`}>{v.garanti}</li>}
