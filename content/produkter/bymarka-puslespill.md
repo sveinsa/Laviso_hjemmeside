@@ -1,6 +1,7 @@
 ---
 tittel: Bymarka som puslespill
 pris: 399
+lager: 1
 kort: Kartet over Bymarka, delt i brikker
 filament:
   - Hvit

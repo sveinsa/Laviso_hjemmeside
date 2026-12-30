@@ -1,6 +1,7 @@
 ---
 tittel: Statusskilt til oppvaskmaskinen
 pris: 149
+lager: 10
 rabatt:
   - fra: 4
     prosent: 10

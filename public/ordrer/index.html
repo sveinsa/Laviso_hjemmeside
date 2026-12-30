@@ -10,6 +10,7 @@ main{max-width:860px;margin:auto;padding:32px 20px 80px}h1{font-size:32px;margin
 ul{padding-left:20px;margin:12px 0}.k{white-space:pre-line}.obs{background:#1b1d1a;color:#fff;border-radius:10px;padding:14px 18px}
 button,input{font:inherit;min-height:46px;border-radius:8px;padding:0 18px}button{border:1px solid #1b1d1a;background:#fff;color:#1b1d1a;cursor:pointer}
 button.p{background:#1b1d1a;color:#fff}input{border:1px solid #8d8a80;width:100%}form{max-width:460px;display:grid;gap:12px}.v{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.l{display:grid;grid-template-columns:1fr 90px auto;gap:10px;align-items:center;margin-top:12px}.l input{padding:0 10px}
 [hidden]{display:none!important}#m{min-height:26px;color:#a3271b}.s{font-weight:600}
 </style>
 </head>
@@ -29,10 +30,13 @@ async function last(){const d=await api('ordrer');$('inn').hidden=true;const ut=
   if(d.mangler.length)ut.append(el('p','Nettbutikken er stengt. Dette mangler: '+d.mangler.join(', ')+'.','obs'));
   for(const a of d.angre.filter(a=>!a.ferdig)){const b=el('div',null,'o');b.append(el('h2','Angrer kjøp: '+a.ref),el('p',`${a.navn}, ${a.epost}, mottatt ${new Date(a.mottatt).toLocaleString('nb-NO')}`),el('p',a.melding));
     if(!a.treff)b.append(el('p','Ordrenummer og e-post passer ikke sammen. Sjekk med kunden.','s'));const v=el('div',null,'v');v.append(knapp('Merk som behandlet',()=>api('angre/'+a.id,{})));b.append(v);ut.append(b)}
+  if(d.lager.length){const b=el('div',null,'o');b.append(el('h2','Lager'));for(const x of d.lager){const r=el('div',null,'l'),i=el('input');i.type='number';i.step=1;i.value=x.antall;i.setAttribute('aria-label','Antall på lager, '+x.tittel);
+    const t=el('span',x.tittel);if(x.antall<0)t.append(el('div',`${-x.antall} må lages`,'s'));r.append(t,i,knapp('Lagre',()=>{if(!/^-?\d+$/.test(i.value))throw Error('Skriv antallet som et helt tall.');return api('lager/'+x.id,{antall:+i.value,fra:x.antall})}));b.append(r)}
+    b.append(el('p','Tallet går ned når noen betaler, og opp igjen når du kansellerer. Skriv nytt tall når du har printet flere.'));ut.append(b)}
   if(!d.ordrer.length)ut.append(el('p','Ingen ordrer ennå.'));
   for(const o of d.ordrer){const b=el('div',null,'o'),r=el('div',null,'rad');r.append(el('h2',o.kunde.navn||'Uten navn'),el('span',navn[o.status]||o.status,'s'));
     b.append(r,el('div',`${new Date(o.opprettet).toLocaleString('nb-NO')} · ${o.ref}${o.miljo==='test'?' · test':''}`));
-    const u=el('ul');for(const l of o.linjer)u.append(el('li',`${l.antall} × ${l.tittel}${l.valg?', '+l.valg:''}: ${kr(l.sum)}${l.notat?' – '+l.notat:''}${l.filament?' – filament: '+l.filament.join(', ').toLowerCase()+(l.ramme?', og ramme i svart og hvit':''):''}`));b.append(u);
+    const u=el('ul');for(const l of o.linjer)u.append(el('li',`${l.antall} × ${l.tittel}${l.valg?', '+l.valg:''}: ${kr(l.sum)}${l.notat?' – '+l.notat:''}${l.lages===0?' – tas fra lager':l.lages?` – ${l.lages} må lages`:''}${l.filament?' – filament: '+l.filament.join(', ').toLowerCase()+(l.ramme?', og ramme i svart og hvit':''):''}`));b.append(u);
     for(const l of o.linjer.filter(l=>l.skiltId)){const d=el('div',null,'v');d.append(knapp(l.id==='navneskilt'?'Last ned 3MF':'Last ned fil',async()=>{const s=await api('skilt/'+l.skiltId),a=el('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(s.fil),c=>c.charCodeAt(0))],{type:'application/octet-stream'}));a.download=o.ref+(s.bilde.startsWith('/9j/')?'-kart.geojson':'-skilt.3mf');a.click()}),knapp('Vis bildet',async()=>{const s=await api('skilt/'+l.skiltId),i=el('img');i.src='data:image/'+(s.bilde.startsWith('/9j/')?'jpeg':'png')+';base64,'+s.bilde;i.style='width:100%;max-width:520px;border-radius:8px';i.alt=l.notat;d.after(i)}));b.append(d)}
     b.append(el('div',`${o.levering==='post'?'Sendes i posten':'Hentes på Byåsen'} · reservert ${kr(o.reservert)}${o.trukket?' · trukket '+kr(o.trukket):''}${o.refundert?' · betalt tilbake '+kr(o.refundert):''}`));
     b.append(el('p',[o.kunde.adresse,o.kunde.telefon,o.kunde.epost].filter(Boolean).join('\n'),'k'));if(o.merknad)b.append(el('p',o.merknad,'s'));

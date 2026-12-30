@@ -1,6 +1,7 @@
 ---
 tittel: Bymarka i ramme
 pris: 599
+lager: 1
 kort: Terrengmodell med løyper, vann og høydekurver, 16 × 16 cm
 ramme: true
 filament:

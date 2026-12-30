@@ -23,6 +23,7 @@ interface Ordre {
 const butikk: Record<string, any> = data.butikk;
 const vilkar: Record<string, any> = data.vilkar;
 const varer = Object.entries(data.varer as Record<string, any>).map(([id, v]) => lagVare(id, v));
+const paaLager = varer.filter((v) => v.lager !== null && !v.brukt);
 const na = () => new Date().toISOString();
 
 class Feil extends Error { constructor(public status: number, melding: string) { super(melding); } }
@@ -53,6 +54,9 @@ const database = (env: Env) => (klar ??= env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS skilt (id TEXT PRIMARY KEY, opprettet TEXT NOT NULL, ref TEXT, vare TEXT NOT NULL, valg TEXT NOT NULL, utforming TEXT NOT NULL, fil TEXT NOT NULL, bilde TEXT NOT NULL)'),
   env.DB.prepare('CREATE INDEX IF NOT EXISTS skilt_ref ON skilt (ref)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS angre (id INTEGER PRIMARY KEY, mottatt TEXT NOT NULL, ref TEXT NOT NULL, navn TEXT NOT NULL, epost TEXT NOT NULL, melding TEXT NOT NULL, treff INTEGER NOT NULL, ferdig INTEGER NOT NULL DEFAULT 0)'),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS lager (id TEXT PRIMARY KEY, antall INTEGER NOT NULL)'),
+  // Tallet fra Pages CMS brukes bare første gang. Etterpå teller ordrene, og ordresiden kan rette.
+  ...paaLager.map((v) => env.DB.prepare('INSERT OR IGNORE INTO lager (id, antall) VALUES (?,?)').bind(v.id, v.lager)),
 ]).catch((e) => { klar = undefined; throw e; }));
 
 const finn = (env: Env, ref: string) => env.DB.prepare('SELECT * FROM ordre WHERE ref = ?').bind(ref).first<Ordre>();
@@ -102,7 +106,7 @@ async function ordreEpost(env: Env, o: Ordre) {
   // Skilt ligger ved som 3MF, kartutsnitt som GeoJSON. Begge med bilde.
   const kart = skilt.filter((s) => s.bilde.startsWith('/9j/'));
   const filer = skilt.flatMap((s, i) => { const k = kart.includes(s), n = `${o.ref}-${k ? 'kart' : 'skilt'}-${i + 1}`; return [{ filename: `${n}.${k ? 'geojson' : '3mf'}`, content: s.fil }, { filename: `${n}.${k ? 'jpg' : 'png'}`, content: s.bilde }]; });
-  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}`, `${varetekst(o)}\n${linjer.some(produksjon) ? `\nTIL PRODUKSJON\n${linjer.filter(produksjon).map((l) => `${l.antall} x ${l.tittel}: ${produksjon(l)}`).join('\n')}\n` : ''}${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${skilt.length > kart.length ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og motiv, og filament 3 er aksentfargen hvis motivet har en. På fareskilt og forbudsskilt er 1 rød, 2 bunnfargen og 3 svart. Underskilt ligger som eget objekt, og er hvitt i filament 4 når bunnen er blå.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
+  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}`, `${varetekst(o)}\n${linjer.some(produksjon) ? `\nTIL PRODUKSJON\n${linjer.filter(produksjon).map((l) => (l.lages === 0 ? `${l.antall} x ${l.tittel}: tas fra lager` : `${l.lages ?? l.antall} x ${l.tittel}: ${produksjon(l)}${l.lages && l.lages < l.antall ? `. ${l.antall - l.lages} tas fra lager` : ''}`)).join('\n')}\n` : ''}${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${skilt.length > kart.length ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og motiv, og filament 3 er aksentfargen hvis motivet har en. På fareskilt og forbudsskilt er 1 rød, 2 bunnfargen og 3 svart. Underskilt ligger som eget objekt, og er hvitt i filament 4 når bunnen er blå.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
   if (kunde && meg) await env.DB.prepare('UPDATE ordre SET epost_sendt = 1 WHERE ref = ?').bind(o.ref).run();
 }
 
@@ -127,14 +131,30 @@ async function oppdater(env: Env, o: Ordre, vent?: (p: Promise<unknown>) => void
       reservert !== o.varesum + o.frakt && `Reservert ${kr(reservert)}, men ordren er på ${kr(o.varesum + o.frakt)}.`,
       o.levering === 'post' && !kunde.adresse && 'Adresse mangler. Kontakt kunden.',
     ].filter(Boolean).join(' ');
-    const r = await env.DB.prepare("UPDATE ordre SET status = 'RESERVERT', reservert = ?, kunde = ?, merknad = ? WHERE ref = ? AND status = 'OPPRETTET'")
-      .bind(reservert, JSON.stringify(kunde), merknad, o.ref).run();
+    // Lageret telles ned i samme transaksjon som ordren blir gyldig, så det bare skjer én gang
+    const linjer = JSON.parse(o.linjer) as Linje[], talt = linjer.filter((l) => paaLager.some((v) => v.id === l.id));
+    const r = (await env.DB.batch([
+      ...talt.map((l) => env.DB.prepare("UPDATE lager SET antall = antall - ? WHERE id = ? AND EXISTS (SELECT 1 FROM ordre WHERE ref = ? AND status = 'OPPRETTET')").bind(l.antall, l.id, o.ref)),
+      env.DB.prepare("UPDATE ordre SET status = 'RESERVERT', reservert = ?, kunde = ?, merknad = ? WHERE ref = ? AND status = 'OPPRETTET'").bind(reservert, JSON.stringify(kunde), merknad, o.ref),
+    ])).at(-1)!;
     if (r.meta.changes) {
+      if (talt.length) {
+        const igjen = await lagerNa(env);
+        for (const l of talt) { const mangler = Math.max(0, -(igjen[l.id] ?? 0)); l.lages = Math.min(l.antall, mangler); }
+        await env.DB.prepare('UPDATE ordre SET linjer = ? WHERE ref = ?').bind(JSON.stringify(linjer), o.ref).run();
+      }
       const sending = ordreEpost(env, (await finn(env, o.ref))!).catch((e) => console.error(e));
       if (vent) vent(sending); else await sending;
     }
   }
   return (await finn(env, o.ref))!;
+}
+
+/** Antall på lager nå */
+async function lagerNa(env: Env): Promise<Record<string, number>> {
+  await database(env);
+  const r = await env.DB.prepare('SELECT id, antall FROM lager').all<{ id: string; antall: number }>();
+  return Object.fromEntries(r.results.filter((x) => paaLager.some((v) => v.id === x.id)).map((x) => [x.id, x.antall]));
 }
 
 /** Brukte varer som er kjøpt */
@@ -269,7 +289,7 @@ async function admin(env: Env, req: Request, deler: string[]) {
       env.DB.prepare("SELECT * FROM ordre WHERE status NOT IN ('AVBRUTT','OPPRETTET') ORDER BY opprettet DESC LIMIT 300"),
       env.DB.prepare('SELECT * FROM angre ORDER BY mottatt DESC LIMIT 100'),
     ]);
-    return svar({ miljo: ekte(env) ? 'produksjon' : 'test', mangler: mangler(env), epost: !!env.RESEND_API_KEY, angre: a.results, ordrer: o.results.map((x: Ordre) => ({ ...x, linjer: JSON.parse(x.linjer), kunde: JSON.parse(x.kunde || '{}') })) });
+    return svar({ miljo: ekte(env) ? 'produksjon' : 'test', mangler: mangler(env), epost: !!env.RESEND_API_KEY, lager: await lagerNa(env).then((l) => paaLager.map((v) => ({ id: v.id, tittel: v.tittel, antall: l[v.id] ?? 0 }))), angre: a.results, ordrer: o.results.map((x: Ordre) => ({ ...x, linjer: JSON.parse(x.linjer), kunde: JSON.parse(x.kunde || '{}') })) });
   }
   if (deler[0] === 'skilt' && req.method === 'GET') {
     const s = await env.DB.prepare('SELECT fil, bilde FROM skilt WHERE id = ?').bind(deler[1] ?? '').first();
@@ -280,6 +300,13 @@ async function admin(env: Env, req: Request, deler: string[]) {
   const k = await req.json<any>();
   if (deler[0] === 'angre') {
     await env.DB.prepare('UPDATE angre SET ferdig = 1 WHERE id = ?').bind(Number(deler[1])).run();
+    return svar({ ok: true });
+  }
+  if (deler[0] === 'lager') {
+    if (![k.antall, k.fra].every((n) => Number.isInteger(n) && Math.abs(n) <= 9999)) throw new Feil(400, 'Skriv antallet som et helt tall.');
+    // «fra» er tallet du så på skjermen. Er det solgt noe imens, må du se på nytt.
+    const r = await env.DB.prepare('UPDATE lager SET antall = ? WHERE id = ? AND antall = ?').bind(k.antall, deler[1] ?? '', k.fra).run();
+    if (!r.meta.changes) throw new Feil(409, 'Lageret er endret siden du åpnet siden. Last den på nytt og prøv igjen.');
     return svar({ ok: true });
   }
   const o = await finn(env, deler[1] ?? '');
@@ -298,7 +325,10 @@ async function admin(env: Env, req: Request, deler: string[]) {
       `Hei ${kunde.navn}!\n\n${o.levering === 'post' ? `Pakken er sendt.${sporing ? ` Sporingsnummer: ${sporing}` : ''}` : 'Varen er hentet.'} ${kr(o.reservert)} er trukket i Vipps.${hilsen}`, `${o.ref}-fullfort`);
   } else if (k.handling === 'kanseller' && o.status === 'RESERVERT') {
     await vipps.kanseller(env, o.ref);
-    await env.DB.prepare("UPDATE ordre SET status = 'KANSELLERT' WHERE ref = ?").bind(o.ref).run();
+    await env.DB.batch([
+      ...(JSON.parse(o.linjer) as Linje[]).filter((l) => l.lages !== undefined).map((l) => env.DB.prepare("UPDATE lager SET antall = antall + ? WHERE id = ? AND EXISTS (SELECT 1 FROM ordre WHERE ref = ? AND status = 'RESERVERT')").bind(l.antall, l.id, o.ref)),
+      env.DB.prepare("UPDATE ordre SET status = 'KANSELLERT' WHERE ref = ?").bind(o.ref),
+    ]);
     sendt = await epost(env, kunde.epost, `Ordre ${o.ref} er kansellert`, `Hei ${kunde.navn}!\n\nBestillingen er kansellert, og reservasjonen i Vipps er slettet. Du er ikke belastet.${hilsen}`, `${o.ref}-kansellert`);
   } else if (k.handling === 'refunder' && o.trukket > o.refundert) {
     const ore = Number(k.ore);
@@ -322,7 +352,7 @@ export default {
         if (req.headers.get('Origin') !== url.origin) throw new Feil(403, 'Ikke tillatt.');
         if (Number(req.headers.get('Content-Length') ?? 0) > (deler[0] === 'skilt' ? 1_900_000 : 50_000)) throw new Feil(413, 'For mye innhold.');
       }
-      if (deler[0] === 'butikk') return svar({ apen: !mangler(env).length, test: !ekte(env), solgt: await solgte(env).catch((e) => { console.error(e); return []; }) });
+      if (deler[0] === 'butikk') return svar({ apen: !mangler(env).length, test: !ekte(env), solgt: await solgte(env).catch((e) => { console.error(e); return []; }), lager: await lagerNa(env).then((l) => Object.fromEntries(Object.entries(l).map(([id, n]) => [id, Math.max(0, n)]))).catch((e) => { console.error(e); return {}; }) });
       const ip = req.headers.get('CF-Connecting-IP') ?? '';
       const stopp = async (navn: string) => { if (env.SPERRE && !(await env.SPERRE.limit({ key: navn + ip })).success) throw new Feil(429, 'For mange forsøk. Vent et minutt.'); };
       if (deler[0] === 'kontakt' && req.method === 'GET') return svar({ apen: !!env.RESEND_API_KEY });
@@ -341,7 +371,7 @@ export default {
         if (!o) throw new Feil(404, 'Fant ikke ordren.');
         o = await oppdater(env, o, (p) => ctx.waitUntil(p)).catch((e) => { console.error(e); return o!; });
         // Ingen personopplysninger her, siden adressen kan deles
-        return svar({ ref: o.ref, status: o.status, levering: o.levering, linjer: JSON.parse(o.linjer).map(({ notat, skiltId, filament, ramme, ...l }: Linje) => l), frakt: o.frakt, sum: o.varesum + o.frakt, refundert: o.refundert });
+        return svar({ ref: o.ref, status: o.status, levering: o.levering, linjer: JSON.parse(o.linjer).map(({ notat, skiltId, filament, ramme, lages, ...l }: Linje) => l), frakt: o.frakt, sum: o.varesum + o.frakt, refundert: o.refundert });
       }
       throw new Feil(404, 'Finnes ikke.');
     } catch (e) {

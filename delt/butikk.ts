@@ -11,7 +11,7 @@ export interface Vare {
   /** GIF som vises først på varesiden. Kortet i nettbutikken viser det første bildet. */
   animasjon: string;
   valgNavn: string; valg: Valg[]; leveringstid: string;
-  tilpasses: boolean; sporsmal: string; utsolgt: boolean; eksempel: boolean; skjult: boolean; rekkefolge: number; kategorier: string[];
+  tilpasses: boolean; sporsmal: string; utsolgt: boolean; eksempel: boolean; /** Antall på lager. null når varen lages på bestilling. Kan være under null når noe er bestilt som ikke er laget ennå. */ lager: number | null; skjult: boolean; rekkefolge: number; kategorier: string[];
   /** Brukt vare: finnes i ett eksemplar og selges uten garanti */
   brukt: boolean;
   /** Varen utformes i skiltbyggeren */
@@ -35,7 +35,7 @@ export interface Vare {
 }
 export type Levering = 'post' | 'henting';
 export interface Bestilt { id: string; valg?: string; antall: number; notat?: string; skilt?: Utforming | Fareskilt; utsnitt?: Utsnitt; skiltId?: string }
-export interface Linje { id: string; tittel: string; valg: string; antall: number; ore: number; sum: number; /** Mengderabatt i prosent. ore er da prisen etter rabatt. */ rabatt?: number; notat: string; tilpasses: boolean; skiltId?: string; info?: string; /** Til produksjonen, ikke til kunden */ filament?: string[]; ramme?: boolean }
+export interface Linje { id: string; tittel: string; valg: string; antall: number; ore: number; sum: number; /** Mengderabatt i prosent. ore er da prisen etter rabatt. */ rabatt?: number; notat: string; tilpasses: boolean; skiltId?: string; info?: string; /** Til produksjonen, ikke til kunden */ filament?: string[]; ramme?: boolean; /** Hvor mange som måtte lages fordi lageret var tomt */ lages?: number }
 export interface Utregning { linjer: Linje[]; varesum: number; frakt: number; fraktnavn: string; sum: number; feil: string[] }
 
 const tekst = (v: unknown) => (v == null ? '' : String(v).trim());
@@ -58,7 +58,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     bilder: (Array.isArray(r.bilder) ? r.bilder : [r.bilder]).filter(Boolean).map(String),
     animasjon: tekst(r.animasjon),
     valgNavn: tekst(r.valg_navn) || 'Velg', valg, leveringstid: tekst(r.leveringstid),
-    tilpasses: !!r.tilpasses, sporsmal: tekst(r.sporsmal), utsolgt: !!r.utsolgt,
+    tilpasses: !!r.tilpasses, sporsmal: tekst(r.sporsmal), utsolgt: !!r.utsolgt, lager: r.lager == null || r.lager === '' || r.verktoy || !Number.isInteger(Number(r.lager)) ? null : Number(r.lager),
     eksempel: !!r.eksempel, skjult: !!r.skjult, rekkefolge: Number(r.rekkefolge) || 100,
     kategorier, brukt: kategorier.includes(BRUKT),
     cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), tilleggTosidig: tilOre(r.tillegg_tosidig), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),

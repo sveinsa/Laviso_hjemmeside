@@ -1,6 +1,7 @@
 ---
 tittel: Trondheim i ramme
 pris: 799
+lager: 1
 kort: Midtbyen med hus, bruer og elv, 24 × 24 cm
 ramme: true
 filament:

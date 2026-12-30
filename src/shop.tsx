@@ -50,7 +50,9 @@ const shop = `${rot}shop/`;
 const vilkarside = `${shop}vilkar/`;
 const paaVilkar = /\/vilkar\/?$/.test(location.pathname);
 
-type Status = { apen: boolean; test: boolean; solgt?: string[] };
+type Status = { apen: boolean; test: boolean; solgt?: string[]; lager?: Record<string, number> };
+/** Lagerstatus for det antallet kunden vil ha. Tomt lager stopper ikke bestillingen. */
+const lagertekst = (paa: number, antall = 1) => (paa <= 0 ? 'Ikke på lager akkurat nå, men du kan bestille.' : antall > paa ? `${paa} på lager. Resten lages på bestilling.` : `${paa} på lager`);
 const felt = 'w-full rounded-md border border-[#777b73] bg-[#262924] px-4 py-3 text-white';
 const strek = 'border-t border-[#3a3d38]';
 const Tekst = ({ html }: { html: string }) => <div className="brodtekst" dangerouslySetInnerHTML={{ __html: html }} />;
@@ -69,6 +71,7 @@ function Varekort({ v }: { v: Vare }) {
         <h2 className="mt-3 sm:mt-4 text-base sm:text-lg font-semibold leading-snug tracking-normal text-white group-hover:underline underline-offset-4">{v.tittel}</h2>
         <p className="mt-1 hidden sm:block text-[15px] leading-snug">{v.kort}</p>
         <p className="mt-auto pt-2 sm:pt-3 text-white sm:text-lg">{fraPris(v) ? <>{v.valg.length > 1 && 'Fra '}{kr(fraPris(v))}</> : 'Pris etter avtale'}</p>
+        {v.lager !== null && kanKjopes(v) && <p className="text-[15px]">{v.lager > 0 ? `${v.lager} på lager` : 'Kan bestilles'}</p>}
       </a>
     </li>
   );
@@ -97,7 +100,7 @@ function Fakta({ v }: { v: Vare }) {
   return (
     <ul className="mt-4">
         {v.brukt && <li className={`py-2.5 ${strek}`}>Finnes i ett eksemplar. Selges uten garanti. Reklamasjonsretten din etter loven gjelder.</li>}
-        {(v.leveringstid || !v.brukt) && <li className={`py-2.5 ${strek}`}>{[v.leveringstid || butikk.produksjon, !v.brukt && butikk.hobby].filter(Boolean).join(' ')}</li>}
+        <li className={`py-2.5 ${strek}`}>{[v.leveringstid || butikk.produksjon, !v.brukt && butikk.hobby].filter(Boolean).join(' ')}</li>
         {!v.brukt && butikk.materiale && <li className={`py-2.5 ${strek}`}>{butikk.materiale}{butikk.materiale_lenke && <> <a href={butikk.materiale_lenke} target="_blank" rel="noopener" className="text-white underline underline-offset-4">{butikk.materiale_lenketekst || 'Les mer'}</a></>}</li>}
         <li className={`py-2.5 ${strek}`}>Sending i posten {(v.valg.length > 1 || !fraPris(v)) && 'fra '}{kr(portoFor(v, butikk).ore)}, eller {String(butikk.henting_navn).toLowerCase().replace('byåsen', 'Byåsen')} gratis</li>
         <li className={`py-2.5 ${strek}`}>{v.tilpasses ? 'Lages spesielt til deg, og har derfor ikke vanlig angrerett' : '14 dagers angrerett'}</li>
@@ -182,8 +185,9 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
               <textarea name="notat" required maxLength={500} rows={3} onChange={() => setLagt(false)} className={`${felt} mt-2 font-normal`} />
             </label>
           )}
+          {v.lager !== null && kanKjopes(v) && <p className="mt-6 text-white" aria-live="polite">{lagertekst(v.lager, antall)}</p>}
           {kanKjopes(v) ? (
-            <div className="mt-7 flex flex-wrap items-center gap-4">
+            <div className="mt-5 flex flex-wrap items-center gap-4">
               <Antall verdi={antall} sett={(n) => { setAntall(n); setLagt(false); }} navn={v.tittel} maks={maksAntall(v)} />
               {antall > 1 && pris > 0 && <span className="text-lg text-white" aria-live="polite">{kr(stykkpris(v, pris, antall) * antall)}</span>}
               {lagt
@@ -265,6 +269,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
                   {!!l.linjer[0]?.rabatt && <p>{kr(l.linjer[0].ore)} per stk., {l.linjer[0].rabatt} % mengderabatt</p>}
                   {egen(v) && l.linjer[0] && <p className="break-words">{l.linjer[0].notat}</p>}
                   {b.notat && <p className="break-words">{b.notat}</p>}
+                  {v.lager !== null && status?.lager?.[v.id] !== undefined && <p className="text-[15px]">{lagertekst(status.lager[v.id], b.antall)}</p>}
                   {v.tilpasses && <p className="text-[15px]">Lages spesielt til deg, uten angrerett</p>}
                   {l.feil.map((f) => <p key={f} className="text-[#ff8a7d]">{f}</p>)}
                   <div className="mt-3 flex items-center gap-4">
@@ -433,7 +438,7 @@ function Butikk() {
     sett(i < 0 ? [...kurv, b] : kurv.map((x, j) => (j === i ? { ...x, antall: Math.min(maksAntall(varer.find((v) => v.id === b.id)!), x.antall + b.antall) } : x)));
   };
   const antall = kurv.reduce((s, b) => s + b.antall, 0);
-  const liste = varer.map((v) => (status?.solgt?.includes(v.id) ? { ...v, utsolgt: true } : v));
+  const liste = varer.map((v) => (({ ...v, utsolgt: v.utsolgt || !!status?.solgt?.includes(v.id), lager: v.lager === null ? null : status?.lager?.[v.id] ?? null })));
   const vare = hash.startsWith('vare/') ? liste.find((v) => v.id === decodeURIComponent(hash.slice(5))) : undefined;
 
   const kategori = hash.startsWith('kategori/') ? kategorier.find((k) => encodeURIComponent(k) === hash.slice(9) || k === hash.slice(9)) : undefined;
