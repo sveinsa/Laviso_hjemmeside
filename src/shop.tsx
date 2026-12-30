@@ -57,19 +57,26 @@ const Tilbake = ({ til = '#', children = 'Alle varer' }: { til?: string; childre
 
 function Varekort({ v }: { v: Vare }) {
   return (
-    <a href={`#vare/${v.id}`} className="group block">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-[#282b26]">
-        {v.bilder[0] && <img src={bilde(v.bilder[0])} alt="" className="size-full object-cover" />}
-        {(v.utsolgt || v.eksempel) && <span className="absolute left-3 top-3 rounded-full bg-black px-3 py-1 text-sm text-white">{v.utsolgt ? (v.brukt ? 'Solgt' : 'Utsolgt') : 'Eksempel'}</span>}
-      </div>
-      <div className="mt-4 flex items-baseline justify-between gap-4 text-white">
-        <h2 className="text-xl font-semibold leading-tight tracking-normal group-hover:underline underline-offset-4">{v.tittel}</h2>
-        <span className="shrink-0 text-lg">{fraPris(v) ? <>{v.valg.length > 1 && 'Fra '}{kr(fraPris(v))}</> : 'Pris etter avtale'}</span>
-      </div>
-      <p className="mt-1">{v.kort}</p>
-    </a>
+    <li className="border-r border-b border-[#3a3d38]">
+      <a href={`#vare/${v.id}`} className="group flex h-full flex-col p-3 sm:p-5 transition-colors hover:bg-[#232620] focus-visible:-outline-offset-2">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-[#282b26]">
+          {v.bilder[0] && <img src={bilde(v.bilder[0])} alt="" className="size-full object-cover" />}
+          {(v.utsolgt || v.eksempel) && <span className="absolute left-2 top-2 rounded-full bg-black px-3 py-1 text-sm text-white">{v.utsolgt ? (v.brukt ? 'Solgt' : 'Utsolgt') : 'Eksempel'}</span>}
+        </div>
+        <h2 className="mt-3 sm:mt-4 text-base sm:text-lg font-semibold leading-snug tracking-normal text-white group-hover:underline underline-offset-4">{v.tittel}</h2>
+        <p className="mt-1 hidden sm:block text-[15px] leading-snug">{v.kort}</p>
+        <p className="mt-auto pt-2 sm:pt-3 text-white sm:text-lg">{fraPris(v) ? <>{v.valg.length > 1 && 'Fra '}{kr(fraPris(v))}</> : 'Pris etter avtale'}</p>
+      </a>
+    </li>
   );
 }
+
+/** Varene i ruter med tynne linjer mellom. Ytterste linje til høyre klippes bort. */
+const Rutenett = ({ varer }: { varer: Vare[] }) => (
+  <div className="mt-8 overflow-hidden border-t border-[#3a3d38] max-sm:-mx-5">
+    <ul className="-mr-px grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4">{varer.map((v) => <Varekort key={v.id} v={v} />)}</ul>
+  </div>
+);
 
 function Antall({ verdi, sett, navn, maks }: { verdi: number; sett: (n: number) => void; navn: string; maks: number }) {
   if (maks === 1) return null;
@@ -427,12 +434,12 @@ function Butikk() {
           ))}
         </nav>
       )}
-      <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">{utvalg.filter((v) => kategori || !v.brukt).map((v) => <Varekort key={v.id} v={v} />)}</div>
+      <Rutenett varer={utvalg.filter((v) => kategori || !v.brukt)} />
       {!kategori && utvalg.some((v) => v.brukt) && (
-        <section className={`${strek} mt-16 pt-12`}>
+        <section className="mt-14 md:mt-20">
           <h2 className="text-white text-[28px] md:text-[36px]">{BRUKT}</h2>
           <p className="mt-3 max-w-[34em]">Brukte varer selges uten garanti.</p>
-          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">{utvalg.filter((v) => v.brukt).map((v) => <Varekort key={v.id} v={v} />)}</div>
+          <Rutenett varer={utvalg.filter((v) => v.brukt)} />
         </section>
       )}
     </>
