@@ -53,10 +53,10 @@ export function lagTak(o: Hoydebilde, bygg: { ytre: P[][]; hull: P[][] }[]) {
     for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const w = t[i + v * W + u]; if (Math.abs(w - z) < 1.2 + 1.2 * px * Math.hypot(u, v)) { legg(s, u * px, v * px, w); q.push(u * px, v * px, w); } }
     if (s[0] < 6) continue;
     const [a0, b0, c0] = plan(s); let e = 0; for (let k = 0; k < q.length; k += 3) e += (q[k + 2] - a0 - b0 * q[k] - c0 * q[k + 1]) ** 2;
-    gx[i] = b0; gy[i] = c0; rest[i] = Math.sqrt(e / s[0]); if (rest[i] < 0.3 && Math.hypot(b0, c0) < 2) start.push(i);
+    gx[i] = b0; gy[i] = c0; rest[i] = Math.sqrt(e / s[0]); if (rest[i] < 0.3 && Math.hypot(b0, c0) < 1.4) start.push(i);
   }
   start.sort((a, b) => rest[a] - rest[b]);
-  const planer: number[][] = [], minst = Math.max(6, 9 * m * m), verdi = (k: number, x: number, y: number) => planer[k][0] + planer[k][1] * x + planer[k][2] * y;
+  const planer: number[][] = [], minst = Math.max(6, 18 * m * m), verdi = (k: number, x: number, y: number) => planer[k][0] + planer[k][1] * x + planer[k][2] * y;
   for (const fro of start) {
     if (flate[fro] !== -1) continue;
     const k = planer.length, ox = fro % W, oy = (fro / W) | 0, s = [0, 0, 0, 0, 0, 0, 0, 0, 0], ko = [fro]; let p = [t[fro], gx[fro], gy[fro]], neste = 8; flate[fro] = k; legg(s, 0, 0, t[fro]);
@@ -70,7 +70,8 @@ export function lagTak(o: Hoydebilde, bygg: { ytre: P[][]; hull: P[][] }[]) {
       }
     }
     if (ko.length < minst) { for (const i of ko) flate[i] = -2; continue; } // piper, arker og støy
-    p = plan(s); planer.push([p[0] - p[1] * ox * px - p[2] * oy * px, p[1], p[2]]);
+    p = plan(s); if (Math.hypot(p[1], p[2]) > 1.5) { for (const i of ko) flate[i] = -2; continue; } // vegger mot bakgård
+    planer.push([p[0] - p[1] * ox * px - p[2] * oy * px, p[1], p[2]]);
   }
   const naboer = [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1];
   // Resten går til flaten ved siden av som passer best, og ut til veggene følger taket samme plan
@@ -86,6 +87,16 @@ export function lagTak(o: Hoydebilde, bygg: { ytre: P[][]; hull: P[][] }[]) {
   for (let runde = 0; runde < 4; runde++) for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const i = y * W + x, z = t[i]; if (z !== z || flate[i] < 0) continue;
     let b = Math.abs(verdi(flate[i], x * px, y * px) - z) - 0.08, v = flate[i]; for (const d of naboer) { const f = flate[i + d]; if (f < 0 || f === v) continue; const e = Math.abs(verdi(f, x * px, y * px) - z); if (e < b) { b = e; v = f; } } flate[i] = v;
+  }
+  // Flertallet i nabolaget avgjør, så grensene mellom flatene blir rette
+  const R = Math.max(1, Math.round(1.2 * m));
+  for (let runde = 0; runde < 3; runde++) {
+    const for_ = flate.slice(), tell = new Map<number, number>();
+    for (let y = R; y < H - R; y++) for (let x = R; x < W - R; x++) {
+      const i = y * W + x, f = for_[i]; if (f < 0 || (for_[i - 1] === f && for_[i + 1] === f && for_[i - W] === f && for_[i + W] === f)) continue;
+      tell.clear(); for (let v = -R; v <= R; v++) for (let u = -R; u <= R; u++) { const g = for_[i + v * W + u]; if (g >= 0) tell.set(g, (tell.get(g) ?? 0) + 1); }
+      let b = tell.get(f)!, k = f; for (const [g, n] of tell) if (n > b) { b = n; k = g; } flate[i] = k;
+    }
   }
   const hent = (x: number, y: number) => {
     const u = X(x) - 0.5, v = Y(y) - 0.5, i = Math.floor(u), j = Math.floor(v), p = u - i, r = v - j; let s = 0, g = 0;
