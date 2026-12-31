@@ -32,7 +32,7 @@ async function last(){const d=await api('ordrer');$('inn').hidden=true;const ut=
     if(!a.treff)b.append(el('p','Ordrenummer og e-post passer ikke sammen. Sjekk med kunden.','s'));const v=el('div',null,'v');v.append(knapp('Merk som behandlet',()=>api('angre/'+a.id,{})));b.append(v);ut.append(b)}
   if(d.lager.length){const b=el('div',null,'o');b.append(el('h2','Lager'));for(const x of d.lager){const r=el('div',null,'l'),i=el('input');i.type='number';i.step=1;i.value=x.antall;i.setAttribute('aria-label','Antall på lager, '+x.tittel);
     const t=el('span',x.tittel);if(x.antall<0)t.append(el('div',`${-x.antall} må lages`,'s'));r.append(t,i,knapp('Lagre',()=>{if(!/^-?\d+$/.test(i.value))throw Error('Skriv antallet som et helt tall.');return api('lager/'+x.id,{antall:+i.value,fra:x.antall})}));b.append(r)}
-    b.append(el('p','Tallet går ned når noen betaler, og opp igjen når du kansellerer. Skriv nytt tall når du har printet flere.'));ut.append(b)}
+    b.append(el('p','Tallet går ned når noen bestiller, og opp igjen når du kansellerer. Skriv nytt tall når du har printet flere.'));ut.append(b)}
   if(!d.ordrer.length)ut.append(el('p','Ingen ordrer ennå.'));
   for(const o of d.ordrer){const b=el('div',null,'o'),r=el('div',null,'rad');r.append(el('h2',o.kunde.navn||'Uten navn'),el('span',navn[o.status]||o.status,'s'));
     b.append(r,el('div',`${new Date(o.opprettet).toLocaleString('nb-NO')} · ${o.ref}${o.miljo==='test'?' · test':''}`));
@@ -41,14 +41,14 @@ async function last(){const d=await api('ordrer');$('inn').hidden=true;const ut=
       if(l.id==='print-egen-modell'){d.append(knapp('Hent modellen',async()=>{const m=await api('modell/'+l.skiltId);if(!m.biter){const a=el('a',m.lenke);a.href=m.lenke;a.target='_blank';a.rel='noopener noreferrer';d.after(a);return}
         const deler=[];for(let i=0;i<m.biter;i++)deler.push(Uint8Array.from(atob((await api(`modell/${l.skiltId}/${i}`)).data),c=>c.charCodeAt(0)));const a=el('a');a.href=URL.createObjectURL(new Blob(deler,{type:'application/octet-stream'}));a.download=o.ref+'-'+m.navn;a.click()}));b.append(d);continue}
       d.append(knapp(l.id==='navneskilt'?'Last ned 3MF':'Last ned fil',async()=>{const s=await api('skilt/'+l.skiltId),a=el('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(s.fil),c=>c.charCodeAt(0))],{type:'application/octet-stream'}));a.download=o.ref+(s.bilde.startsWith('/9j/')?'-kart.geojson':'-skilt.3mf');a.click()}),knapp('Vis bildet',async()=>{const s=await api('skilt/'+l.skiltId),i=el('img');i.src='data:image/'+(s.bilde.startsWith('/9j/')?'jpeg':'png')+';base64,'+s.bilde;i.style='width:100%;max-width:520px;border-radius:8px';i.alt=l.notat;d.after(i)}));b.append(d)}
-    b.append(el('div',`${o.levering==='post'?'Sendes i posten':'Hentes på Byåsen'} · reservert ${kr(o.reservert)}${o.trukket?' · trukket '+kr(o.trukket):''}${o.refundert?' · betalt tilbake '+kr(o.refundert):''}`));
+    b.append(el('div',`${o.levering==='post'?'Sendes i posten':'Hentes på Byåsen'} · ${o.betaling==='henting'?(o.trukket?'betalt ved henting '+kr(o.trukket):o.status==='RESERVERT'?'skal betale '+kr(o.varesum)+' ved henting':'ikke betalt'):'reservert '+kr(o.reservert)+(o.trukket?' · trukket '+kr(o.trukket):'')}${o.refundert?' · betalt tilbake '+kr(o.refundert):''}`));
     b.append(el('p',[o.kunde.adresse,o.kunde.telefon,o.kunde.epost].filter(Boolean).join('\n'),'k'));if(o.merknad)b.append(el('p',o.merknad,'s'));
-    const v=el('div',null,'v'),post=o.levering==='post',gjor=(h,x)=>api('ordre/'+o.ref,{handling:h,...x});
+    const v=el('div',null,'v'),post=o.levering==='post',her=o.betaling==='henting',gjor=(h,x)=>api('ordre/'+o.ref,{handling:h,...x});
     if(o.status==='RESERVERT'){
       if(!post)v.append(knapp('Klar til henting, send e-post',()=>gjor('klar')));
-      v.append(knapp((post?'Sendt':'Hentet')+`, trekk ${kr(o.reservert)}`,()=>{const s=post?prompt('Sporingsnummer (kan stå tomt)',''):'';if(s===null||(!post&&!confirm(`Trekke ${kr(o.reservert)}?`)))return;return gjor('fullfor',{sporing:s})},1));
-      v.append(knapp('Kanseller',()=>confirm('Kansellere ordren? Reservasjonen slettes.')&&gjor('kanseller')))}
-    if(o.trukket>o.refundert)v.append(knapp('Betal tilbake',()=>{const s=prompt('Hvor mange kroner skal betales tilbake?',(o.trukket-o.refundert)/100);if(!s)return;const t=s.replace(/\s/g,'').replace(',','.');if(!/^\d+(\.\d{1,2})?$/.test(t))throw Error('Skriv beløpet som et tall.');const ore=Math.round(+t*100);return confirm(`Betale tilbake ${kr(ore)} til ${o.kunde.navn}?`)&&gjor('refunder',{ore})}));
+      v.append(knapp(her?`Hentet, og har betalt ${kr(o.varesum)}`:(post?'Sendt':'Hentet')+`, trekk ${kr(o.reservert)}`,()=>{const s=post?prompt('Sporingsnummer (kan stå tomt)',''):'';if(s===null||(!post&&!confirm(her?`Har du fått ${kr(o.varesum)}?`:`Trekke ${kr(o.reservert)}?`)))return;return gjor('fullfor',{sporing:s})},1));
+      v.append(knapp('Kanseller',()=>confirm(her?'Kansellere ordren?':'Kansellere ordren? Reservasjonen slettes.')&&gjor('kanseller')))}
+    if(o.trukket>o.refundert)v.append(knapp(her?'Registrer tilbakebetaling':'Betal tilbake',()=>{const s=prompt('Hvor mange kroner skal betales tilbake?',(o.trukket-o.refundert)/100);if(!s)return;const t=s.replace(/\s/g,'').replace(',','.');if(!/^\d+(\.\d{1,2})?$/.test(t))throw Error('Skriv beløpet som et tall.');const ore=Math.round(+t*100);return confirm(her?`Har du selv betalt tilbake ${kr(ore)} til ${o.kunde.navn}? Her blir det bare registrert.`:`Betale tilbake ${kr(ore)} til ${o.kunde.navn}?`)&&gjor('refunder',{ore})}));
     b.append(v);ut.append(b)}}
 $('inn').onsubmit=async(e)=>{e.preventDefault();nokkel=$('n').value.trim();$('m').textContent='';try{await last()}catch(x){$('m').textContent=x.message}};
 </script></body></html>

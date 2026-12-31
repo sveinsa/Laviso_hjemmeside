@@ -7,7 +7,7 @@ import vilkarFil from '../content/vilkar.json';
 import { Bildevisning } from './Bildevisning';
 import { bilde, butikk, kontakt, rot } from './innhold';
 import { PrintStille } from './Printer';
-import { BRUKT, egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, portoFor, rabattFor, regnUt, stykkpris, selgerLinjer, type Bestilt, type Levering, type Vare } from '../delt/butikk';
+import { betalVedHenting, BRUKT, egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, portoFor, rabattFor, regnUt, stykkpris, selgerLinjer, type Bestilt, type Betaling, type Levering, type Vare } from '../delt/butikk';
 
 const vilkar = vilkarFil as Record<string, any>;
 const filer = import.meta.glob('../content/produkter/*.md', { eager: true, import: 'default' }) as Record<string, any>;
@@ -142,7 +142,7 @@ const Fordeler = ({ className }: { className: string }) => (
   <ul className={`${className} grid grid-cols-2 lg:grid-cols-4 rounded-lg border border-[#3a3d38] bg-[#1b1d1a] text-[14px] sm:text-[15px] leading-snug [&>li]:flex [&>li]:gap-3 [&>li]:p-3.5 sm:[&>li]:p-4 [&_svg]:shrink-0 [&_svg]:text-gronn [&_strong]:block [&_strong]:font-semibold [&_strong]:text-white`}>
     <li><Package size={22} aria-hidden="true" /><span><strong>Frakt fra {kr(Number(butikk.frakt_liten) * 100)}</strong>Sendes etter ca. 7 dager</span></li>
     <li><MapPin size={22} aria-hidden="true" /><span><strong>Hent gratis</strong>På Byåsen i Trondheim</span></li>
-    <li><CreditCard size={22} aria-hidden="true" /><span><strong>Betal med Vipps</strong>Trekkes når varen sendes</span></li>
+    <li><CreditCard size={22} aria-hidden="true" /><span><strong>Betal med Vipps</strong>{butikk.betal_henting ? 'Eller når du henter' : 'Trekkes når varen sendes'}</span></li>
     <li><Undo2 size={22} aria-hidden="true" /><span><strong>14 dagers angrerett</strong>Unntatt varer laget til deg</span></li>
   </ul>
 );
@@ -231,6 +231,7 @@ function Fakta({ v }: { v: Vare }) {
         <li className={`py-2.5 ${strek}`}>{[v.leveringstid || butikk.produksjon, !v.brukt && butikk.hobby].filter(Boolean).join(' ')}</li>
         {!v.brukt && butikk.materiale && <li className={`py-2.5 ${strek}`}>{butikk.materiale}{butikk.materiale_lenke && <> <a href={butikk.materiale_lenke} target="_blank" rel="noopener" className="text-white underline underline-offset-4">{butikk.materiale_lenketekst || 'Les mer'}</a></>}</li>}
         <li className={`py-2.5 ${strek}`}>Sending i posten {(v.valg.length > 1 || v.modell || !fraPris(v)) && 'fra '}{kr(portoFor(v, butikk).ore)}, eller {String(butikk.henting_navn).toLowerCase().replace('byåsen', 'Byåsen')} gratis</li>
+        <li className={`py-2.5 ${strek}`}>Betal med Vipps{betalVedHenting('henting', [v], butikk) === true && ', eller når du henter'}</li>
         <li className={`py-2.5 ${strek}`}>{v.tilpasses ? 'Lages spesielt til deg, og har derfor ikke vanlig angrerett' : '14 dagers angrerett'}</li>
       {v.garanti && <li className={`py-2.5 ${strek} text-white`}>{v.garanti}</li>}
       </ul>
@@ -375,11 +376,16 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
   const [godtatt, setGodtatt] = useState(false);
   const [feil, setFeil] = useState('');
   const [sender, setSender] = useState(false);
+  const [onsket, setOnsket] = useState<Betaling>('vipps');
+  const [kunde, setKunde] = useState({ navn: '', epost: '', telefon: '' });
+  const skjema = useRef<HTMLFieldSetElement>(null);
   if (!kurv.length) return <><h1 className="stor">Handlekurven er tom</h1><a href="#" className="knapp mt-7 fylt">Se varene</a></>;
   const u = regnUt(kurv, levering, varer, butikk);
   const { frakt: post, fraktnavn } = regnUt(kurv, 'post', varer, butikk);
+  const lov = betalVedHenting(levering, kurv.map((b) => varer.find((v) => v.id === b.id)!), butikk), betaling: Betaling = lov === true ? onsket : 'vipps';
   const betal = async () => {
     if (sender) return;
+    if (betaling === 'henting') { const f = [...skjema.current!.querySelectorAll('input')].find((x) => !x.reportValidity()); if (f) return; }
     if (!godtatt) return setFeil('Kryss av for salgsvilkårene først.');
     setFeil(''); setSender(true);
     try {
@@ -392,7 +398,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
         const filer = await (v.kart ? await import('./kart/Kartvelger') : v.fare ? await import('./skilt/Farebygger') : await import('./skilt/Skiltbygger')).lagFiler(v, b);
         linjer.push({ id: b.id, valg: b.valg, antall: b.antall, skiltId: (await api('skilt', { id: b.id, valg: b.valg, skilt: b.skilt, utsnitt: b.utsnitt, ...filer })).id });
       }
-      location.href = (await api('ordre', { linjer, levering, godtatt, sum: u.sum })).url;
+      location.href = (await api('ordre', { linjer, levering, godtatt, sum: u.sum, betaling, ...(betaling === 'henting' && { kunde }) })).url;
     }
     catch (e) { setFeil((e as Error).message); setSender(false); }
   };
@@ -439,6 +445,27 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
               </label>
             ))}
           </fieldset>
+          <fieldset className="mt-8">
+            <legend className="text-xl font-semibold text-white">Betaling</legend>
+            {([['vipps', 'Vipps', 'Beløpet reserveres nå, og trekkes når varen er sendt eller hentet.'], ...(butikk.betal_henting ? [['henting', 'Betal når du henter', lov === true ? butikk.betal_henting_tekst : lov]] : [])] as [Betaling, string, string][]).map(([id, navn, om]) => {
+              const av = id === 'henting' && lov !== true;
+              return (
+                <label key={id} className={`mt-3 flex gap-3 ${av ? '' : 'cursor-pointer'}`}>
+                  <input type="radio" name="betaling" disabled={av} checked={betaling === id} onChange={() => { setOnsket(id); setFeil(''); }} className="mt-1 size-5 shrink-0 accent-gronn disabled:opacity-40" />
+                  <span><span className={`block ${av ? '' : 'text-white'}`}>{navn}</span><span className="block text-[15px] leading-snug">{om}</span></span>
+                </label>
+              );
+            })}
+          </fieldset>
+          {betaling === 'henting' && (
+            <fieldset ref={skjema} className="mt-6 grid gap-4">
+              <legend className="mb-3 font-semibold text-white">Hvem skal hente?</legend>
+              {([['navn', 'Navn', 'text', 'name', 100], ['epost', 'E-post', 'email', 'email', 200], ['telefon', 'Mobilnummer', 'tel', 'tel', 30]] as const).map(([id, navn, type, ac, maks]) => (
+                <label key={id} className="block text-white">{navn}<input type={type} name={id} autoComplete={ac} required maxLength={maks} value={kunde[id]} onChange={(e) => setKunde({ ...kunde, [id]: e.target.value })} className={`${felt} mt-1.5`} /></label>
+              ))}
+              <p className="text-[15px]">Brukes til å bekrefte bestillingen og avtale henting.</p>
+            </fieldset>
+          )}
           <dl className={`mt-6 pt-4 ${strek} grid grid-cols-[1fr_auto] gap-y-1.5`}>
             <dt>Varer</dt><dd className="text-right">{kr(u.varesum)}</dd>
             <dt>Frakt</dt><dd className="text-right">{kr(u.frakt)}</dd>
@@ -450,12 +477,12 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
             <span>Jeg har lest <a href={vilkarside} target="_blank" className="text-white underline underline-offset-4">salgsvilkårene og informasjonen om angrerett</a>, og godtar vilkårene.</span>
           </label>
           <div className="mt-5">
-            {status?.apen ? (sender ? <p role="status" className="py-3 text-white">Åpner Vipps …</p> : <VippsKnapp klikk={betal} />)
-              : <button disabled className="knapp w-full bg-[#333630] text-[#b4b8b0] cursor-default!">{status === undefined ? 'Et øyeblikk …' : 'Betaling er ikke åpnet ennå'}</button>}
+            {status?.apen ? (sender ? <p role="status" className="py-3 text-white">{betaling === 'henting' ? 'Sender bestillingen …' : 'Åpner Vipps …'}</p> : betaling === 'henting' ? <button type="button" onClick={betal} className="knapp w-full fylt">Bestill og betal ved henting</button> : <VippsKnapp klikk={betal} />)
+              : <button disabled className="knapp w-full bg-[#333630] text-[#b4b8b0] cursor-default!">{status === undefined ? 'Et øyeblikk …' : betaling === 'henting' ? 'Bestilling er ikke åpnet ennå' : 'Betaling er ikke åpnet ennå'}</button>}
             {status && !status.apen && <p className="mt-3">{butikk.apning}</p>}
           </div>
           <p role="alert" className="mt-3 text-[#ff8a7d] empty:hidden">{feil}</p>
-          <p className="mt-3 text-[15px]">Du forplikter deg til å betale når du godkjenner i Vipps. Beløpet trekkes først når varen er sendt eller hentet.</p>
+          <p className="mt-3 text-[15px]">{betaling === 'henting' ? 'Bestillingen er bindende. Du betaler når du henter varen.' : 'Du forplikter deg til å betale når du godkjenner i Vipps. Beløpet trekkes først når varen er sendt eller hentet.'}</p>
         </div>
       </div>
     </>
@@ -493,7 +520,8 @@ function Ordrestatus({ id, tomKurv }: { id: string; tomKurv: () => void }) {
     return () => { stopp = true; clearTimeout(t); };
   }, [id]);
   if (!o) return <h1 className="stor" role="status">{feil || 'Henter ordren …'}</h1>;
-  const [tittel, om] = overskrifter[o.status] ?? ['Ordre', ''];
+  const her = o.betaling === 'henting', [tittel, vippsOm] = overskrifter[o.status] ?? ['Ordre', ''];
+  const om = !her ? vippsOm : ({ RESERVERT: `Du betaler ${kr(o.sum)} når du henter. ${butikk.betal_henting_tekst}`, FULLFORT: 'Varen er hentet og betalt.', KANSELLERT: 'Du er ikke belastet.', REFUNDERT: 'Hele beløpet er betalt tilbake.' } as Record<string, string>)[o.status] ?? '';
   return (
     <div className="max-w-[640px]">
       <h1 className="stor" role="status">{tittel}</h1>
@@ -633,7 +661,7 @@ function Butikk() {
           <div className="hidden md:block grow max-w-[520px]"><Sokefelt id="sok" verdi={valg.sok} sett={settSok} /></div>
           <nav className="flex shrink-0 items-center gap-5 lg:gap-7 text-white" aria-label="Nettbutikk">
             <a href={ordre || paaVilkar ? shop : '#'} onClick={nullstill} className="hover:text-gronn">Nettbutikk</a>
-            <a href={paaVilkar ? `${shop}#kurv` : '#kurv'} className="inline-flex items-center gap-2.5 min-h-11 hover:text-gronn" aria-label={`Handlekurv, ${antall} ${antall === 1 ? 'vare' : 'varer'}`}>
+            <a href={paaVilkar ? `${shop}#kurv` : '#kurv'} className="inline-flex items-center gap-4 min-h-11 hover:text-gronn" aria-label={`Handlekurv, ${antall} ${antall === 1 ? 'vare' : 'varer'}`}>
               <span className="relative"><ShoppingBag size={23} />{antall > 0 && <span className="absolute -right-2.5 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-gronn px-1 text-[13px] font-semibold leading-none text-black tabular-nums">{antall}</span>}</span>
               <span className="hidden lg:inline">Handlekurv</span>
             </a>
@@ -650,6 +678,7 @@ function Butikk() {
           <nav aria-label="Varer"><h2>Varer</h2><ul className="mt-2">{kategorier.map((k) => <li key={k}><a href={`${paaVilkar || ordre ? shop : ''}#kategori/${encodeURIComponent(k)}`} onClick={nullstill}>{k}</a></li>)}</ul></nav>
           <nav aria-label="Hjelp"><h2>Hjelp</h2><ul className="mt-2">
             <li><a href={`${rot}#kontakt`}>Kontakt</a></li>
+            <li><a href={`${vilkarside}#betaling`}>Betaling</a></li>
             <li><a href={`${vilkarside}#levering`}>Levering</a></li>
             <li><a href={`${vilkarside}#angrerett`}>Angrerett og retur</a></li>
             <li><a href={`${shop}#angre`}>Angre et kjøp</a></li>

@@ -37,6 +37,13 @@ export interface Vare {
   etter: string; garanti: string;
 }
 export type Levering = 'post' | 'henting';
+export type Betaling = 'vipps' | 'henting';
+/** Kan kurven betales når den hentes? Ellers en forklaring til kunden. */
+export function betalVedHenting(levering: Levering, varer: Vare[], butikk: Record<string, any>): true | string {
+  if (!butikk.betal_henting) return 'Betaling ved henting er ikke mulig nå.';
+  if (!butikk.betal_henting_tilpasset && varer.some((v) => v.tilpasses)) return 'Gjelder ikke varer som lages spesielt til deg.';
+  return levering === 'henting' || 'Velg henting på Byåsen for å betale der.';
+}
 export interface Bestilt { id: string; valg?: string; antall: number; notat?: string; skilt?: Utforming | Fareskilt; utsnitt?: Utsnitt; modell?: Modell; /** Filen ligger i nettleseren til kunden betaler */ filId?: string; skiltId?: string }
 export interface Linje { id: string; tittel: string; valg: string; antall: number; ore: number; sum: number; /** Mengderabatt i prosent. ore er da prisen etter rabatt. */ rabatt?: number; notat: string; tilpasses: boolean; skiltId?: string; info?: string; /** Til produksjonen, ikke til kunden */ filament?: string[]; ramme?: boolean; /** Hvor mange som måtte lages fordi lageret var tomt */ lages?: number }
 export interface Utregning { linjer: Linje[]; varesum: number; frakt: number; fraktnavn: string; sum: number; feil: string[] }

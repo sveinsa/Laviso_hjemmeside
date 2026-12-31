@@ -248,6 +248,9 @@ content:
       - { name: gratis_frakt_fra, label: Gratis frakt fra (kroner), type: number, description: La stå tomt hvis kunden alltid betaler frakt. }
       - { name: henting_navn, label: Navn på henting, type: string, required: true }
       - { name: henting_tekst, label: Om henting, type: text }
+      - { name: betal_henting, label: Kunden kan betale ved henting, type: boolean, default: false }
+      - { name: betal_henting_tilpasset, label: Betaling ved henting også for varer som lages til kunden, type: boolean, default: false, description: "Av er tryggest. Blir en slik vare ikke hentet, kan den vanligvis ikke selges til andre." }
+      - { name: betal_henting_tekst, label: Om betaling ved henting, type: string }
       - { name: mva, label: Mva i prosent, type: number, description: 0 hvis du ikke er mva-registrert. Prisene skal alltid være med mva. }
       - { name: selger, label: Firmanavn, type: string, required: true }
       - { name: orgnr, label: Organisasjonsnummer, type: string, required: true }
