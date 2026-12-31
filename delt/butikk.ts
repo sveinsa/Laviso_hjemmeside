@@ -19,7 +19,7 @@ export interface Vare {
   /** Varen velges i fareskiltgeneratoren */
   fare: boolean;
   /** Kunden velger område i kartvelgeren. utsnitt er størrelsene i km. */
-  kart: boolean; utsnitt: number[];
+  kart: boolean; utsnitt: number[]; /** Kartet lages som flatt puslespill uten ramme */ puslespill: boolean;
   /** Tillegg i øre: per cm² skilt, eget bilde på skilt, sommerkart */
   cm2: number; tilleggBilde: number; tilleggSommer: number; tilleggBygg: number; tilleggFasong: number; tilleggUnder: number; tilleggTosidig: number; /** Egne mål på kart: største side i cm, fast del av prisen, og pris per ekstra plate */ maksMaal: number; start: number; skjot: number; karttype: Karttype;
   /** Mengderabatt: prosent fra og med et antall, stigende */
@@ -62,9 +62,9 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     eksempel: !!r.eksempel, skjult: !!r.skjult, rekkefolge: Number(r.rekkefolge) || 100,
     kategorier, brukt: kategorier.includes(BRUKT),
     cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), tilleggTosidig: tilOre(r.tillegg_tosidig), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
-    skilt, kart: r.verktoy === 'kart', fare: r.verktoy === 'fareskilt',
+    skilt, kart: r.verktoy === 'kart', puslespill: r.verktoy === 'kart' && !!r.puslespill, fare: r.verktoy === 'fareskilt',
     rabatt: (Array.isArray(r.rabatt) ? r.rabatt : []).map((x) => ({ fra: Number(x?.fra), prosent: Number(x?.prosent) })).filter((x) => Number.isInteger(x.fra) && x.fra > 1 && x.prosent > 0 && x.prosent < 100).sort((a, b) => a.fra - b.fra),
-    filament: (Array.isArray(r.filament) ? r.filament : []).map(tekst).filter(Boolean), ramme: !!r.ramme || r.verktoy === 'kart',
+    filament: (Array.isArray(r.filament) ? r.filament : []).map(tekst).filter(Boolean), ramme: !!r.ramme || (r.verktoy === 'kart' && !r.puslespill),
     pakke: [Number(r.pakke_lengde) || 30, Number(r.pakke_bredde) || 20, Number(r.pakke_hoyde) || 10, Number(r.pakke_vekt) || 1],
     utsnitt: (Array.isArray(r.utsnitt) ? r.utsnitt : []).map(Number).filter((x) => x >= 0.3 && x <= 100),
     farger: (Array.isArray(r.farger) ? r.farger : []).map((f) => ({ navn: tekst(f?.navn), hex: tekst(f?.hex) })).filter((f) => f.navn && /^#[0-9a-f]{6}$/i.test(f.hex)),
@@ -87,7 +87,7 @@ export const stykkpris = (v: Vare, ore: number, antall: number) => { const p = r
 export function lesEget(v: Vare, b: { valg?: string; skilt?: unknown; utsnitt?: unknown }): { data: Utforming | Utsnitt | Fareskilt; notat: string } | string {
   if (v.fare) { const mm = fareMaal(b.valg), f = mm ? lesFare(b.skilt) : `Velg størrelse for ${v.tittel}.`; return typeof f === 'string' ? f : forHoyt(mm!, f) ? FOR_HOYT : forLite(mm!, f) ? FOR_LITE : { data: f, notat: beskrivFare(f) }; }
   if (!lesMaal(b.valg ?? '')) return `Velg størrelse for ${v.tittel}.`;
-  if (v.kart) { const u = lesUtsnitt(b.utsnitt, v.utsnitt, v.karttype, lesMaal(b.valg ?? '')); return typeof u === 'string' ? u : { data: u, notat: beskrivUtsnitt(u) }; }
+  if (v.kart) { const u = lesUtsnitt(b.utsnitt, v.utsnitt, v.karttype, lesMaal(b.valg ?? ''), v.puslespill); return typeof u === 'string' ? u : { data: u, notat: beskrivUtsnitt(u) }; }
   const s = lesUtforming(b.skilt, v.farger);
   return typeof s === 'string' ? s : { data: s, notat: beskriv(s) };
 }
@@ -136,6 +136,7 @@ export function pakkeFor(v: Vare, valg?: string): Pakke {
   if (!m) return v.pakke;
   // Kart opp til 24 cm pakkes så de går i Norgespakke liten, som er 25 cm bred
   const side = (x: number) => (x <= 24 ? Math.min(x + 5, 25) : x + 5);
+  if (v.puslespill) return [side(m.b), side(m.h), 4, 0.15 + m.b * m.h * 0.0008];
   return v.kart ? [side(m.b), side(m.h), 5, 0.2 + m.b * m.h * 0.0013] : [m.b / 10 + 3, m.h / 10 + 3, 2, 0.05 + (m.b * m.h) / 100 * 0.0006];
 }
 /** Postens grenser for Norgespakke: lengde, bredde og høyde i cm, og kg */

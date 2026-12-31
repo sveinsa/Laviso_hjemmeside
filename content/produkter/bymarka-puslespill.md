@@ -21,6 +21,8 @@ eksempel: false
 ---
 Kart over Bymarka med løyper, vann og høydekurver, delt opp som puslespill.
 
+Vil du ha et annet område? [Lag ditt eget puslespill](#vare/ditt-eget-puslespill).
+
 **Materiale**
 
 Printet i PLA, en bioplast som lages av planter som mais i stedet for olje. Kartet er kortreist også: Det printes på Byåsen.

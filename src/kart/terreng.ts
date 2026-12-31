@@ -1,5 +1,5 @@
 // Lager en enkel 3D-modell av utsnittet, med ekte høyder, vann, veger og skiløyper.
-import { avstand, dekker, dreid, halv, hjorner, lengde, omriss, type Flate, type Utsnitt } from '../../delt/kart';
+import { avstand, dekker, dreid, halv, hjorner, kuttlinjer, lengde, omriss, type Flate, type Utsnitt } from '../../delt/kart';
 import { flate, trekanter, type Del } from '../vis3d';
 import { bykart, BYPALETT, byggDeler, dreiBy, hentBy, type Bydata } from './by';
 import { overpass } from './osm';
@@ -77,11 +77,21 @@ async function fargekart(u: Utsnitt, signal: AbortSignal, tett: number) {
 }
 
 /** Rammen er 7,5 % av lengste side, men aldri bredere enn 18 mm */
-export const rammebredde = (f: Flate) => Math.min(2 * RAMME, (2 * 1.8) / Math.max(f.b, f.h));
+export const rammebredde = (f: Flate & { brikker?: number }) => (f.brikker ? 0 : Math.min(2 * RAMME, (2 * 1.8) / Math.max(f.b, f.h)));
+/** Hjørnene på et puslespill er runde, som andel av halve siden */
+const HJORNE = 0.18;
+/** Skillene mellom brikkene og den runde ytterkanten, tegnet over et bilde på b punkter */
+export function tegnBrikker(c: CanvasRenderingContext2D, b: number, n: number, utenfor?: string) {
+  if (utenfor) { c.fillStyle = utenfor; c.beginPath(); c.rect(0, 0, b, b); c.roundRect(0, 0, b, b, (HJORNE * b) / 2); c.fill('evenodd'); }
+  c.save(); c.beginPath(); c.roundRect(0, 0, b, b, (HJORNE * b) / 2); c.clip(); c.lineJoin = 'round';
+  for (const [farge, bredde, flytt] of [['rgba(255,255,255,.55)', b / 420, b / 700], ['rgba(20,22,19,.72)', b / 420, 0]] as const) { c.strokeStyle = farge; c.lineWidth = bredde; for (const l of kuttlinjer(n)) { c.beginPath(); l.forEach(([x, y], i) => { const X = ((x + 1) / 2) * b + flytt, Y = ((1 - y) / 2) * b + flytt; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.stroke(); } }
+  c.restore(); c.strokeStyle = '#1b1c1a'; c.lineWidth = b / 300; c.beginPath(); c.roundRect(b / 600, b / 600, b - b / 300, b - b / 300, (HJORNE * b) / 2); c.stroke();
+}
 /** Hva som skal stå på rammen i tillegg til navnet */
-export type Ramme = Pick<Utsnitt, 'nord' | 'skala' | 'rot'>;
+export type Ramme = Pick<Utsnitt, 'nord' | 'skala' | 'rot' | 'brikker'>;
 /** Rammen sett ovenfra, med navn, målestokk og nord. Brukes både i velgeren og i 3D. str er lengste side med ramme. */
 export function tegnRamme(str: number, navn: string, u: Flate & Ramme & { km: number }) {
+  if (u.brikker) { const [l, c] = lerret(str); tegnBrikker(c, str, u.brikker, 'rgba(16,18,15,.5)'); return l; }
   const e = rammebredde(u), [hx, hy] = halv(u), S = str / (2 + 2 * e), B = Math.round((2 * hx + 2 * e) * S), H = Math.round((2 * hy + 2 * e) * S), [l, c] = lerret(B, H), r = e * S, X = B / 2, Y = H / 2;
   const linje = (ut: number) => omriss(u, ut).forEach(([x, y], i) => (i ? c.lineTo(X + x * S, Y - y * S) : c.moveTo(X + x * S, Y - y * S)));
   c.fillStyle = '#171816'; c.beginPath(); if (u.fasong === 'firkant') c.roundRect(0, 0, B, H, r * 0.42); else { linje(e); c.closePath(); } linje(0); c.closePath(); c.fill('evenodd');
@@ -147,9 +157,32 @@ async function hentRett(u: Utsnitt, signal: AbortSignal, tett = 1): Promise<Terr
   return { h, b: u.b, hh: u.h, farger, km: u.km };
 }
 export interface Modell { deler: Del[]; /** Bygg som er store nok, og alle i utsnittet */ med?: number; alle?: number; /** Takene er målt */ tak?: boolean }
+/** Puslespillet er flatt, som Bymarka-puslespillet. Høydene vises som kurver i samme farge som vegene. */
+function brikkeDeler(t: Terreng, n: number, lav: number, hoy: number, mm: number): Modell {
+  const N = 1536, [l, c] = lerret(N), gx = Math.round(Math.sqrt(t.h.length)) - 1, steg = [5, 10, 20, 25, 50, 100, 200].find((x) => (hoy - lav) / x <= 13) ?? 250;
+  c.save(); c.beginPath(); c.roundRect(0, 0, N, N, (HJORNE * N) / 2); c.clip(); c.drawImage(t.farger, 0, 0, N, N);
+  const bilde = c.getImageData(0, 0, N, N), d = bilde.data, vinter = hvit(d), f = rgb(vinter ? PALETT.vinter.veg : PALETT.sommer.veg), V = rgb(vinter ? PALETT.vinter.vann : PALETT.sommer.vann), L = rgb(PALETT.vinter.loype);
+  const z = (x: number, y: number) => { const a = Math.min(gx - 1e-6, (x / N) * gx), b = Math.min(gx - 1e-6, (y / N) * gx), i = Math.floor(a), j = Math.floor(b), p = a - i, q = b - j, o = j * (gx + 1) + i; return (t.h[o] * (1 - p) + t.h[o + 1] * p) * (1 - q) + (t.h[o + gx + 1] * (1 - p) + t.h[o + gx + 2] * p) * q; };
+  const trinn = new Int16Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) trinn[y * N + x] = Math.floor(z(x, y) / steg);
+  const lik = (i: number, g: number[]) => Math.abs(d[i] - g[0]) + Math.abs(d[i + 1] - g[1]) + Math.abs(d[i + 2] - g[2]) < 60;
+  for (let y = 0; y < N - 2; y++) for (let x = 0; x < N - 2; x++) { const o = y * N + x, i = o * 4; if ((trinn[o] !== trinn[o + 2] || trinn[o] !== trinn[o + 2 * N]) && !lik(i, V) && !lik(i, L)) { d[i] = f[0]; d[i + 1] = f[1]; d[i + 2] = f[2]; } }
+  c.putImageData(bilde, 0, 0); c.restore();
+  // Hjørnene klippes bort igjen, for putImageData følger ikke utklippet
+  c.globalCompositeOperation = 'destination-in'; c.beginPath(); c.roundRect(0, 0, N, N, (HJORNE * N) / 2); c.fill(); c.globalCompositeOperation = 'source-over';
+  tegnBrikker(c, N, n);
+  const topp = (2 * 4) / mm, kant: number[][] = [], r = HJORNE, v: number[][] = [], tr: number[][] = [];
+  for (const [x, y, fra] of [[1 - r, 1 - r, 0], [r - 1, 1 - r, 90], [r - 1, r - 1, 180], [1 - r, r - 1, 270]]) for (let i = 0; i <= 10; i++) { const a = ((fra + i * 9) * Math.PI) / 180; kant.push([x + r * Math.cos(a), y + r * Math.sin(a)]); }
+  for (const [x, y] of kant) v.push([x, y, 0], [x, y, topp]);
+  kant.forEach((_, i) => { const a = i * 2, b = ((i + 1) % kant.length) * 2; tr.push([a, b, b + 1], [a, b + 1, a + 1]); });
+  const [s, k] = lerret(512); k.shadowColor = 'rgba(0,0,0,.6)'; k.shadowBlur = 34; k.shadowOffsetX = 7; k.shadowOffsetY = 11; k.beginPath(); k.roundRect(92, 92, 328, 328, 30); k.fill();
+  return { deler: [flate((2 * 512) / 328, (2 * 512) / 328, -0.004, s, true), { ...trekanter(v, tr), farge: vinter ? '#d9d8d3' : '#b9aa88' }, flate(2, 2, topp, l, true)] };
+}
+/** Vinterkartet er hvitt i bunnen */
+const hvit = (d: Uint8ClampedArray) => { let n = 0, a = 0; for (let i = 0; i < d.length; i += 4001 * 4) { if (!d[i + 3]) continue; a++; if (d[i] > 225 && d[i + 1] > 225 && d[i + 2] > 220) n++; } return n > a * 0.05; };
 /** Lengste side er 2 enheter uten ramme. f gir fasongen og størrelsen den printes i. */
 export function terrengDeler(t: Terreng, navn: string, f: Flate & Ramme): Modell {
   let lav = 1e9, hoy = -1e9; for (const x of t.h) { lav = Math.min(lav, x); hoy = Math.max(hoy, x); }
+  if (f.brikker) return brikkeDeler(t, f.brikker, lav, hoy, Math.max(f.b, f.h) * 10);
   const mm = Math.max(f.b, f.h) * 10, fra = { b: t.b, h: t.hh, fasong: f.fasong }, [gx, gy] = delt(fra, G), [hx, hy] = halv(f), e = rammebredde(f);
   const pr = 2 / (t.km * 1000), bunn = 0.1, ov = Math.min(t.by ? 1.35 : 2.4, 0.46 / Math.max(0.02, (hoy - lav) * pr)), n = gx + 1; // høydene overdrives litt, som i modellene
   const z = (i: number, j: number) => bunn + (t.h[Math.min(gy, Math.max(0, j)) * n + Math.min(gx, Math.max(0, i))] - lav) * pr * ov;
