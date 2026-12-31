@@ -93,18 +93,18 @@ export function PrintStille() {
       if (b === sist) return; sist = b;
       l.width = b * tetthet; l.height = h * tetthet;
       const c = l.getContext('2d')!; c.scale(tetthet, tetthet); c.lineWidth = 1.6;
-      const kurver = lagKurver(b, h, 4211), skilt = b >= 1000 ? [...lagSkilt(b * 0.69, 218, 138, 0), ...lagSkilt(b * 0.9, 236, 112, 1)] : [];
+      const kurver = lagKurver(b, h, 4211), skilt = b >= 1000 ? [...lagSkilt(b * 0.72, 128, 104, 0), ...lagSkilt(b * 0.9, 134, 88, 1)] : [];
       tegnStreker(c, [...kurver, ...skilt]);
       if (b >= 1000) {
         // Hodet står på en ekte kurve mellom skiltene
-        const mal: Punkt = [b * 0.795, 150], p = kurver.flatMap((k) => k.punkter).reduce((x, y) => (Math.hypot(y[0] - mal[0], y[1] - mal[1]) < Math.hypot(x[0] - mal[0], x[1] - mal[1]) ? y : x), [1e6, 1e6] as Punkt);
+        const mal: Punkt = [b * 0.81, 100], p = kurver.flatMap((k) => k.punkter).reduce((x, y) => (Math.hypot(y[0] - mal[0], y[1] - mal[1]) < Math.hypot(x[0] - mal[0], x[1] - mal[1]) ? y : x), [1e6, 1e6] as Punkt);
         tegnHode(c, p, b);
       }
     };
     const o = new ResizeObserver(tegn); o.observe(l.parentElement!); tegn();
     return () => o.disconnect();
   }, []);
-  return <div className="absolute inset-x-0 top-0 h-[460px] overflow-hidden byggeplate [mask-image:linear-gradient(#000_55%,transparent)]" aria-hidden="true"><canvas ref={ref} className="block size-full" /></div>;
+  return <div className="absolute inset-x-0 top-0 h-[340px] overflow-hidden byggeplate [mask-image:linear-gradient(#000_55%,transparent)]" aria-hidden="true"><canvas ref={ref} className="block size-full" /></div>;
 }
 
 /** Bakgrunn til 3D-print: et skrivehode legger høydekurver på en byggeplate. Står stille når den ikke er synlig. */

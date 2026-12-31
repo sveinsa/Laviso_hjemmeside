@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowLeft, Minus, Plus, ShoppingBag, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, CreditCard, MapPin, Minus, Package, Plus, Search, ShoppingBag, SlidersHorizontal, Undo2, X } from 'lucide-react';
 import '@fontsource-variable/hanken-grotesk';
 import './index.css';
 import vilkarFil from '../content/vilkar.json';
@@ -64,29 +64,153 @@ const Tilbake = ({ til = '#', children = 'Alle varer' }: { til?: string; childre
   <a href={til} className="inline-flex items-center gap-2 text-white hover:underline underline-offset-4"><ArrowLeft size={18} /> {children}</a>
 );
 
+const Merke = ({ children, lys = false }: { children: ReactNode; lys?: boolean }) => <span className={`rounded px-2 py-0.5 text-[13px] sm:text-sm font-medium ${lys ? 'bg-white text-black' : 'bg-black/80 text-white'}`}>{children}</span>;
+
 function Varekort({ v }: { v: Vare }) {
+  const pris = fraPris(v);
   return (
-    <li className="border-r border-b border-[#3a3d38]">
-      <a href={`#vare/${v.id}`} className="group flex h-full flex-col p-3 sm:p-5 transition-colors hover:bg-[#232620] focus-visible:-outline-offset-2">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-[#282b26]">
-          {v.bilder[0] && <img src={bilde(v.bilder[0])} alt="" className="size-full object-cover" />}
-          {(v.utsolgt || v.eksempel) && <span className="absolute left-2 top-2 rounded-full bg-black px-3 py-1 text-sm text-white">{v.utsolgt ? (v.brukt ? 'Solgt' : 'Utsolgt') : 'Eksempel'}</span>}
+    <li className="min-w-0">
+      <a href={`#vare/${v.id}`} className="group flex h-full flex-col overflow-hidden rounded-lg border border-[#3a3d38] bg-[#22251f] transition-colors hover:border-[#8a8e85]">
+        <div className="relative aspect-[4/3] bg-[#282b26]">
+          {v.bilder[0] && <img src={bilde(v.bilder[0])} alt="" loading="lazy" className="size-full object-cover" />}
+          <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
+            {v.utsolgt ? <Merke lys>{v.brukt ? 'Solgt' : 'Utsolgt'}</Merke> : v.eksempel && <Merke lys>Eksempel</Merke>}
+            {v.brukt && !v.utsolgt && <Merke>Brukt</Merke>}
+            {egen(v) && <Merke>Lag din egen</Merke>}
+            {v.rabatt.length > 0 && <Merke>Mengderabatt</Merke>}
+          </div>
         </div>
-        <h2 className="mt-3 sm:mt-4 text-base sm:text-lg font-semibold leading-snug tracking-normal text-white group-hover:underline underline-offset-4">{v.tittel}</h2>
-        <p className="mt-1 hidden sm:block text-[15px] leading-snug">{v.kort}</p>
-        <p className="mt-auto pt-2 sm:pt-3 text-white sm:text-lg">{fraPris(v) ? <>{(v.valg.length > 1 || v.modell) && 'Fra '}{kr(fraPris(v))}</> : 'Pris etter avtale'}</p>
-        {v.lager !== null && kanKjopes(v) && <p className="text-[15px]">{v.lager > 0 ? `${v.lager} på lager` : 'Kan bestilles'}</p>}
+        <div className="flex grow flex-col p-3 sm:p-4">
+          <h2 className="text-base sm:text-lg font-semibold leading-snug tracking-normal text-white group-hover:underline underline-offset-4">{v.tittel}</h2>
+          <p className="mt-1 hidden sm:block text-[15px] leading-snug">{v.kort}</p>
+          <p className="mt-auto pt-3 text-lg sm:text-xl font-semibold text-white">{pris ? <>{(v.valg.length > 1 || v.modell) && <span className="text-[15px] font-normal">fra </span>}{kr(pris)}</> : <span className="text-base sm:text-lg">Pris etter avtale</span>}</p>
+          <Tilgang v={v} />
+        </div>
       </a>
     </li>
   );
 }
+/** Om varen ligger klar eller lages når noen bestiller */
+function Tilgang({ v }: { v: Vare }) {
+  if (!kanKjopes(v)) return null;
+  const klar = v.lager !== null ? v.lager > 0 : v.brukt;
+  return <p className="mt-0.5 flex items-center gap-2 text-[14px] sm:text-[15px]"><span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${klar ? 'bg-gronn' : 'border border-[#9a9e95]'}`} />{klar ? `${v.lager ?? 1} på lager` : 'Lages på bestilling'}</p>;
+}
 
-/** Varene i ruter med tynne linjer mellom. Ytterste linje til høyre klippes bort. */
-const Rutenett = ({ varer }: { varer: Vare[] }) => (
-  <div className="mt-8 overflow-hidden border-t border-[#3a3d38] max-sm:-mx-5">
-    <ul className="-mr-px grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4">{varer.map((v) => <Varekort key={v.id} v={v} />)}</ul>
-  </div>
+const Rutenett = ({ varer, fire = false }: { varer: Vare[]; fire?: boolean }) => (
+  <ul className={`grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 ${fire ? 'lg:grid-cols-4' : ''}`}>{varer.map((v) => <Varekort key={v.id} v={v} />)}</ul>
 );
+
+const SORTERING = { anbefalt: 'Anbefalt', lav: 'Pris, lav til høy', hoy: 'Pris, høy til lav', navn: 'Navn, A til Å' };
+type Sortering = keyof typeof SORTERING;
+const PRISER: [string, number, number][] = [['Under 200 kr', 0, 200], ['200 til 499 kr', 200, 500], ['500 til 999 kr', 500, 1000], ['1000 kr og over', 1000, Infinity]];
+const FILTRE: [string, (v: Vare) => boolean][] = [
+  ['På lager', (v) => kanKjopes(v) && (v.lager !== null ? v.lager > 0 : v.brukt)],
+  ['Lag din egen', egen],
+  ...PRISER.map(([navn, fra, til]): [string, (v: Vare) => boolean] => [navn, (v) => fraPris(v) > 0 && fraPris(v) >= fra * 100 && fraPris(v) < til * 100]),
+];
+interface Utvalg { sok: string; sorter: Sortering; filtre: string[] }
+/** Alle ordene må finnes i tittel, kategori eller beskrivelse. Treff i tittelen kommer først. */
+const sokeord = (s: string) => s.toLowerCase().split(/\s+/).filter(Boolean);
+const soketekst = new Map(varer.map((v) => [v.id, `${v.tittel} ${v.kort} ${v.kategorier.join(' ')} ${v.html.replace(/<[^>]+>/g, ' ')}`.toLowerCase()]));
+const treff = (v: Vare, sok: string) => sokeord(sok).every((o) => soketekst.get(v.id)!.includes(o));
+const iTittel = (v: Vare, sok: string) => sokeord(sok).every((o) => v.tittel.toLowerCase().includes(o));
+/** Filtre på pris utvider hverandre. De andre snevrer inn. */
+function filtrer(liste: Vare[], valgt: string[]) {
+  const pris = PRISER.filter(([n]) => valgt.includes(n)).map(([n]) => n), test = (n: string) => FILTRE.find(([x]) => x === n)![1];
+  return liste.filter((v) => valgt.every((n) => pris.includes(n) || test(n)(v)) && (!pris.length || pris.some((n) => test(n)(v))));
+}
+function sortert(liste: Vare[], { sorter, sok }: Utvalg) {
+  const p = (v: Vare, tom: number) => fraPris(v) || tom; // varer uten pris kommer sist
+  if (sorter === 'lav') return [...liste].sort((a, b) => p(a, Infinity) - p(b, Infinity));
+  if (sorter === 'hoy') return [...liste].sort((a, b) => p(b, -1) - p(a, -1));
+  if (sorter === 'navn') return [...liste].sort((a, b) => a.tittel.localeCompare(b.tittel, 'nb'));
+  return sok ? [...liste].sort((a, b) => Number(iTittel(b, sok)) - Number(iTittel(a, sok))) : liste;
+}
+
+function Sokefelt({ verdi, sett, id }: { verdi: string; sett: (s: string) => void; id: string }) {
+  return (
+    <form role="search" className="relative w-full" onSubmit={(e) => { e.preventDefault(); if (paaVilkar) location.href = `${shop}#sok/${encodeURIComponent(verdi)}`; else (document.activeElement as HTMLElement)?.blur(); }}>
+      <label htmlFor={id} className="sr-only">Søk i nettbutikken</label>
+      <Search size={19} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#b4b8b0]" />
+      <input id={id} type="search" value={verdi} onChange={(e) => sett(e.target.value)} placeholder="Søk etter varer" autoComplete="off" enterKeyHint="search" className="h-11 w-full rounded-md border border-[#777b73] bg-[#262924] pl-11 pr-4 text-white placeholder:text-[#b4b8b0]" />
+    </form>
+  );
+}
+
+const Fordeler = ({ className }: { className: string }) => (
+  <ul className={`${className} grid grid-cols-2 lg:grid-cols-4 rounded-lg border border-[#3a3d38] bg-[#1b1d1a] text-[14px] sm:text-[15px] leading-snug [&>li]:flex [&>li]:gap-3 [&>li]:p-3.5 sm:[&>li]:p-4 [&_svg]:shrink-0 [&_svg]:text-gronn [&_strong]:block [&_strong]:font-semibold [&_strong]:text-white`}>
+    <li><Package size={22} aria-hidden="true" /><span><strong>Frakt fra {kr(Number(butikk.frakt_liten) * 100)}</strong>Sendes etter ca. 7 dager</span></li>
+    <li><MapPin size={22} aria-hidden="true" /><span><strong>Hent gratis</strong>På Byåsen i Trondheim</span></li>
+    <li><CreditCard size={22} aria-hidden="true" /><span><strong>Betal med Vipps</strong>Trekkes når varen sendes</span></li>
+    <li><Undo2 size={22} aria-hidden="true" /><span><strong>14 dagers angrerett</strong>Unntatt varer laget til deg</span></li>
+  </ul>
+);
+
+function Vareliste({ liste, kategori, valg, sett }: { liste: Vare[]; kategori?: string; valg: Utvalg; sett: (u: Partial<Utvalg>) => void }) {
+  const [apent, setApent] = useState(false);
+  const { sok, sorter, filtre } = valg;
+  const funnet = liste.filter((v) => treff(v, sok)), iKategori = funnet.filter((v) => !kategori || v.kategorier.includes(kategori));
+  const vises = sortert(filtrer(iKategori, filtre), valg);
+  const bytt = (n: string) => sett({ filtre: filtre.includes(n) ? filtre.filter((x) => x !== n) : [...filtre, n] });
+  // Antallet bak et filter er det kunden får ved å krysse av, med de andre filtrene på
+  const antall = (n: string) => { const erPris = PRISER.some(([x]) => x === n); return filtrer(iKategori, [...filtre.filter((x) => x !== n && !(erPris && PRISER.some(([y]) => y === x))), n]).length; };
+  const gruppe = (tittel: string, navn: string[]) => (
+    <fieldset key={tittel} className="mt-7">
+      <legend className="font-semibold text-white">{tittel}</legend>
+      {navn.map((n) => {
+        const x = antall(n), pa = filtre.includes(n);
+        return <label key={n} className={`flex min-h-10 items-center gap-3 ${x || pa ? 'cursor-pointer' : 'opacity-45'}`}><input type="checkbox" checked={pa} disabled={!x && !pa} onChange={() => bytt(n)} className="size-5 shrink-0 accent-gronn" /><span className={pa ? 'text-white' : ''}>{n}</span><span className="ml-auto text-[15px] tabular-nums">{x}</span></label>;
+      })}
+    </fieldset>
+  );
+  const filtervalg = [gruppe('Tilgjengelighet', FILTRE.slice(0, 2).map(([n]) => n)), gruppe('Pris', PRISER.map(([n]) => n))];
+  const kategorirader = [undefined, ...kategorier].map((k) => ({ k, n: funnet.filter((v) => !k || v.kategorier.includes(k)).length }));
+  return (
+    <div className="mt-8 grid grid-cols-1 lg:grid-cols-[230px_1fr] gap-x-10">
+      <aside aria-label="Kategorier og filtre" className="min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100svh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+        <nav aria-label="Kategorier" className="max-lg:-mx-5 max-lg:md:-mx-12 max-lg:overflow-x-auto max-lg:px-5 max-lg:md:px-12 [scrollbar-width:none]">
+          <h2 className="hidden lg:block text-base font-semibold leading-normal tracking-normal text-white">Kategorier</h2>
+          <ul className="flex gap-2 lg:mt-1 lg:block">
+            {kategorirader.map(({ k, n }) => {
+              const her = k === kategori;
+              return <li key={k ?? 'alle'} className="shrink-0"><a href={k ? `#kategori/${encodeURIComponent(k)}` : '#'} aria-current={her ? 'true' : undefined} className={`flex items-center gap-3 max-lg:rounded-full max-lg:border max-lg:px-4 max-lg:py-2 lg:min-h-10 lg:border-l-2 lg:pl-3 ${her ? 'max-lg:border-white max-lg:bg-white max-lg:text-black lg:border-gronn lg:font-semibold lg:text-white' : 'text-white max-lg:border-[#777b73] lg:border-[#3a3d38] lg:text-tekst lg:hover:border-white lg:hover:text-white'}`}>{k ?? 'Alle varer'}<span className="ml-auto text-[15px] font-normal tabular-nums max-lg:opacity-70">{n}</span></a></li>;
+            })}
+          </ul>
+        </nav>
+        <div className="hidden lg:block">{filtervalg}</div>
+      </aside>
+      <section aria-label="Varer" className="min-w-0 max-lg:mt-4">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-[#3a3d38] pb-4">
+          <button type="button" aria-expanded={apent} aria-controls="filtre" onClick={() => setApent(!apent)} className="lg:hidden inline-flex min-h-11 items-center gap-2 rounded-md border border-[#777b73] px-4 text-white cursor-pointer"><SlidersHorizontal size={18} aria-hidden="true" /> Filter{filtre.length > 0 && ` (${filtre.length})`}</button>
+          <p role="status" className="max-lg:order-last max-lg:w-full text-white">{vises.length} {vises.length === 1 ? 'vare' : 'varer'}{sok.trim() && <> for «{sok.trim()}»</>}</p>
+          <label className="relative ml-auto inline-flex items-center gap-3"><span className="max-sm:sr-only">Sorter etter</span>
+            <select value={sorter} onChange={(e) => sett({ sorter: e.target.value as Sortering })} className="h-11 appearance-none rounded-md border border-[#777b73] bg-[#262924] pl-4 pr-10 text-white cursor-pointer">{Object.entries(SORTERING).map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
+            <ChevronDown size={18} aria-hidden="true" className="pointer-events-none absolute right-3 text-white" />
+          </label>
+        </div>
+        <div id="filtre" hidden={!apent} className={`lg:hidden ${apent ? 'sm:grid grid-cols-2 gap-x-10 border-b border-[#3a3d38] pb-5' : ''}`}>{filtervalg}</div>
+        {(filtre.length > 0 || sok.trim()) && (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {sok.trim() && <button type="button" onClick={() => sett({ sok: '' })} aria-label={`Fjern søket ${sok.trim()}`} className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[#33372f] px-3 text-[15px] text-white cursor-pointer hover:bg-[#444940]">Søk: {sok.trim()} <X size={16} /></button>}
+            {filtre.map((n) => <button key={n} type="button" onClick={() => bytt(n)} aria-label={`Fjern filteret ${n}`} className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[#33372f] px-3 text-[15px] text-white cursor-pointer hover:bg-[#444940]">{n} <X size={16} /></button>)}
+            <button type="button" onClick={() => sett({ filtre: [], sok: '' })} className="min-h-10 px-2 text-[15px] text-white underline underline-offset-4 cursor-pointer">Fjern alle</button>
+          </div>
+        )}
+        {kategori === BRUKT && <p className="mt-4">Brukte varer selges uten garanti. Reklamasjonsretten din etter loven gjelder.</p>}
+        <div className="mt-5">
+          {vises.length ? <Rutenett varer={vises} /> : (
+            <div className="rounded-lg border border-[#3a3d38] px-6 py-12 text-center">
+              <h2 className="text-xl text-white tracking-normal">Ingen varer passer</h2>
+              <p className="mt-2">Prøv et annet ord, eller fjern et filter.</p>
+              <div className="mt-5 flex flex-wrap justify-center gap-3"><button type="button" onClick={() => { sett({ filtre: [], sok: '' }); location.hash = ''; }} className="knapp fylt">Vis alle varer</button><a href={`${rot}#kontakt`} className="knapp ramme">Spør etter en vare</a></div>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
 
 function Antall({ verdi, sett, navn, maks }: { verdi: number; sett: (n: number) => void; navn: string; maks: number }) {
   if (maks === 1) return null;
@@ -113,7 +237,7 @@ function Fakta({ v }: { v: Vare }) {
   );
 }
 
-function Vareside({ v, leggI, kurv }: { v: Vare & { html: string }; leggI: (b: Bestilt) => void; kurv: Bestilt[] }) {
+function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: string }; leggI: (b: Bestilt) => void; kurv: Bestilt[]; liste: Vare[]; nullstill: () => void }) {
   const [vist, setVist] = useState(0);
   const [stort, setStort] = useState(false);
   const [valg, setValg] = useState(v.valg[0]?.navn ?? '');
@@ -122,6 +246,9 @@ function Vareside({ v, leggI, kurv }: { v: Vare & { html: string }; leggI: (b: B
   // Animasjonen kommer først, men ikke hos dem som har bedt om mindre bevegelse
   const bilder = v.animasjon && !matchMedia('(prefers-reduced-motion: reduce)').matches ? [v.animasjon, ...v.bilder] : v.bilder;
   const pris = v.valg.find((x) => x.navn === valg)?.ore ?? v.ore;
+  // Lignende varer: samme kategori først. Brukt utstyr vises bare sammen med brukt utstyr.
+  const lik = (x: Vare) => Number(x.kategorier.some((k) => v.kategorier.includes(k)));
+  const andre = liste.filter((x) => x.id !== v.id && x.brukt === v.brukt && !x.utsolgt).sort((a, b) => lik(b) - lik(a)).slice(0, 4);
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const notat = String(new FormData(e.currentTarget).get('notat') ?? '').trim();
@@ -130,7 +257,13 @@ function Vareside({ v, leggI, kurv }: { v: Vare & { html: string }; leggI: (b: B
   };
   return (
     <>
-      <Tilbake />
+      <nav aria-label="Du er her" className="text-[15px]">
+        <ol className="flex flex-wrap items-center gap-x-2">
+          <li><a href="#" className="inline-block py-1.5 text-white underline-offset-4 hover:underline">Nettbutikk</a></li>
+          {v.kategorier[0] && <li className="flex gap-2"><span aria-hidden="true" className="py-1.5">/</span><a href={`#kategori/${encodeURIComponent(v.kategorier[0])}`} onClick={nullstill} className="inline-block py-1.5 text-white underline-offset-4 hover:underline">{v.kategorier[0]}</a></li>}
+          <li className="flex gap-2 max-sm:hidden" aria-current="page"><span aria-hidden="true" className="py-1.5">/</span><span className="py-1.5">{v.tittel}</span></li>
+        </ol>
+      </nav>
       {egen(v) ? (
         <Suspense fallback={<p className="mt-10 min-h-[60vh]">Åpner {v.kart ? 'kartet' : v.modell ? 'opplastingen' : 'skiltbyggeren'} …</p>}>
           {v.modell ? <Modellbygger v={v} leggI={leggI} kurv={kurv} /> : v.kart ? <Kartvelger v={v} leggI={leggI} /> : v.fare ? <Farebygger v={v} leggI={leggI} /> : <Skiltbygger v={v} leggI={leggI} />}
@@ -145,8 +278,8 @@ function Vareside({ v, leggI, kurv }: { v: Vare & { html: string }; leggI: (b: B
           )}
           <div className="mt-10 grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-6"><Tekst html={v.html} /><Fakta v={v} /></div>
         </Suspense>
-      ) : <div className="mt-6 grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-8 items-start">
-        <div>
+      ) : <div className="mt-4 grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-[auto_1fr] gap-x-16 gap-y-8 items-start">
+        <div className="min-w-0">
           {bilder[vist] && (
             <button type="button" onClick={() => setStort(true)} aria-label={`Vis bildet av ${v.tittel} større`} className="block w-full cursor-zoom-in">
               <img src={bilde(bilder[vist])} alt={v.tittel} className="w-full aspect-[4/3] object-contain rounded-md bg-[#282b26]" />
@@ -163,15 +296,15 @@ function Vareside({ v, leggI, kurv }: { v: Vare & { html: string }; leggI: (b: B
             </div>
           )}
         </div>
-        <form onSubmit={send}>
-          <h1 className="text-white text-[34px] md:text-[44px]">{v.tittel}</h1>
-          <p className="mt-3 text-2xl text-white" aria-live="polite">{pris ? kr(stykkpris(v, pris, antall)) : 'Pris etter avtale'}{rabattFor(v, antall) > 0 && <span className="text-lg"> per stk., {rabattFor(v, antall)} % rabatt</span>}</p>
+        <form onSubmit={send} className="min-w-0 lg:row-span-2 lg:sticky lg:top-24">
+          <h1 className="text-white text-[32px] md:text-[40px]">{v.tittel}</h1>
+          <p className="mt-3 text-lg leading-snug">{v.kort}</p>
+          <p className="mt-4 text-[28px] font-semibold text-white" aria-live="polite">{pris ? kr(stykkpris(v, pris, antall)) : 'Pris etter avtale'}{rabattFor(v, antall) > 0 && <span className="text-lg font-normal"> per stk., {rabattFor(v, antall)} % rabatt</span>}</p>
           {pris > 0 && v.rabatt.length > 0 && (
             <ul className="mt-3 text-white" aria-label="Mengderabatt">
               {v.rabatt.map((r, i) => <li key={r.fra} className={rabattFor(v, antall) === r.prosent ? 'font-semibold' : ''}>{v.rabatt[i + 1] ? `${r.fra}–${v.rabatt[i + 1].fra - 1} stk.` : `${r.fra} stk. eller flere`}: {r.prosent} % rabatt, {kr(stykkpris(v, pris, r.fra))} per stk.</li>)}
             </ul>
           )}
-          <div className="mt-5"><Tekst html={v.html} /></div>
           {v.valg.length > 0 && (
             <fieldset className="mt-6">
               <legend className="font-semibold text-white">{v.valgNavn}</legend>
@@ -204,7 +337,17 @@ function Vareside({ v, leggI, kurv }: { v: Vare & { html: string }; leggI: (b: B
           <p role="status" className="mt-3 min-h-7">{lagt && 'Lagt i handlekurven.'}</p>
           <Fakta v={v} />
         </form>
+        <section aria-labelledby="om-varen" className="min-w-0 lg:mt-2">
+          <h2 id="om-varen" className="text-2xl text-white">Om varen</h2>
+          <div className="mt-4 max-w-[42em]"><Tekst html={v.html} /></div>
+        </section>
       </div>}
+      {andre.length > 0 && (
+        <section aria-labelledby="lignende" className={`mt-16 pt-10 ${strek}`}>
+          <h2 id="lignende" className="mb-5 text-2xl text-white">Andre varer</h2>
+          <Rutenett varer={andre} fire />
+        </section>
+      )}
     </>
   );
 }
@@ -421,15 +564,31 @@ function Butikk() {
   const [hash, setHash] = useState(location.hash.slice(1));
   const [{ kurv, levering }, setKurv] = useState(lager.les);
   const [status, setStatus] = useState<Status | null>(); // null: ingen butikkserver her
+  const [valg, setValg] = useState<Utvalg>(() => ({ sok: location.hash.startsWith('#sok/') ? decodeURIComponent(location.hash.slice(5)) : '', sorter: 'anbefalt', filtre: [] }));
+  const plassering = useRef(0); // hvor langt ned i lista kunden var før en vare ble åpnet
   const ordre = new URLSearchParams(location.search).get('ordre');
   useEffect(() => {
-    const endret = () => { const ny = location.hash.slice(1); setHash(ny); if (!paaVilkar && !ny.startsWith('kategori/')) window.scrollTo(0, 0); };
+    const endret = () => setHash(location.hash.slice(1));
     const annenFane = (e: StorageEvent) => { if (e.key === 'laviso-kurv') setKurv(lager.les()); };
     addEventListener('hashchange', endret);
     addEventListener('storage', annenFane);
     api('butikk').then((s) => setStatus(typeof s.apen === 'boolean' ? s : null)).catch(() => setStatus(null));
     return () => { removeEventListener('hashchange', endret); removeEventListener('storage', annenFane); };
   }, []);
+  // Tilbake fra en vare: samme sted i lista. Ellers begynner siden øverst.
+  const erListe = (h: string) => !h || h.startsWith('kategori/') || h.startsWith('sok/');
+  const forrige = useRef(hash);
+  useEffect(() => { if (!erListe(hash)) return; const husk = () => { if (erListe(location.hash.slice(1))) plassering.current = scrollY; }; addEventListener('scroll', husk, { passive: true }); return () => removeEventListener('scroll', husk); }, [hash]);
+  useLayoutEffect(() => {
+    const fra = forrige.current; forrige.current = hash;
+    if (paaVilkar || fra === hash) return;
+    window.scrollTo({ top: erListe(hash) && !erListe(fra) ? plassering.current : 0, behavior: 'instant' });
+  }, [hash]);
+  const settValg = (u: Partial<Utvalg>) => setValg((x) => ({ ...x, ...u }));
+  /** Lenker til hele butikken eller en kategori begynner uten gammelt søk og filter */
+  const nullstill = () => settValg({ sok: '', filtre: [] });
+  /** Søk går alltid i hele butikken */
+  const settSok = (sok: string) => { settValg({ sok }); if (!paaVilkar && hash) { plassering.current = 0; location.hash = ''; } };
   const ute = status !== undefined && (!status?.apen || status.test);
   useEffect(() => {
     if (!ute) return;
@@ -447,59 +606,57 @@ function Butikk() {
   const vare = hash.startsWith('vare/') ? liste.find((v) => v.id === decodeURIComponent(hash.slice(5))) : undefined;
 
   const kategori = hash.startsWith('kategori/') ? kategorier.find((k) => encodeURIComponent(k) === hash.slice(9) || k === hash.slice(9)) : undefined;
-  const utvalg = liste.filter((v) => !kategori || v.kategorier.includes(kategori));
 
   const forsiden = !paaVilkar && !vare && !['kurv', 'angre'].includes(hash) && !(ordre && !hash);
   let innhold: ReactNode;
   if (paaVilkar) innhold = <Vilkar />;
   else if (hash === 'kurv') innhold = <Kurv {...{ kurv, levering, sett, status }} />;
   else if (hash === 'angre') innhold = <Angre status={status} />;
-  else if (vare) innhold = <Vareside key={vare.id} v={vare} leggI={leggI} kurv={kurv} />;
+  else if (vare) innhold = <Vareside key={vare.id} v={vare} leggI={leggI} kurv={kurv} liste={liste} nullstill={nullstill} />;
   else if (ordre && !hash) innhold = <Ordrestatus id={ordre} tomKurv={() => sett([])} />;
   else innhold = (
     <>
-      <h1 className="stor">{butikk.overskrift}</h1>
-      <p className="mt-4 text-lg max-w-[34em]">{butikk.ingress}</p>
-      <p className="mt-3 max-w-[38em] text-[15px]">{[butikk.produksjon, butikk.hobby].filter(Boolean).join(' ')}</p>
-      {kategorier.length > 1 && (
-        <nav aria-label="Kategorier" className="mt-8 -mx-5 px-5 md:mx-0 md:px-0 flex md:flex-wrap gap-2 overflow-x-auto [scrollbar-width:none]">
-          {[undefined, ...kategorier].map((k) => (
-            <a key={k ?? 'alle'} href={k ? `#kategori/${encodeURIComponent(k)}` : '#'} aria-current={k === kategori ? 'true' : undefined}
-              className={`shrink-0 rounded-full border px-4 py-2 ${k === kategori ? 'bg-white border-white text-black' : 'border-[#777b73] text-white hover:border-white'}`}>{k ?? 'Alle varer'}</a>
-          ))}
-        </nav>
-      )}
-      <Rutenett varer={utvalg.filter((v) => kategori || !v.brukt)} />
-      {!kategori && utvalg.some((v) => v.brukt) && (
-        <section className="mt-14 md:mt-20">
-          <h2 className="text-white text-[28px] md:text-[36px]">{BRUKT}</h2>
-          <p className="mt-3 max-w-[34em]">Brukte varer selges uten garanti.</p>
-          <Rutenett varer={utvalg.filter((v) => v.brukt)} />
-        </section>
-      )}
+      <h1 className="text-white text-[32px] md:text-[44px]">{kategori ?? butikk.overskrift}</h1>
+      {!kategori && <p className="mt-3 max-w-[36em] sm:text-lg leading-snug">{butikk.ingress}</p>}
+      <div className="mt-5 md:hidden"><Sokefelt id="sok-mobil" verdi={valg.sok} sett={settSok} /></div>
+      {!kategori && <Fordeler className="mt-7 max-md:hidden" />}
+      <Vareliste liste={liste} kategori={kategori} valg={valg} sett={settValg} />
+      <Fordeler className="mt-10 md:hidden" />
     </>
   );
 
   return (
     <div className="bg-[#1b1d1a] min-h-svh flex flex-col">
       <header className="sticky top-0 z-30 bg-black">
-        <div className="bredde h-16 flex items-center justify-between gap-4">
-          <a href={rot}><img src={`${rot}bilder/logo.png`} alt="laviso.no, til forsiden" width="196" height="42" className="max-w-[150px] sm:max-w-none h-auto" /></a>
-          <nav className="flex items-center gap-5 sm:gap-7 text-white" aria-label="Nettbutikk">
-            <a href={ordre || paaVilkar ? shop : '#'} className="hover:text-gronn">Nettbutikk</a>
-            <a href={paaVilkar ? `${shop}#kurv` : '#kurv'} className="inline-flex items-center gap-2 min-h-11 hover:text-gronn" aria-label={`Handlekurv, ${antall} varer`}><ShoppingBag size={20} /><span className="hidden sm:inline">Handlekurv</span><span className="tabular-nums">{antall}</span></a>
+        <div className="bredde h-16 flex items-center justify-between gap-4 md:gap-8">
+          <a href={rot} className="shrink-0"><img src={`${rot}bilder/logo.png`} alt="laviso.no, til forsiden" width="196" height="42" className="max-w-[150px] sm:max-w-none h-auto" /></a>
+          <div className="hidden md:block grow max-w-[520px]"><Sokefelt id="sok" verdi={valg.sok} sett={settSok} /></div>
+          <nav className="flex shrink-0 items-center gap-5 lg:gap-7 text-white" aria-label="Nettbutikk">
+            <a href={ordre || paaVilkar ? shop : '#'} onClick={nullstill} className="hover:text-gronn">Nettbutikk</a>
+            <a href={paaVilkar ? `${shop}#kurv` : '#kurv'} className="inline-flex items-center gap-2.5 min-h-11 hover:text-gronn" aria-label={`Handlekurv, ${antall} ${antall === 1 ? 'vare' : 'varer'}`}>
+              <span className="relative"><ShoppingBag size={23} />{antall > 0 && <span className="absolute -right-2.5 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-gronn px-1 text-[13px] font-semibold leading-none text-black tabular-nums">{antall}</span>}</span>
+              <span className="hidden lg:inline">Handlekurv</span>
+            </a>
           </nav>
         </div>
       </header>
       {ute && <p className="bg-[#262924] text-white text-center px-5 py-2.5 text-[15px]">{status?.apen ? 'Testmodus. Ingen kjøp her er ekte.' : `${butikk.apning}${varer.some((v) => v.eksempel) ? ' Varer merket «Eksempel» kan ikke kjøpes.' : ''}`}</p>}
       <div className="relative grow">
         {forsiden && <PrintStille />}
-        <main className="bredde relative py-10 md:py-16">{innhold}</main>
+        <main className={`bredde relative ${forsiden || vare ? 'py-7 md:py-10' : 'py-10 md:py-16'}`}>{innhold}</main>
       </div>
-      <footer className={`${strek} py-10 text-[15px]`}>
-        <div className="bredde flex flex-wrap justify-between gap-x-10 gap-y-5">
-          <address className="not-italic whitespace-pre-line">{selgerLinjer(butikk).join('\n')}</address>
-          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-white underline underline-offset-4" aria-label="Vilkår"><a href={vilkarside}>Salgsvilkår, angrerett og personvern</a><a href={`${shop}#angre`}>Angre et kjøp</a></nav>
+      <footer className={`${strek} bg-black py-12 text-[15px] [&_h2]:text-base [&_h2]:font-semibold [&_h2]:leading-normal [&_h2]:tracking-normal [&_h2]:text-white [&_li>a]:inline-block [&_li>a]:py-1 [&_li>a]:underline-offset-4 hover:[&_li>a]:underline`}>
+        <div className="bredde grid grid-cols-2 lg:grid-cols-[1fr_1fr_1.4fr] gap-x-8 gap-y-10">
+          <nav aria-label="Varer"><h2>Varer</h2><ul className="mt-2">{kategorier.map((k) => <li key={k}><a href={`${paaVilkar || ordre ? shop : ''}#kategori/${encodeURIComponent(k)}`} onClick={nullstill}>{k}</a></li>)}</ul></nav>
+          <nav aria-label="Hjelp"><h2>Hjelp</h2><ul className="mt-2">
+            <li><a href={`${rot}#kontakt`}>Kontakt</a></li>
+            <li><a href={`${vilkarside}#levering`}>Levering</a></li>
+            <li><a href={`${vilkarside}#angrerett`}>Angrerett og retur</a></li>
+            <li><a href={`${shop}#angre`}>Angre et kjøp</a></li>
+            <li><a href={vilkarside}>Salgsvilkår</a></li>
+            <li><a href={`${vilkarside}#personvern`}>Personvern</a></li>
+          </ul></nav>
+          <div className="max-lg:col-span-2"><h2>{butikk.selger}</h2><address className="mt-3 not-italic whitespace-pre-line">{selgerLinjer(butikk).slice(1).join('\n')}</address><p className="mt-3">{butikk.hobby}</p></div>
         </div>
       </footer>
     </div>
