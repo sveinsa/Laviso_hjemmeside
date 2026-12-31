@@ -168,7 +168,7 @@ function Vareliste({ liste, kategori, valg, sett }: { liste: Vare[]; kategori?: 
   const kategorirader = [undefined, ...kategorier].map((k) => ({ k, n: funnet.filter((v) => !k || v.kategorier.includes(k)).length }));
   return (
     <div className="mt-8 grid grid-cols-1 lg:grid-cols-[230px_1fr] gap-x-10">
-      <aside aria-label="Kategorier og filtre" className="min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100svh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+      <aside aria-label="Kategorier og filtre" className="min-w-0 lg:self-start lg:[@media(min-height:800px)]:sticky lg:top-24">
         <nav aria-label="Kategorier" className="max-lg:-mx-5 max-lg:md:-mx-12 max-lg:overflow-x-auto max-lg:px-5 max-lg:md:px-12 [scrollbar-width:none]">
           <h2 className="hidden lg:block text-base font-semibold leading-normal tracking-normal text-white">Kategorier</h2>
           <ul className="flex gap-2 lg:mt-1 lg:block">
