@@ -194,13 +194,14 @@ content:
       - { name: tillegg_underskilt, label: Fareskilt - tillegg for underskilt, type: number }
       - { name: tillegg_tosidig, label: Skilt - tillegg for tosidig print, type: number }
       - { name: tillegg_sommer, label: Kart - tillegg for sommerkart eller bykart i farger, type: number }
+      - { name: tillegg_relieff, label: Puslespill - tillegg for 3D-terreng, type: number }
       - { name: tillegg_bygg, label: Kart - tillegg for bygninger, type: number, description: Tilleggene for utseende og bygninger ganges med antall plater. }
       - { name: tillegg_fasong, label: Kart - tillegg for rundt eller sekskantet, type: number }
       - { name: maks_mal, label: Kart - største egne mål i cm, type: number, description: Tomt felt skjuler egne mål og fasong. }
       - { name: pris_start, label: Kart - fast del av prisen ved egne mål, type: number, description: "Egne mål koster fast del + areal × pris per cm² + tillegg for hver ekstra plate. De faste størrelsene bruker prisene i lista over." }
       - { name: pris_skjot, label: Kart - tillegg per ekstra plate, type: number }
       - { name: karttype, label: Kart - type, type: select, options: { values: [terreng, by] } }
-      - { name: puslespill, label: Kart - lages som flatt puslespill uten ramme, type: boolean, default: false }
+      - { name: puslespill, label: Kart - lages som puslespill uten ramme, type: boolean, default: false }
       - { name: etter_bestilling, label: Beskjed etter bestilling, type: string, description: Står i prisberegningen og i ordrebekreftelsen. }
       - { name: garanti, label: Garanti, type: string, description: Står på varesiden og i ordrebekreftelsen. Vilkårene må si det samme. }
       - { name: utsnitt, label: Områdestørrelser i kartvelgeren (km), type: number, list: true }

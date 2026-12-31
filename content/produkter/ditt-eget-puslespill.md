@@ -2,7 +2,8 @@
 tittel: Ditt eget puslespill
 pris: 490
 tillegg_sommer: 200
-kort: Kart over området du velger, delt i 16 til 64 brikker
+tillegg_relieff: 200
+kort: Kart over området du velger, flatt eller i 3D
 kategorier:
   - Puslespill
 bilder:
@@ -33,13 +34,13 @@ Et puslespill med kart over hytta, hjembygda eller favorittfjellet. Velg område
 
 **Slik går det til**
 
-1. Du velger område, utseende, størrelse og antall brikker, og bestiller.
+1. Du velger område, utseende, form, størrelse og antall brikker, og bestiller.
 2. Puslespillet konstrueres i et mer avansert verktøy, og du får et forslag på e-post.
 3. Puslespillet printes når du har godkjent forslaget.
 
 **Utforming**
 
-Puslespillet er flatt, med runde hjørner og uten ramme. Terrenget vises med høydekurver. Brikkene er minst 3 cm brede.
+Velg mellom flatt puslespill med høydekurver og puslespill der terrenget er formet i 3D. Begge har runde hjørner og ingen ramme. Brikkene er minst 3 cm brede.
 
 Puslespillet er laget for voksne. Det har små deler, så hold brikkene unna små barn.
 

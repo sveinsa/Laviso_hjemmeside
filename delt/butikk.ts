@@ -21,7 +21,7 @@ export interface Vare {
   /** Kunden velger område i kartvelgeren. utsnitt er størrelsene i km. */
   kart: boolean; utsnitt: number[]; /** Kartet lages som flatt puslespill uten ramme */ puslespill: boolean;
   /** Tillegg i øre: per cm² skilt, eget bilde på skilt, sommerkart */
-  cm2: number; tilleggBilde: number; tilleggSommer: number; tilleggBygg: number; tilleggFasong: number; tilleggUnder: number; tilleggTosidig: number; /** Egne mål på kart: største side i cm, fast del av prisen, og pris per ekstra plate */ maksMaal: number; start: number; skjot: number; karttype: Karttype;
+  cm2: number; tilleggBilde: number; tilleggSommer: number; tilleggBygg: number; tilleggFasong: number; tilleggUnder: number; tilleggTosidig: number; tilleggRelieff: number; /** Egne mål på kart: største side i cm, fast del av prisen, og pris per ekstra plate */ maksMaal: number; start: number; skjot: number; karttype: Karttype;
   /** Mengderabatt: prosent fra og med et antall, stigende */
   rabatt: { fra: number; prosent: number }[];
   /** Filamentene en ferdig vare trenger. Vises bare til oss. */
@@ -61,7 +61,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     tilpasses: !!r.tilpasses, sporsmal: tekst(r.sporsmal), utsolgt: !!r.utsolgt, lager: r.lager == null || r.lager === '' || r.verktoy || !Number.isInteger(Number(r.lager)) ? null : Number(r.lager),
     eksempel: !!r.eksempel, skjult: !!r.skjult, rekkefolge: Number(r.rekkefolge) || 100,
     kategorier, brukt: kategorier.includes(BRUKT),
-    cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), tilleggTosidig: tilOre(r.tillegg_tosidig), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
+    cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), tilleggTosidig: tilOre(r.tillegg_tosidig), tilleggRelieff: tilOre(r.tillegg_relieff), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
     skilt, kart: r.verktoy === 'kart', puslespill: r.verktoy === 'kart' && !!r.puslespill, fare: r.verktoy === 'fareskilt',
     rabatt: (Array.isArray(r.rabatt) ? r.rabatt : []).map((x) => ({ fra: Number(x?.fra), prosent: Number(x?.prosent) })).filter((x) => Number.isInteger(x.fra) && x.fra > 1 && x.prosent > 0 && x.prosent < 100).sort((a, b) => a.fra - b.fra),
     filament: (Array.isArray(r.filament) ? r.filament : []).map(tekst).filter(Boolean), ramme: !!r.ramme || (r.verktoy === 'kart' && !r.puslespill),
@@ -115,7 +115,7 @@ export function finnValg(v: Vare, navn?: string): Valg | undefined {
   return m && gyldigMaal(m) ? { navn: skiltmaal(m.b, m.h), ore: skiltPris(m.b, m.h, v.ore, v.cm2) } : undefined;
 }
 /** Det prisen består av, linje for linje */
-export function prisdeler(v: Vare, b: { valg?: string; skilt?: object; utsnitt?: { stil?: string; bygg?: boolean; fasong?: string } }): [string, number][] {
+export function prisdeler(v: Vare, b: { valg?: string; skilt?: object; utsnitt?: { stil?: string; bygg?: boolean; fasong?: string; relieff?: boolean } }): [string, number][] {
   const u = finnValg(v, b.valg), m = v.kart && u ? lesMaal(u.navn) : null, n = m ? plater(m) : 1, skjot = (n - 1) * v.skjot, per = n > 1 ? `, ${n} plater` : '';
   const ut: [string, number][] = [[`${v.tittel}${u ? `, ${u.navn}` : ''}`, (u?.ore ?? v.ore) - skjot]];
   if (skjot) ut.push([`Sammensetting av ${n} plater`, skjot]);
@@ -123,6 +123,7 @@ export function prisdeler(v: Vare, b: { valg?: string; skilt?: object; utsnitt?:
   if (v.skilt && (b.skilt as { symbol?: string } | undefined)?.symbol === 'eget' && v.tilleggBilde) ut.push(['Tilpassing av eget bilde', v.tilleggBilde]);
   if (v.fare && (b.skilt as Fareskilt | undefined)?.under && v.tilleggUnder) ut.push(['Underskilt med egen tekst', v.tilleggUnder]);
   if ((v.fare || v.skilt) && (b.skilt as { tosidig?: boolean } | undefined)?.tosidig && v.tilleggTosidig) ut.push(['Tosidig print', v.tilleggTosidig]);
+  if (v.puslespill && b.utsnitt?.relieff && v.tilleggRelieff) ut.push(['Terreng i 3D', v.tilleggRelieff]);
   if (v.kart && b.utsnitt?.stil === 'sommer' && v.tilleggSommer) ut.push([`Sommerkart i fem farger${per}`, v.tilleggSommer * n]);
   if (v.kart && b.utsnitt?.stil === 'farger' && v.tilleggSommer) ut.push([`Kart i fem farger${per}`, v.tilleggSommer * n]);
   if (v.karttype === 'by' && b.utsnitt?.bygg && v.tilleggBygg) ut.push([`Bygninger i 3D${per}`, v.tilleggBygg * n]);
@@ -136,7 +137,7 @@ export function pakkeFor(v: Vare, valg?: string): Pakke {
   if (!m) return v.pakke;
   // Kart opp til 24 cm pakkes så de går i Norgespakke liten, som er 25 cm bred
   const side = (x: number) => (x <= 24 ? Math.min(x + 5, 25) : x + 5);
-  if (v.puslespill) return [side(m.b), side(m.h), 4, 0.15 + m.b * m.h * 0.0008];
+  if (v.puslespill) return [side(m.b), side(m.h), 5, 0.15 + m.b * m.h * 0.0011];
   return v.kart ? [side(m.b), side(m.h), 5, 0.2 + m.b * m.h * 0.0013] : [m.b / 10 + 3, m.h / 10 + 3, 2, 0.05 + (m.b * m.h) / 100 * 0.0006];
 }
 /** Postens grenser for Norgespakke: lengde, bredde og høyde i cm, og kg */
