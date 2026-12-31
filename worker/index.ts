@@ -2,6 +2,7 @@
 // Kunden velger varer på nettsiden, men pris og frakt regnes alltid ut her.
 import data from './data.json';
 import { egen, finnValg, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Levering, type Linje, tilOre, produksjon } from '../delt/butikk';
+import { BIT, type Modell } from '../delt/modell';
 import * as vipps from './vipps';
 
 export interface Env {
@@ -53,6 +54,7 @@ const database = (env: Env) => (klar ??= env.DB.batch([
   env.DB.prepare('CREATE INDEX IF NOT EXISTS ordre_status ON ordre (status, opprettet)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS skilt (id TEXT PRIMARY KEY, opprettet TEXT NOT NULL, ref TEXT, vare TEXT NOT NULL, valg TEXT NOT NULL, utforming TEXT NOT NULL, fil TEXT NOT NULL, bilde TEXT NOT NULL)'),
   env.DB.prepare('CREATE INDEX IF NOT EXISTS skilt_ref ON skilt (ref)'),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS modellfil (id TEXT NOT NULL, nr INTEGER NOT NULL, opprettet TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (id, nr))'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS angre (id INTEGER PRIMARY KEY, mottatt TEXT NOT NULL, ref TEXT NOT NULL, navn TEXT NOT NULL, epost TEXT NOT NULL, melding TEXT NOT NULL, treff INTEGER NOT NULL, ferdig INTEGER NOT NULL DEFAULT 0)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS lager (id TEXT PRIMARY KEY, antall INTEGER NOT NULL)'),
   // Tallet fra Pages CMS brukes bare første gang. Etterpå teller ordrene, og ordresiden kan rette.
@@ -90,13 +92,14 @@ async function ordreEpost(env: Env, o: Ordre) {
   const k = JSON.parse(o.kunde || '{}');
   const adresse = o.levering === 'post' ? `\nSendes til:\n${k.navn}\n${k.adresse}\n` : `\n${butikk.henting_navn}. ${butikk.henting_tekst || ''}\n`;
   const linjer = JSON.parse(o.linjer) as Linje[];
-  const { results: skilt } = await env.DB.prepare('SELECT id, vare, fil, bilde FROM skilt WHERE ref = ?').bind(o.ref).all<{ id: string; vare: string; fil: string; bilde: string }>();
+  const { results: skilt } = await env.DB.prepare('SELECT id, vare, utforming, fil, bilde FROM skilt WHERE ref = ?').bind(o.ref).all<{ id: string; vare: string; utforming: string; fil: string; bilde: string }>();
+  const erModell = (s: { vare: string }) => !!varer.find((v) => v.id === s.vare)?.modell;
   const hei = `Hei ${k.navn}!\n\nTakk for bestillingen. Beløpet er reservert i Vipps og trekkes når varen er sendt eller hentet.\n\nOrdre ${o.ref}`;
   const slutt = `${adresse}\nHilsen\n${selger()}\n\nSALGSVILKÅR\n\nPARTER\nSelger er oppført over. Kjøper er den som har bestilt.\n\n${vilkarstekst()}`;
   // Samme innhold som HTML, med bilde av hver vare. Skilt vises slik kunden utformet dem.
   const bilder: { filename: string; content: string; content_id: string }[] = [];
   const rader = linjer.map((l) => {
-    const s = skilt.find((x) => x.id === l.skiltId), vare = varer.find((v) => v.id === l.id);
+    const s = skilt.find((x) => x.id === l.skiltId && x.bilde), vare = varer.find((v) => v.id === l.id);
     if (s) bilder.push({ filename: `${s.vare}-${bilder.length + 1}.${s.bilde.startsWith('/9j/') ? 'jpg' : 'png'}`, content: s.bilde, content_id: `bilde-${bilder.length + 1}` });
     const src = s ? `cid:bilde-${bilder.length}` : vare?.bilder[0] ? `${env.NETTSTED || 'https://laviso.no'}/${vare.bilder[0]}` : '';
     return `<tr><td style="padding:12px 16px 12px 0;vertical-align:top;border-top:1px solid #ddd">${src ? `<img src="${rens(src)}" width="${s ? 280 : 140}" alt="${rens(l.tittel)}" style="display:block;border-radius:6px;max-width:100%">` : ''}</td><td style="padding:12px 0;vertical-align:top;border-top:1px solid #ddd"><strong>${l.antall} × ${rens(l.tittel)}</strong>${l.valg ? `<br>${rens(l.valg)}` : ''}${l.rabatt ? `<br>${kr(l.ore)} per stk. etter ${l.rabatt} % mengderabatt` : ''}${l.notat ? `<br>${rens(l.notat)}` : ''}${l.tilpasses ? '<br>Lages etter dine ønsker, uten angrerett' : ''}${l.info ? `<br>${rens(l.info)}` : ''}<br>${kr(l.sum)}</td></tr>`;
@@ -105,8 +108,17 @@ async function ordreEpost(env: Env, o: Ordre) {
   const kunde = await epost(env, k.epost, `Ordrebekreftelse ${o.ref}`, `${hei}\n${varetekst(o)}\n${slutt}`, `${o.ref}-kunde`, { html, ...(bilder.length && { attachments: bilder }) });
   // Skilt ligger ved som 3MF, kartutsnitt som GeoJSON. Begge med bilde.
   const kart = skilt.filter((s) => s.bilde.startsWith('/9j/'));
-  const filer = skilt.flatMap((s, i) => { const k = kart.includes(s), n = `${o.ref}-${k ? 'kart' : 'skilt'}-${i + 1}`; return [{ filename: `${n}.${k ? 'geojson' : '3mf'}`, content: s.fil }, { filename: `${n}.${k ? 'jpg' : 'png'}`, content: s.bilde }]; });
-  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}`, `${varetekst(o)}\n${linjer.some(produksjon) ? `\nTIL PRODUKSJON\n${linjer.filter(produksjon).map((l) => (l.lages === 0 ? `${l.antall} x ${l.tittel}: tas fra lager` : `${l.lages ?? l.antall} x ${l.tittel}: ${produksjon(l)}${l.lages && l.lages < l.antall ? `. ${l.antall - l.lages} tas fra lager` : ''}`)).join('\n')}\n` : ''}${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${skilt.length > kart.length ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og motiv, og filament 3 er aksentfargen hvis motivet har en. På fareskilt og forbudsskilt er 1 rød, 2 bunnfargen og 3 svart. Underskilt ligger som eget objekt, og er hvitt i filament 4 når bunnen er blå.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
+  const modeller = skilt.filter(erModell), andre = skilt.filter((s) => !erModell(s));
+  const filer = andre.flatMap((s, i) => { const k = kart.includes(s), n = `${o.ref}-${k ? 'kart' : 'skilt'}-${i + 1}`; return [{ filename: `${n}.${k ? 'geojson' : '3mf'}`, content: s.fil }, { filename: `${n}.${k ? 'jpg' : 'png'}`, content: s.bilde }]; });
+  // Små modellfiler ligger ved. Større hentes på ordresiden.
+  let store = 0;
+  for (const s of modeller) {
+    const m = JSON.parse(s.utforming) as Modell;
+    if (m.biter === 1) { const f = await env.DB.prepare('SELECT data FROM modellfil WHERE id = ?').bind(s.id).first<{ data: string }>(); if (f) filer.push({ filename: `${o.ref}-${m.navn}${m.zip ? '.zip' : ''}`, content: f.data }); }
+    else if (m.biter) store++;
+  }
+  const omModell = modeller.length ? `\n\nMODELL FRA KUNDEN\nSjekk før print: at modellen er lov å printe mot betaling, at den ikke er et våpen eller en våpendel, og at vekten stemmer omtrent med beregningen. Krever lisensen at designeren krediteres, legger du ved navn, lenke og lisens.${store ? '\nFilen er for stor til e-post. Last den ned på laviso.no/ordrer.' : ''}` : '';
+  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}`, `${varetekst(o)}\n${linjer.some(produksjon) ? `\nTIL PRODUKSJON\n${linjer.filter(produksjon).map((l) => (l.lages === 0 ? `${l.antall} x ${l.tittel}: tas fra lager` : `${l.lages ?? l.antall} x ${l.tittel}: ${produksjon(l)}${l.lages && l.lages < l.antall ? `. ${l.antall - l.lages} tas fra lager` : ''}`)).join('\n')}\n` : ''}${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${omModell}${andre.length > kart.length ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og motiv, og filament 3 er aksentfargen hvis motivet har en. På fareskilt og forbudsskilt er 1 rød, 2 bunnfargen og 3 svart. Underskilt ligger som eget objekt, og er hvitt i filament 4 når bunnen er blå.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
   if (kunde && meg) await env.DB.prepare('UPDATE ordre SET epost_sendt = 1 WHERE ref = ?').bind(o.ref).run();
 }
 
@@ -170,16 +182,33 @@ const nyId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.
 /** Tar imot et skilt eller et kartutsnitt rett før betaling: valgene, filen og bildet */
 async function nyttSkilt(env: Env, k: any) {
   if (mangler(env).length) throw new Feil(503, 'Nettbutikken er ikke åpen ennå.');
-  const vare = varer.find((v) => v.id === k.id && egen(v)), valg = vare && finnValg(vare, k.valg)?.navn;
-  if (!vare || !valg) throw new Feil(400, 'Velg størrelse.');
+  const vare = varer.find((v) => v.id === k.id && egen(v)), valg = vare && (vare.modell ? '' : finnValg(vare, k.valg)?.navn);
+  if (!vare || valg === undefined) throw new Feil(400, 'Velg størrelse.');
   const u = lesEget(vare, { ...k, valg });
   if (typeof u === 'string') throw new Feil(400, u);
   const ok = (v: unknown, start: string, maks: number): v is string => typeof v === 'string' && v.startsWith(start) && v.length <= maks && /^[A-Za-z0-9+/]+={0,2}$/.test(v);
-  // Skilt er 3MF og PNG. Kart er GeoJSON og JPEG.
-  if (!ok(k.fil, vare.kart ? 'eyJ' : 'UEsDB', 1_100_000) || !ok(k.bilde, vare.kart ? '/9j/' : 'iVBORw0KGgo', 700_000)) throw new Feil(400, vare.kart ? 'Kartutsnittet kunne ikke lagres. Prøv igjen.' : 'Skiltet kunne ikke lagres. Prøv et enklere bilde.');
+  if (vare.modell) {
+    const m = u.data as Modell;
+    if (m.kilde === 'fil' && !m.biter) throw new Feil(400, 'Modellen kunne ikke lagres. Prøv igjen.');
+    if (k.bilde && !ok(k.bilde, 'iVBORw0KGgo', 700_000)) throw new Feil(400, 'Modellen kunne ikke lagres. Prøv igjen.');
+    // Databasen har plass til 500 MB. Ordrene skal alltid få plass.
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM modellfil').first<{ n: number }>();
+    if (m.biter && n!.n + m.biter > 200) throw new Feil(503, `Det er ikke plass til flere filer akkurat nå. Send modellen til ${butikk.epost}.`);
+  }
+  // Skilt er 3MF og PNG. Kart er GeoJSON og JPEG. Modeller kommer i biter etterpå.
+  else if (!ok(k.fil, vare.kart ? 'eyJ' : 'UEsDB', 1_100_000) || !ok(k.bilde, vare.kart ? '/9j/' : 'iVBORw0KGgo', 700_000)) throw new Feil(400, vare.kart ? 'Kartutsnittet kunne ikke lagres. Prøv igjen.' : 'Skiltet kunne ikke lagres. Prøv et enklere bilde.');
   const id = nyId();
-  await env.DB.prepare('INSERT INTO skilt (id, opprettet, vare, valg, utforming, fil, bilde) VALUES (?,?,?,?,?,?,?)').bind(id, na(), vare.id, valg, JSON.stringify(u.data), k.fil, k.bilde).run();
+  await env.DB.prepare('INSERT INTO skilt (id, opprettet, vare, valg, utforming, fil, bilde) VALUES (?,?,?,?,?,?,?)').bind(id, na(), vare.id, valg, JSON.stringify(u.data), vare.modell ? '' : k.fil, k.bilde || '').run();
   return { id };
+}
+
+/** Én bit av modellfilen, som base64. Tas bare imot til en modell som ikke er bestilt ennå. */
+async function nyBit(env: Env, id: string, nr: number, data: string) {
+  const s = await env.DB.prepare('SELECT vare, utforming FROM skilt WHERE id = ? AND ref IS NULL').bind(id).first<{ vare: string; utforming: string }>();
+  if (!s || !varer.find((v) => v.id === s.vare)?.modell || !Number.isInteger(nr) || nr < 0 || nr >= (JSON.parse(s.utforming) as Modell).biter) throw new Feil(400, 'Modellen kunne ikke lagres. Prøv igjen.');
+  if (!data || data.length > BIT || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new Feil(400, 'Modellen kunne ikke lagres. Prøv igjen.');
+  await env.DB.prepare('INSERT OR REPLACE INTO modellfil (id, nr, opprettet, data) VALUES (?,?,?,?)').bind(id, nr, na(), data).run();
+  return { ok: true };
 }
 
 async function nyOrdre(env: Env, k: any, opphav: string) {
@@ -195,7 +224,11 @@ async function nyOrdre(env: Env, k: any, opphav: string) {
     if (!vare || !egen(vare)) continue;
     const s = await env.DB.prepare('SELECT vare, valg, utforming FROM skilt WHERE id = ? AND ref IS NULL').bind(String(l.skiltId ?? '')).first<{ vare: string; valg: string; utforming: string }>();
     if (!s || s.vare !== l.id || ider.includes(l.skiltId)) throw new Feil(400, `${vare.tittel} må lagres på nytt. Prøv en gang til.`);
-    ider.push(l.skiltId); l.valg = s.valg; l[vare.kart ? 'utsnitt' : 'skilt'] = JSON.parse(s.utforming);
+    ider.push(l.skiltId); l.valg = s.valg; const d = JSON.parse(s.utforming); l[vare.kart ? 'utsnitt' : vare.modell ? 'modell' : 'skilt'] = d;
+    if (vare.modell && d.biter) {
+      const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM modellfil WHERE id = ?').bind(l.skiltId).first<{ n: number }>();
+      if (n?.n !== d.biter) throw new Feil(400, 'Hele modellfilen kom ikke frem. Prøv en gang til.');
+    }
   }
   const u = regnUt(k.linjer, levering, ekte(env) ? varer.filter((v) => !v.eksempel) : varer, butikk);
   if (u.feil.length) throw new Feil(400, u.feil.join(' '));
@@ -296,6 +329,18 @@ async function admin(env: Env, req: Request, deler: string[]) {
     if (!s) throw new Feil(404, 'Fant ikke skiltet.');
     return svar(s);
   }
+  if (deler[0] === 'modell' && req.method === 'GET') {
+    // Uten nummer: navn og antall biter. Med nummer: biten selv.
+    if (deler[2] === undefined) {
+      const s = await env.DB.prepare('SELECT utforming FROM skilt WHERE id = ?').bind(deler[1] ?? '').first<{ utforming: string }>();
+      if (!s) throw new Feil(404, 'Fant ikke modellen.');
+      const m = JSON.parse(s.utforming) as Modell;
+      return svar({ navn: m.navn + (m.zip ? '.zip' : ''), biter: m.biter, lenke: m.lenke });
+    }
+    const f = await env.DB.prepare('SELECT data FROM modellfil WHERE id = ? AND nr = ?').bind(deler[1], Number(deler[2])).first<{ data: string }>();
+    if (!f) throw new Feil(404, 'Filen er slettet. Modellfiler slettes 90 dager etter bestilling.');
+    return svar(f);
+  }
   if (req.method !== 'POST') throw new Feil(404, 'Finnes ikke.');
   const k = await req.json<any>();
   if (deler[0] === 'angre') {
@@ -365,6 +410,7 @@ export default {
       await database(env);
       if (deler[0] === 'ordre' && req.method === 'POST' && !deler[1]) { await stopp('ordre'); return svar(await nyOrdre(env, await req.json(), url.origin)); }
       if (deler[0] === 'skilt' && req.method === 'POST' && !deler[1]) { await stopp('skilt'); return svar(await nyttSkilt(env, await req.json())); }
+      if (deler[0] === 'skilt' && req.method === 'POST' && deler.length === 3) return svar(await nyBit(env, deler[1], Number(deler[2]), await req.text()));
       if (deler[0] === 'angre' && req.method === 'POST') { await stopp('angre'); return svar(await angre(env, await req.json())); }
       if (deler[0] === 'ordre' && deler[1] && req.method === 'GET') {
         let o = await finn(env, deler[1]);
@@ -401,6 +447,7 @@ export default {
     }
     // Skilt som aldri ble bestilt, og skilt fra avbrutte betalinger
     await env.DB.prepare("DELETE FROM skilt WHERE opprettet < ? AND (ref IS NULL OR ref IN (SELECT ref FROM ordre WHERE status = 'AVBRUTT'))").bind(new Date(Date.now() - 86_400_000).toISOString()).run();
+    await env.DB.prepare('DELETE FROM modellfil WHERE id NOT IN (SELECT id FROM skilt) OR opprettet < ?').bind(new Date(Date.now() - 90 * 86_400_000).toISOString()).run();
     await env.DB.prepare("DELETE FROM ordre WHERE status = 'AVBRUTT' AND opprettet < ?").bind(new Date(Date.now() - 30 * 86_400_000).toISOString()).run();
   },
 } satisfies ExportedHandler<Env>;

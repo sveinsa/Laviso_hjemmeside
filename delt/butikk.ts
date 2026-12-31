@@ -2,6 +2,7 @@
 // slik at kunden alltid ser samme sum som serveren krever.
 import { beskrivUtsnitt, KARTFILAMENT, gyldigKart, kartmaal, lesUtsnitt, plater, type Karttype, type Utsnitt } from './kart';
 import { beskrivFare, erBla, fareMaal, FOR_HOYT, FOR_LITE, forHoyt, forLite, lesFare, type Fareskilt } from './fareskilt';
+import { beskrivModell, FLERE, lesModell, modellKolli, modellPakke, type Modell } from './modell';
 import { beskriv, gyldigMaal, lesMaal, lesUtforming, skiltmaal, skiltPris, type Farge, type Utforming } from './skilt';
 
 export type Pakke = [number, number, number, number];
@@ -18,6 +19,8 @@ export interface Vare {
   skilt: boolean; farger: Farge[];
   /** Varen velges i fareskiltgeneratoren */
   fare: boolean;
+  /** Kunden sender inn sin egen modell. ore er minsteprisen, gram er prisen per gram. */
+  modell: boolean; gram: number; tilleggFarger: number;
   /** Kunden velger område i kartvelgeren. utsnitt er størrelsene i km. */
   kart: boolean; utsnitt: number[]; /** Kartet lages som flatt puslespill uten ramme */ puslespill: boolean;
   /** Tillegg i øre: per cm² skilt, eget bilde på skilt, sommerkart */
@@ -34,7 +37,7 @@ export interface Vare {
   etter: string; garanti: string;
 }
 export type Levering = 'post' | 'henting';
-export interface Bestilt { id: string; valg?: string; antall: number; notat?: string; skilt?: Utforming | Fareskilt; utsnitt?: Utsnitt; skiltId?: string }
+export interface Bestilt { id: string; valg?: string; antall: number; notat?: string; skilt?: Utforming | Fareskilt; utsnitt?: Utsnitt; modell?: Modell; /** Filen ligger i nettleseren til kunden betaler */ filId?: string; skiltId?: string }
 export interface Linje { id: string; tittel: string; valg: string; antall: number; ore: number; sum: number; /** Mengderabatt i prosent. ore er da prisen etter rabatt. */ rabatt?: number; notat: string; tilpasses: boolean; skiltId?: string; info?: string; /** Til produksjonen, ikke til kunden */ filament?: string[]; ramme?: boolean; /** Hvor mange som måtte lages fordi lageret var tomt */ lages?: number }
 export interface Utregning { linjer: Linje[]; varesum: number; frakt: number; fraktnavn: string; sum: number; feil: string[] }
 
@@ -62,7 +65,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     eksempel: !!r.eksempel, skjult: !!r.skjult, rekkefolge: Number(r.rekkefolge) || 100,
     kategorier, brukt: kategorier.includes(BRUKT),
     cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), tilleggTosidig: tilOre(r.tillegg_tosidig), tilleggRelieff: tilOre(r.tillegg_relieff), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
-    skilt, kart: r.verktoy === 'kart', puslespill: r.verktoy === 'kart' && !!r.puslespill, fare: r.verktoy === 'fareskilt',
+    skilt, kart: r.verktoy === 'kart', puslespill: r.verktoy === 'kart' && !!r.puslespill, fare: r.verktoy === 'fareskilt', modell: r.verktoy === 'modell', gram: tilOre(r.pris_gram), tilleggFarger: tilOre(r.tillegg_farger),
     rabatt: (Array.isArray(r.rabatt) ? r.rabatt : []).map((x) => ({ fra: Number(x?.fra), prosent: Number(x?.prosent) })).filter((x) => Number.isInteger(x.fra) && x.fra > 1 && x.prosent > 0 && x.prosent < 100).sort((a, b) => a.fra - b.fra),
     filament: (Array.isArray(r.filament) ? r.filament : []).map(tekst).filter(Boolean), ramme: !!r.ramme || (r.verktoy === 'kart' && !r.puslespill),
     pakke: [Number(r.pakke_lengde) || 30, Number(r.pakke_bredde) || 20, Number(r.pakke_hoyde) || 10, Number(r.pakke_vekt) || 1],
@@ -72,11 +75,11 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
 }
 
 /** Rekkefølgen kategoriene vises i. Samme liste står i .pages.yml. */
-export const KATEGORIER = ['3D-kart', 'Puslespill', 'Spill', 'Premier og medaljer', 'Skilt', 'Gadgets', 'Nyttige ting', 'Unyttige ting', BRUKT];
+export const KATEGORIER = ['3D-kart', 'Puslespill', 'Spill', 'Premier og medaljer', 'Skilt', 'Print på bestilling', 'Gadgets', 'Nyttige ting', 'Unyttige ting', BRUKT];
 
 export const kanKjopes = (v: Vare) => !v.skjult && !v.utsolgt && (v.valg.length ? v.valg.every((x) => x.ore >= 100) : v.ore >= 100);
 export const fraPris = (v: Vare) => (v.valg.length ? Math.min(...v.valg.map((x) => x.ore)) : v.ore);
-export const maksAntall = (v: Vare) => (v.brukt ? 1 : 20);
+export const maksAntall = (v: Vare) => (v.brukt || v.modell ? 1 : 20);
 
 /** Mengderabatten for et antall, i prosent */
 export const rabattFor = (v: Vare, antall: number) => v.rabatt.filter((x) => antall >= x.fra).pop()?.prosent ?? 0;
@@ -84,8 +87,9 @@ export const rabattFor = (v: Vare, antall: number) => v.rabatt.filter((x) => ant
 export const stykkpris = (v: Vare, ore: number, antall: number) => { const p = rabattFor(v, antall); return p ? Math.floor((ore * (100 - p)) / 10_000) * 100 : ore; };
 
 /** Det kunden har laget i skiltbyggeren eller kartvelgeren, kontrollert. Gir en feilmelding hvis noe ikke stemmer. */
-export function lesEget(v: Vare, b: { valg?: string; skilt?: unknown; utsnitt?: unknown }): { data: Utforming | Utsnitt | Fareskilt; notat: string } | string {
+export function lesEget(v: Vare, b: { valg?: string; skilt?: unknown; utsnitt?: unknown; modell?: unknown }): { data: Utforming | Utsnitt | Fareskilt | Modell; notat: string } | string {
   if (v.fare) { const mm = fareMaal(b.valg), f = mm ? lesFare(b.skilt) : `Velg størrelse for ${v.tittel}.`; return typeof f === 'string' ? f : forHoyt(mm!, f) ? FOR_HOYT : forLite(mm!, f) ? FOR_LITE : { data: f, notat: beskrivFare(f) }; }
+  if (v.modell) { const m = lesModell(b.modell, v.farger); return typeof m === 'string' ? m : { data: m, notat: beskrivModell(m) }; }
   if (!lesMaal(b.valg ?? '')) return `Velg størrelse for ${v.tittel}.`;
   if (v.kart) { const u = lesUtsnitt(b.utsnitt, v.utsnitt, v.karttype, lesMaal(b.valg ?? ''), v.puslespill); return typeof u === 'string' ? u : { data: u, notat: beskrivUtsnitt(u) }; }
   const s = lesUtforming(b.skilt, v.farger);
@@ -93,6 +97,7 @@ export function lesEget(v: Vare, b: { valg?: string; skilt?: unknown; utsnitt?: 
 }
 /** Filamentene i det kunden har laget */
 function egneFilament(v: Vare, d: unknown): string[] {
+  if (v.modell) { const m = d as Modell; return m.farge === FLERE ? [] : [m.farge]; }
   if (v.kart) return KARTFILAMENT[(d as Utsnitt).stil];
   if (v.fare) { const f = d as Fareskilt; return erBla(f.motiv) ? ['Rød', 'Blå', ...(f.under ? ['Hvit', 'Svart'] : [])] : ['Rød', f.bunn === 'gul' ? 'Gul' : 'Hvit', 'Svart']; }
   const u = d as Utforming; return [u.bunn, u.farge, ...(u.symbol.startsWith('kunst-') ? [u.aksent] : [])];
@@ -115,7 +120,15 @@ export function finnValg(v: Vare, navn?: string): Valg | undefined {
   return m && gyldigMaal(m) ? { navn: skiltmaal(m.b, m.h), ore: skiltPris(m.b, m.h, v.ore, v.cm2) } : undefined;
 }
 /** Det prisen består av, linje for linje */
-export function prisdeler(v: Vare, b: { valg?: string; skilt?: object; utsnitt?: { stil?: string; bygg?: boolean; fasong?: string; relieff?: boolean } }): [string, number][] {
+export function prisdeler(v: Vare, b: { valg?: string; skilt?: object; utsnitt?: { stil?: string; bygg?: boolean; fasong?: string; relieff?: boolean }; modell?: Modell }): [string, number][] {
+  if (v.modell) {
+    const m = b.modell; if (!m) return [];
+    const ut: [string, number][] = [['Oppstart og kontroll av modellen', v.start], [`Print, ${m.eks} stk. på ca. ${m.gram} g`, Math.round((m.gram * m.eks * v.gram) / 100) * 100]];
+    if (m.farge === FLERE && v.tilleggFarger) ut.push(['Flere farger', v.tilleggFarger]);
+    const sum = ut.reduce((s, [, o]) => s + o, 0);
+    if (sum < v.ore) ut.push([`Opp til minstepris på ${kr(v.ore)}`, v.ore - sum]);
+    return ut;
+  }
   const u = finnValg(v, b.valg), m = v.kart && u ? lesMaal(u.navn) : null, n = m ? plater(m) : 1, skjot = (n - 1) * v.skjot, per = n > 1 ? `, ${n} plater` : '';
   const ut: [string, number][] = [[`${v.tittel}${u ? `, ${u.navn}` : ''}`, (u?.ore ?? v.ore) - skjot]];
   if (skjot) ut.push([`Sammensetting av ${n} plater`, skjot]);
@@ -130,7 +143,8 @@ export function prisdeler(v: Vare, b: { valg?: string; skilt?: object; utsnitt?:
   return ut;
 }
 /** Varen ferdig pakket. Kart og skilt regnes ut fra størrelsen, med plass til ramme og innpakning. */
-export function pakkeFor(v: Vare, valg?: string): Pakke {
+export function pakkeFor(v: Vare, valg?: string, modell?: Modell): Pakke {
+  if (v.modell) return modell ? modellPakke(modell) : v.pakke;
   const s = v.fare ? fareMaal(valg ?? v.valg[0]?.navn) : null;
   if (s) return [s / 10 + 3, s / 10 + 3, 3, 0.05 + s * s * 0.000004];
   const m = egen(v) ? lesMaal(valg ?? v.valg[0]?.navn ?? '') : null;
@@ -155,9 +169,9 @@ export function porto(varer: { p: Pakke; antall: number }[], verdi: number, buti
   return { ore: n * (tilOre(hver <= 10 ? butikk.frakt_stor_10 : hver <= 25 ? butikk.frakt_stor_25 : butikk.frakt_stor_35) + esker), navn: n > 1 ? `${n} Norgespakker store` : 'Norgespakke stor' };
 }
 /** Porto for én vare alene */
-export const portoFor = (v: Vare, butikk: Record<string, any>, valg?: string, ore = finnValg(v, valg)?.ore ?? fraPris(v)) => porto([{ p: pakkeFor(v, valg), antall: 1 }], ore, butikk);
+export const portoFor = (v: Vare, butikk: Record<string, any>, valg?: string, ore = finnValg(v, valg)?.ore ?? fraPris(v), modell?: Modell) => porto([{ p: pakkeFor(v, valg, modell), antall: modell ? modellKolli(modell) : 1 }], ore, butikk);
 /** Varer som lages i et verktøy på siden */
-export const egen = (v: Vare) => v.skilt || v.kart || v.fare;
+export const egen = (v: Vare) => v.skilt || v.kart || v.fare || v.modell;
 
 export function regnUt(bestilt: Bestilt[], levering: Levering, varer: Vare[], butikk: Record<string, any>): Utregning {
   const feil: string[] = [];
@@ -169,15 +183,15 @@ export function regnUt(bestilt: Bestilt[], levering: Levering, varer: Vare[], bu
     if (v.valg.length && !valgt) { feil.push(`Velg ${v.valgNavn.toLowerCase()} for ${v.tittel}.`); continue; }
     if (!Number.isInteger(b.antall) || b.antall < 1 || b.antall > maksAntall(v)) { feil.push(v.brukt ? `${v.tittel} finnes bare i ett eksemplar.` : `Antallet av ${v.tittel} må være mellom 1 og ${maksAntall(v)}.`); continue; }
     if (v.brukt && linjer.some((l) => l.id === v.id)) { feil.push(`${v.tittel} finnes bare i ett eksemplar.`); continue; }
-    let notat = tekst(b.notat).slice(0, 500), filament = v.filament;
+    let notat = tekst(b.notat).slice(0, 500), filament = v.filament, modell: Modell | undefined;
     if (egen(v)) {
       const e = lesEget(v, b);
       if (typeof e === 'string') { feil.push(e); continue; }
-      notat = e.notat; filament = [...new Set(egneFilament(v, e.data))];
+      notat = e.notat; filament = [...new Set(egneFilament(v, e.data))]; if (v.modell) modell = e.data as Modell;
     }
     if (v.sporsmal && !notat) { feil.push(`Svar på «${v.sporsmal}» for ${v.tittel}.`); continue; }
-    const ore = stykkpris(v, prisdeler(v, b).reduce((s, [, o]) => s + o, 0), b.antall), rabatt = rabattFor(v, b.antall);
-    pakker.push({ p: pakkeFor(v, valgt?.navn), antall: b.antall });
+    const ore = stykkpris(v, prisdeler(v, modell ? { modell } : b).reduce((s, [, o]) => s + o, 0), b.antall), rabatt = rabattFor(v, b.antall);
+    pakker.push({ p: pakkeFor(v, valgt?.navn, modell), antall: modell ? modellKolli(modell) : b.antall });
     linjer.push({ id: v.id, tittel: v.tittel, valg: valgt?.navn ?? '', antall: b.antall, ore, sum: ore * b.antall, ...(rabatt && { rabatt }), notat: v.sporsmal || egen(v) ? notat : '', tilpasses: v.tilpasses, ...(filament.length && { filament, ...(v.ramme && { ramme: true }) }), ...(egen(v) && b.skiltId && { skiltId: b.skiltId }), ...((v.etter || v.garanti) && { info: [v.etter, v.garanti].filter(Boolean).join(' ') }) });
   }
   const varesum = linjer.reduce((s, l) => s + l.sum, 0);

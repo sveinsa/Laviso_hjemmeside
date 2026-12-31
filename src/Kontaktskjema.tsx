@@ -8,6 +8,8 @@ export function Kontaktskjema() {
   const [tilstand, setTilstand] = useState<'klar' | 'sender' | 'sendt'>('klar');
   const [feil, setFeil] = useState('');
   const [svarPa, setSvarPa] = useState<'epost' | 'sms'>('epost');
+  // Teksten kunden startet på i nettbutikken
+  const [start] = useState(() => { try { return sessionStorage.getItem('laviso-melding') ?? ''; } catch { return ''; } });
   const sms = svarPa === 'sms';
   const valgfritt = <span className="font-normal">(valgfritt)</span>;
   const send = async (e: FormEvent<HTMLFormElement>) => {
@@ -18,6 +20,7 @@ export function Kontaktskjema() {
       const r = await fetch('./api/kontakt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
       const svar = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(svar.feil);
+      try { sessionStorage.removeItem('laviso-melding'); } catch { /* ikke viktig */ }
       setTilstand('sendt');
     } catch (x) {
       setFeil((x instanceof TypeError ? '' : (x as Error).message) || `Meldingen ble ikke sendt. Prøv igjen, eller skriv til ${kontakt.epost}.`);
@@ -40,7 +43,7 @@ export function Kontaktskjema() {
       </fieldset>
       <label>E-post {sms && valgfritt}<input name="epost" type="email" required={!sms} maxLength={200} autoComplete="email" className={felt} /></label>
       <label>{sms ? 'Mobilnummer' : 'Telefon'} {!sms && valgfritt}<input name="telefon" type="tel" required={sms} maxLength={30} autoComplete="tel" className={felt} /></label>
-      <label className="sm:col-span-2">Melding<textarea name="melding" required rows={5} maxLength={4000} className={felt} /></label>
+      <label className="sm:col-span-2">Melding<textarea name="melding" required rows={start ? 9 : 5} maxLength={4000} defaultValue={start} className={felt} /></label>
       {/* Skjult felt som bare roboter fyller ut */}
       <label className="hidden" aria-hidden="true">La stå tomt<input name="nettside" tabIndex={-1} autoComplete="off" /></label>
       <div className="sm:col-span-2 flex flex-wrap items-center gap-x-5 gap-y-3">

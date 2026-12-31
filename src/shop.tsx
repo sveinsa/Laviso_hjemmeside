@@ -30,6 +30,9 @@ const Farebilde = lazy(() => import('./skilt/Farebygger').then((m) => ({ default
 const Kartvelger = lazy(() => import('./kart/Kartvelger'));
 const Kartbilde = lazy(() => import('./kart/Kartvelger').then((m) => ({ default: m.Kartbilde })));
 
+const Modellbygger = lazy(() => import('./modell/Modellbygger'));
+const Modellbilde = lazy(() => import('./modell/Modellbygger').then((m) => ({ default: m.Modellbilde })));
+
 const lager = {
   les: (): { kurv: Bestilt[]; levering: Levering } => {
     try {
@@ -71,7 +74,7 @@ function Varekort({ v }: { v: Vare }) {
         </div>
         <h2 className="mt-3 sm:mt-4 text-base sm:text-lg font-semibold leading-snug tracking-normal text-white group-hover:underline underline-offset-4">{v.tittel}</h2>
         <p className="mt-1 hidden sm:block text-[15px] leading-snug">{v.kort}</p>
-        <p className="mt-auto pt-2 sm:pt-3 text-white sm:text-lg">{fraPris(v) ? <>{v.valg.length > 1 && 'Fra '}{kr(fraPris(v))}</> : 'Pris etter avtale'}</p>
+        <p className="mt-auto pt-2 sm:pt-3 text-white sm:text-lg">{fraPris(v) ? <>{(v.valg.length > 1 || v.modell) && 'Fra '}{kr(fraPris(v))}</> : 'Pris etter avtale'}</p>
         {v.lager !== null && kanKjopes(v) && <p className="text-[15px]">{v.lager > 0 ? `${v.lager} på lager` : 'Kan bestilles'}</p>}
       </a>
     </li>
@@ -103,14 +106,14 @@ function Fakta({ v }: { v: Vare }) {
         {v.brukt && <li className={`py-2.5 ${strek}`}>Finnes i ett eksemplar. Selges uten garanti. Reklamasjonsretten din etter loven gjelder.</li>}
         <li className={`py-2.5 ${strek}`}>{[v.leveringstid || butikk.produksjon, !v.brukt && butikk.hobby].filter(Boolean).join(' ')}</li>
         {!v.brukt && butikk.materiale && <li className={`py-2.5 ${strek}`}>{butikk.materiale}{butikk.materiale_lenke && <> <a href={butikk.materiale_lenke} target="_blank" rel="noopener" className="text-white underline underline-offset-4">{butikk.materiale_lenketekst || 'Les mer'}</a></>}</li>}
-        <li className={`py-2.5 ${strek}`}>Sending i posten {(v.valg.length > 1 || !fraPris(v)) && 'fra '}{kr(portoFor(v, butikk).ore)}, eller {String(butikk.henting_navn).toLowerCase().replace('byåsen', 'Byåsen')} gratis</li>
+        <li className={`py-2.5 ${strek}`}>Sending i posten {(v.valg.length > 1 || v.modell || !fraPris(v)) && 'fra '}{kr(portoFor(v, butikk).ore)}, eller {String(butikk.henting_navn).toLowerCase().replace('byåsen', 'Byåsen')} gratis</li>
         <li className={`py-2.5 ${strek}`}>{v.tilpasses ? 'Lages spesielt til deg, og har derfor ikke vanlig angrerett' : '14 dagers angrerett'}</li>
       {v.garanti && <li className={`py-2.5 ${strek} text-white`}>{v.garanti}</li>}
       </ul>
   );
 }
 
-function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt) => void }) {
+function Vareside({ v, leggI, kurv }: { v: Vare & { html: string }; leggI: (b: Bestilt) => void; kurv: Bestilt[] }) {
   const [vist, setVist] = useState(0);
   const [stort, setStort] = useState(false);
   const [valg, setValg] = useState(v.valg[0]?.navn ?? '');
@@ -129,8 +132,8 @@ function Vareside({ v, leggI }: { v: Vare & { html: string }; leggI: (b: Bestilt
     <>
       <Tilbake />
       {egen(v) ? (
-        <Suspense fallback={<p className="mt-10 min-h-[60vh]">Åpner {v.kart ? 'kartet' : 'skiltbyggeren'} …</p>}>
-          {v.kart ? <Kartvelger v={v} leggI={leggI} /> : v.fare ? <Farebygger v={v} leggI={leggI} /> : <Skiltbygger v={v} leggI={leggI} />}
+        <Suspense fallback={<p className="mt-10 min-h-[60vh]">Åpner {v.kart ? 'kartet' : v.modell ? 'opplastingen' : 'skiltbyggeren'} …</p>}>
+          {v.modell ? <Modellbygger v={v} leggI={leggI} kurv={kurv} /> : v.kart ? <Kartvelger v={v} leggI={leggI} /> : v.fare ? <Farebygger v={v} leggI={leggI} /> : <Skiltbygger v={v} leggI={leggI} />}
           {v.bilder.length > 1 && (
             <section aria-label="Bilder av ferdige skilt" className="mt-10">
               <h2 className="text-white text-2xl">Ferdig printet</h2>
@@ -242,6 +245,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
       for (const b of kurv) {
         const v = varer.find((x) => x.id === b.id)!;
         if (!egen(v)) { linjer.push(b); continue; }
+        if (v.modell) { linjer.push({ id: b.id, antall: 1, skiltId: await (await import('./modell/Modellbygger')).sendModell(b, api) }); continue; }
         const filer = await (v.kart ? await import('./kart/Kartvelger') : v.fare ? await import('./skilt/Farebygger') : await import('./skilt/Skiltbygger')).lagFiler(v, b);
         linjer.push({ id: b.id, valg: b.valg, antall: b.antall, skiltId: (await api('skilt', { id: b.id, valg: b.valg, skilt: b.skilt, utsnitt: b.utsnitt, ...filer })).id });
       }
@@ -260,7 +264,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
             const l = regnUt([b], levering, varer, butikk);
             return (
               <li key={i} className={`py-5 ${strek} grid grid-cols-[88px_1fr] sm:grid-cols-[120px_1fr] gap-x-5`}>
-                {egen(v) ? <Suspense fallback={<span />}>{v.kart ? <Kartbilde v={v} b={b} /> : v.fare ? <Farebilde v={v} b={b} /> : <Skiltbilde v={v} b={b} />}</Suspense> : <img src={bilde(v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#282b26]" />}
+                {egen(v) ? <Suspense fallback={<span />}>{v.modell ? <Modellbilde v={v} b={b} /> : v.kart ? <Kartbilde v={v} b={b} /> : v.fare ? <Farebilde v={v} b={b} /> : <Skiltbilde v={v} b={b} />}</Suspense> : <img src={bilde(v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#282b26]" />}
                 <div>
                   <div className="flex items-start justify-between gap-3 text-white">
                     <a href={`#vare/${v.id}`} className="font-semibold text-lg leading-snug hover:underline underline-offset-4">{v.tittel}</a>
@@ -435,7 +439,7 @@ function Butikk() {
   }, [ute]);
   const sett = (k: Bestilt[], l: Levering = levering) => { lager.skriv({ kurv: k, levering: l }); setKurv({ kurv: k, levering: l }); };
   const leggI = (b: Bestilt) => {
-    const i = kurv.findIndex((x) => x.id === b.id && x.valg === b.valg && x.notat === b.notat && JSON.stringify([x.skilt, x.utsnitt]) === JSON.stringify([b.skilt, b.utsnitt]));
+    const i = kurv.findIndex((x) => x.id === b.id && x.valg === b.valg && x.notat === b.notat && JSON.stringify([x.skilt, x.utsnitt, x.modell, x.filId]) === JSON.stringify([b.skilt, b.utsnitt, b.modell, b.filId]));
     sett(i < 0 ? [...kurv, b] : kurv.map((x, j) => (j === i ? { ...x, antall: Math.min(maksAntall(varer.find((v) => v.id === b.id)!), x.antall + b.antall) } : x)));
   };
   const antall = kurv.reduce((s, b) => s + b.antall, 0);
@@ -450,7 +454,7 @@ function Butikk() {
   if (paaVilkar) innhold = <Vilkar />;
   else if (hash === 'kurv') innhold = <Kurv {...{ kurv, levering, sett, status }} />;
   else if (hash === 'angre') innhold = <Angre status={status} />;
-  else if (vare) innhold = <Vareside key={vare.id} v={vare} leggI={leggI} />;
+  else if (vare) innhold = <Vareside key={vare.id} v={vare} leggI={leggI} kurv={kurv} />;
   else if (ordre && !hash) innhold = <Ordrestatus id={ordre} tomKurv={() => sett([])} />;
   else innhold = (
     <>

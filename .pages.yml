@@ -163,7 +163,7 @@ content:
       - { name: tittel, label: Navn på varen, type: string, required: true }
       - { name: pris, label: Pris i kroner, type: number, description: Totalpris uten frakt. Tomt felt viser «Pris etter avtale» og en knapp for å spørre. }
       - { name: kort, label: Kort beskrivelse, type: string, description: Vises under navnet i nettbutikken. }
-      - { name: kategorier, label: Kategorier, type: select, options: { multiple: true, values: [3D-kart, Puslespill, Spill, Premier og medaljer, Skilt, Gadgets, Nyttige ting, Unyttige ting, Brukt fotoutstyr] }, description: En kategori vises i nettbutikken når den har minst én vare. Varer i Brukt fotoutstyr finnes i ett eksemplar og merkes «Selges uten garanti». }
+      - { name: kategorier, label: Kategorier, type: select, options: { multiple: true, values: [3D-kart, Puslespill, Spill, Premier og medaljer, Skilt, Print på bestilling, Gadgets, Nyttige ting, Unyttige ting, Brukt fotoutstyr] }, description: En kategori vises i nettbutikken når den har minst én vare. Varer i Brukt fotoutstyr finnes i ett eksemplar og merkes «Selges uten garanti». }
       - { name: bilder, label: Bilder, type: image, options: { multiple: true }, description: Det første bildet vises i nettbutikken. Liggende bilder passer best. }
       - { name: animasjon, label: Animasjon (GIF), type: image, description: Vises først på varesiden. Kortet i nettbutikken viser fortsatt det første stillbildet. }
       - { name: body, label: Beskrivelse, type: rich-text }
@@ -188,7 +188,7 @@ content:
           - { name: prosent, label: Rabatt i prosent, type: number, required: true }
       - { name: sporsmal, label: Spørsmål kunden må svare på, type: string, description: "For eksempel: Hvilket område vil du ha?" }
       - { name: tilpasses, label: Lages spesielt til kunden (ingen angrerett), type: boolean, default: false }
-      - { name: verktoy, label: Byggeverktøy, type: select, options: { values: [skilt, kart, fareskilt] }, description: "Skilt åpner skiltbyggeren, og kart åpner kartvelgeren. Utgavene må da hete bredde × høyde, for eksempel 160 × 70 mm eller 24 × 24 cm. Fareskilt åpner fareskiltgeneratoren, og utgavene heter da bare bredden, for eksempel 15 cm." }
+      - { name: verktoy, label: Byggeverktøy, type: select, options: { values: [skilt, kart, fareskilt, modell] }, description: "Skilt åpner skiltbyggeren, og kart åpner kartvelgeren. Utgavene må da hete bredde × høyde, for eksempel 160 × 70 mm eller 24 × 24 cm. Fareskilt åpner fareskiltgeneratoren, og utgavene heter da bare bredden, for eksempel 15 cm." }
       - { name: pris_cm2, label: Pris per cm² (skilt og kart med egne mål), type: number, description: Skiltprisen rundes av så den ender på 9, og kartprisen så den ender på 90. }
       - { name: tillegg_bilde, label: Skilt - tillegg for eget bilde, type: number }
       - { name: tillegg_underskilt, label: Fareskilt - tillegg for underskilt, type: number }
@@ -198,8 +198,10 @@ content:
       - { name: tillegg_bygg, label: Kart - tillegg for bygninger, type: number, description: Tilleggene for utseende og bygninger ganges med antall plater. }
       - { name: tillegg_fasong, label: Kart - tillegg for rundt eller sekskantet, type: number }
       - { name: maks_mal, label: Kart - største egne mål i cm, type: number, description: Tomt felt skjuler egne mål og fasong. }
-      - { name: pris_start, label: Kart - fast del av prisen ved egne mål, type: number, description: "Egne mål koster fast del + areal × pris per cm² + tillegg for hver ekstra plate. De faste størrelsene bruker prisene i lista over." }
+      - { name: pris_start, label: Fast del av prisen (kart med egne mål og egen modell), type: number, description: "Egne mål koster fast del + areal × pris per cm² + tillegg for hver ekstra plate. De faste størrelsene bruker prisene i lista over." }
       - { name: pris_skjot, label: Kart - tillegg per ekstra plate, type: number }
+      - { name: pris_gram, label: Egen modell - pris per gram, type: number, description: "Prisen blir pris_start + gram × pris per gram, men aldri under feltet Pris." }
+      - { name: tillegg_farger, label: Egen modell - tillegg for flere farger, type: number }
       - { name: karttype, label: Kart - type, type: select, options: { values: [terreng, by] } }
       - { name: puslespill, label: Kart - lages som puslespill uten ramme, type: boolean, default: false }
       - { name: etter_bestilling, label: Beskjed etter bestilling, type: string, description: Står i prisberegningen og i ordrebekreftelsen. }
