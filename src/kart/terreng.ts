@@ -81,10 +81,10 @@ export const rammebredde = (f: Flate & { brikker?: number }) => (f.brikker ? 0 :
 /** Hjørnene på et puslespill er runde, som andel av halve siden */
 const HJORNE = 0.18;
 /** Skillene mellom brikkene og den runde ytterkanten, tegnet over et bilde på b punkter */
-export function tegnBrikker(c: CanvasRenderingContext2D, b: number, n: number, utenfor?: string) {
+export function tegnBrikker(c: CanvasRenderingContext2D, b: number, n: number, utenfor?: string, tykk = 1) {
   if (utenfor) { c.fillStyle = utenfor; c.beginPath(); c.rect(0, 0, b, b); c.roundRect(0, 0, b, b, (HJORNE * b) / 2); c.fill('evenodd'); }
   c.save(); c.beginPath(); c.roundRect(0, 0, b, b, (HJORNE * b) / 2); c.clip(); c.lineJoin = 'round';
-  for (const [farge, bredde, flytt] of [['rgba(255,255,255,.55)', b / 420, b / 700], ['rgba(20,22,19,.72)', b / 420, 0]] as const) { c.strokeStyle = farge; c.lineWidth = bredde; for (const l of kuttlinjer(n)) { c.beginPath(); l.forEach(([x, y], i) => { const X = ((x + 1) / 2) * b + flytt, Y = ((1 - y) / 2) * b + flytt; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.stroke(); } }
+  for (const [farge, bredde, flytt] of [[`rgba(255,255,255,${tykk > 1 ? 0.9 : 0.55})`, (b / 420) * (tykk > 1 ? tykk * 2.1 : 1), tykk > 1 ? 0 : b / 700], ['rgba(20,22,19,.8)', (b / 420) * tykk, 0]] as const) { c.strokeStyle = farge; c.lineWidth = bredde; for (const l of kuttlinjer(n)) { c.beginPath(); l.forEach(([x, y], i) => { const X = ((x + 1) / 2) * b + flytt, Y = ((1 - y) / 2) * b + flytt; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.stroke(); } }
   c.restore(); c.strokeStyle = '#1b1c1a'; c.lineWidth = b / 300; c.beginPath(); c.roundRect(b / 600, b / 600, b - b / 300, b - b / 300, (HJORNE * b) / 2); c.stroke();
 }
 /** Hva som skal stå på rammen i tillegg til navnet */
@@ -163,13 +163,14 @@ function brikkeDeler(t: Terreng, n: number, lav: number, hoy: number, mm: number
   c.save(); c.beginPath(); c.roundRect(0, 0, N, N, (HJORNE * N) / 2); c.clip(); c.drawImage(t.farger, 0, 0, N, N);
   const bilde = c.getImageData(0, 0, N, N), d = bilde.data, vinter = hvit(d), f = rgb(vinter ? PALETT.vinter.veg : PALETT.sommer.veg), V = rgb(vinter ? PALETT.vinter.vann : PALETT.sommer.vann), L = rgb(PALETT.vinter.loype);
   const z = (x: number, y: number) => { const a = Math.min(gx - 1e-6, (x / N) * gx), b = Math.min(gx - 1e-6, (y / N) * gx), i = Math.floor(a), j = Math.floor(b), p = a - i, q = b - j, o = j * (gx + 1) + i; return (t.h[o] * (1 - p) + t.h[o + 1] * p) * (1 - q) + (t.h[o + gx + 1] * (1 - p) + t.h[o + gx + 2] * p) * q; };
+  const styrke = vinter ? 0.6 : 0.4; // svakere enn i printen, så brikkene synes
   const trinn = new Int16Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) trinn[y * N + x] = Math.floor(z(x, y) / steg);
   const lik = (i: number, g: number[]) => Math.abs(d[i] - g[0]) + Math.abs(d[i + 1] - g[1]) + Math.abs(d[i + 2] - g[2]) < 60;
-  for (let y = 0; y < N - 2; y++) for (let x = 0; x < N - 2; x++) { const o = y * N + x, i = o * 4; if ((trinn[o] !== trinn[o + 2] || trinn[o] !== trinn[o + 2 * N]) && !lik(i, V) && !lik(i, L)) { d[i] = f[0]; d[i + 1] = f[1]; d[i + 2] = f[2]; } }
+  for (let y = 0; y < N - 2; y++) for (let x = 0; x < N - 2; x++) { const o = y * N + x, i = o * 4; if ((trinn[o] !== trinn[o + 2] || trinn[o] !== trinn[o + 2 * N]) && !lik(i, V) && !lik(i, L)) { for (let k = 0; k < 3; k++) d[i + k] = d[i + k] * (1 - styrke) + f[k] * styrke; } }
   c.putImageData(bilde, 0, 0); c.restore();
   // Hjørnene klippes bort igjen, for putImageData følger ikke utklippet
   c.globalCompositeOperation = 'destination-in'; c.beginPath(); c.roundRect(0, 0, N, N, (HJORNE * N) / 2); c.fill(); c.globalCompositeOperation = 'source-over';
-  tegnBrikker(c, N, n);
+  tegnBrikker(c, N, n, undefined, 1.5);
   const topp = (2 * 4) / mm, kant: number[][] = [], r = HJORNE, v: number[][] = [], tr: number[][] = [];
   for (const [x, y, fra] of [[1 - r, 1 - r, 0], [r - 1, 1 - r, 90], [r - 1, r - 1, 180], [1 - r, r - 1, 270]]) for (let i = 0; i <= 10; i++) { const a = ((fra + i * 9) * Math.PI) / 180; kant.push([x + r * Math.cos(a), y + r * Math.sin(a)]); }
   for (const [x, y] of kant) v.push([x, y, 0], [x, y, topp]);

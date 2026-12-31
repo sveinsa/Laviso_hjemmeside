@@ -117,7 +117,7 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
     const t = setTimeout(() => hentTerreng({ ...midt, ...f, km, navn: '', sted: '', stil, bygg }, a.signal).then((x) => { if (!a.signal.aborted) { setTerreng(x); setLager('klar'); } }).catch(() => { if (!a.signal.aborted) setLager('feil'); }), rot && sisteRot.current !== rot ? 300 : 900); sisteRot.current = rot;
     return () => { clearTimeout(t); a.abort(); };
   }, [midt, km, stil, bygg, form, rot]);
-  useEffect(() => { if (terreng && vis.current) { const l = lerret3d.current!; l.width = 1300; l.height = 1000; const m = terrengDeler(terreng, navn.trim(), f); vis.current.sett(m.deler, 1.5); setAntall(m.alle === undefined ? undefined : { med: m.med!, alle: m.alle, tak: m.tak }); } }, [terreng, navn, valg, fasong, nord, skala, brikker]);
+  useEffect(() => { if (terreng && vis.current) { const l = lerret3d.current!; l.width = 1300; l.height = 1000; const m = terrengDeler(terreng, navn.trim(), f); vis.current.sett(m.deler, pusle ? 1.15 : 1.5); setAntall(m.alle === undefined ? undefined : { med: m.med!, alle: m.alle, tak: m.tak }); } }, [terreng, navn, valg, fasong, nord, skala, brikker]);
 
   // Kommunen viser kunden hvor utsnittet er, og stopper utsnitt utenfor Norge
   useEffect(() => {
