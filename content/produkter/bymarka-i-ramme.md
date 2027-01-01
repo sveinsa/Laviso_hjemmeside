@@ -19,6 +19,7 @@ pakke_lengde: 21
 pakke_bredde: 21
 pakke_hoyde: 5
 pakke_vekt: 0.5
+design: Eget design
 rekkefolge: 1
 eksempel: false
 apner: "2027-01-08"

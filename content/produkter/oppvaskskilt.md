@@ -26,13 +26,12 @@ pakke_lengde: 14
 pakke_bredde: 7
 pakke_hoyde: 4
 pakke_vekt: 0.1
+design: Eget design
 rekkefolge: 5.7
 ---
 Du er på kontoret og skal sette koppen i oppvaskmaskinen. Er det rent eller skittent der inne?
 
 Her er en enkel løsning på et evig spørsmål. Skyv til «Skittent» når maskinen kan fylles, og til «Vask pågår» når den er satt i gang. Så vet alle på kontoret eller i huset hva som gjelder.
-
-Eget design.
 
 - 10,4 × 3,4 cm
 - Teksten er printet i farger, så den ikke slites av

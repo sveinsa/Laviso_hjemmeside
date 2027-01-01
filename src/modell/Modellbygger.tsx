@@ -53,7 +53,7 @@ export default function Modellbygger({ v, leggI, kurv }: { v: Vare; leggI: (b: B
   const [feil, setFeil] = useState(''), [leser, setLeser] = useState(false), [over, setOver] = useState(false);
   const [lenke, setLenke] = useState(''), [gram, setGram] = useState(''), [storst, setStorst] = useState('');
   const [skala, setSkala] = useState('100'), [farge, setFarge] = useState(v.farger[0]?.navn ?? ''), [eks, setEks] = useState('1');
-  const [rett, setRett] = useState<Rett>(), [godtatt, setGodtatt] = useState(false);
+  const [rett, setRett] = useState<Rett>();
   const [forsok, setForsok] = useState(false), [lagt, setLagt] = useState(false), [lagrer, setLagrer] = useState(false), [utenGl, setUtenGl] = useState(false);
   const lerret = useRef<HTMLCanvasElement>(null), vis = useRef<Vis3D>(null), inn = useRef<HTMLInputElement>(null);
   const er3mf = !!fil && /\.3mf$/i.test(fil.navn), kanFlere = kilde === 'lenke' || er3mf;
@@ -67,10 +67,10 @@ export default function Modellbygger({ v, leggI, kurv }: { v: Vare; leggI: (b: B
     const { volum, flate, maal, stk } = fil.lest, s = skOk ? sk : NaN;
     return { ...felles, navn: fil.navn, skala: s * 100, stk, gram: vekt(volum * s ** 3, flate * s * s), maal: maal.map((x) => x * s), zip: !er3mf };
   }, [kilde, lenke, farge, eks, storst, gram, fil, sk, skOk, er3mf]);
-  const utenRett = utkast && lesModell({ ...utkast, lenke: kilde === 'lenke' ? lenke || 'https://eksempel.no/' : '', rett: 'egen', godtatt: true }, v.farger);
+  const utenRett = utkast && lesModell({ ...utkast, lenke: kilde === 'lenke' ? lenke || 'https://eksempel.no/' : '', rett: 'egen' }, v.farger);
   const tomLenke = kilde === 'lenke' && (!gram || !storst), prisfeil = tomLenke ? '' : typeof utenRett === 'string' ? utenRett : '';
   const klar = typeof utenRett === 'object' && !tomLenke ? utenRett : undefined;
-  const ferdig = utkast ? lesModell({ ...utkast, rett, godtatt }, v.farger) : 'Last opp en modell først.';
+  const ferdig = utkast ? lesModell({ ...utkast, rett }, v.farger) : 'Last opp en modell først.';
   const deler = klar ? prisdeler(v, { modell: klar }) : [], sum = deler.reduce((s, [, o]) => s + o, 0);
   const endret = () => setLagt(false);
 
@@ -180,7 +180,6 @@ export default function Modellbygger({ v, leggI, kurv }: { v: Vare; leggI: (b: B
           <legend className="font-semibold text-white">Hvem har laget modellen?</legend>
           {(Object.entries(RETTER) as [Rett, string][]).map(([id, n]) => <label key={id} className="mt-2 flex gap-3 cursor-pointer"><input type="radio" name="rett" checked={rett === id} onChange={() => { setRett(id); endret(); }} className="mt-1 size-5 shrink-0 accent-gronn" /><span className="text-white">{n}</span></label>)}
           {kilde === 'fil' && rett && rett !== 'egen' && <label className="mt-3 block font-semibold text-white">Lenke til modellen {rett === 'avtale' && <span className="font-normal">(valgfritt)</span>}<input type="url" value={lenke} onChange={(e) => { setLenke(e.target.value); endret(); }} placeholder="https://" className={felt} /></label>}
-          <label className="mt-4 flex gap-3 cursor-pointer"><input type="checkbox" checked={godtatt} onChange={(e) => { setGodtatt(e.target.checked); endret(); }} className="mt-1 size-5 shrink-0 accent-gronn" /><span>Jeg har rett til å få modellen printet mot betaling, og den er ikke et våpen eller en del til et våpen.</span></label>
         </fieldset>
 
         {klar && <Prisboks deler={deler} frakt={portoFor(v, butikk, undefined, sum, klar).ore} til={v.etter ? [v.etter] : []} />}

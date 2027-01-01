@@ -16,6 +16,7 @@ pakke_lengde: 24
 pakke_bredde: 24
 pakke_hoyde: 4
 pakke_vekt: 0.5
+design: Eget design
 rekkefolge: 3
 eksempel: false
 apner: "2027-01-08"

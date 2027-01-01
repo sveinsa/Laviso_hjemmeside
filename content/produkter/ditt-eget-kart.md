@@ -33,6 +33,7 @@ utsnitt:
   - 12
   - 20
 pa_forsiden: true
+design: Eget design
 rekkefolge: 4
 eksempel: false
 apner: "2027-01-08"

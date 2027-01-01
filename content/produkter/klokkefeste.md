@@ -49,6 +49,7 @@ pakke_bredde: 8
 pakke_hoyde: 4
 pakke_vekt: 0.06
 pa_forsiden: true
+design: Eget design
 rekkefolge: 5.75
 ---
 Klips festet på styret og spenn klokka rundt. Du trenger verken skruer eller verktøy.

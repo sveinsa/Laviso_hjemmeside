@@ -3,7 +3,7 @@ export type Rett = 'egen' | 'lisens' | 'avtale';
 export interface Modell {
   kilde: 'fil' | 'lenke'; /** Filnavnet */ navn: string; /** Siden modellen er hentet fra */ lenke: string;
   /** Beregnet vekt per eksemplar i gram */ gram: number; /** Mål i cm etter skalering, største først */ maal: number[];
-  skala: number; /** Løse deler i filen */ stk: number; farge: string; eks: number; rett: Rett; godtatt: boolean;
+  skala: number; /** Løse deler i filen */ stk: number; farge: string; eks: number; rett: Rett;
   /** Filen sendes i biter. zip: pakket av oss */ biter: number; zip: boolean;
 }
 export const FLERE = 'Flere farger';
@@ -34,9 +34,8 @@ export function lesModell(r: any, farger: { navn: string }[]): Modell | string {
   if (r.farge === FLERE && fil && !/\.3mf$/i.test(navn)) return 'Flere farger krever en 3MF-fil der fargene er lagt inn.';
   if (!Object.hasOwn(RETTER, r.rett)) return 'Velg hvem som har laget modellen.';
   if (r.rett === 'lisens' && !lenke) return 'Lim inn lenken til modellen, så lisensen kan sjekkes.';
-  if (r.godtatt !== true) return 'Bekreft at du har rett til å få modellen printet.';
   if (fil && (!Number.isInteger(r.biter) || r.biter < 0 || r.biter > MAKS_BITER)) return 'Filen er for stor.';
-  return { kilde: r.kilde, navn: fil ? navn : '', lenke, gram: Math.max(1, Math.round(r.gram)), maal, skala: tall(r.skala, 1, 10_000) ? Math.round(r.skala) : 100, stk: Number.isInteger(r.stk) && r.stk > 0 ? Math.min(r.stk, 99) : 1, farge: r.farge, eks: r.eks, rett: r.rett, godtatt: true, biter: fil ? r.biter : 0, zip: !!r.zip };
+  return { kilde: r.kilde, navn: fil ? navn : '', lenke, gram: Math.max(1, Math.round(r.gram)), maal, skala: tall(r.skala, 1, 10_000) ? Math.round(r.skala) : 100, stk: Number.isInteger(r.stk) && r.stk > 0 ? Math.min(r.stk, 99) : 1, farge: r.farge, eks: r.eks, rett: r.rett, biter: fil ? r.biter : 0, zip: !!r.zip };
 }
 const cm = (n: number) => String(n).replace('.', ',');
 export const beskrivModell = (m: Modell) => [

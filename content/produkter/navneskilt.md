@@ -31,6 +31,7 @@ farger:
     hex: "#f0c81d"
 tilpasses: true
 pa_forsiden: true
+design: Eget design
 rekkefolge: 5
 ---
 Utform skiltet selv, og se det i 3D mens du velger. Motivene er tegnet for denne nettbutikken, og du kan også bruke din egen tegning.

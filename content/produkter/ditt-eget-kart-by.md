@@ -33,6 +33,7 @@ utsnitt:
   - 1
   - 1.5
   - 2
+design: Eget design
 rekkefolge: 4.5
 eksempel: false
 apner: "2027-01-08"
