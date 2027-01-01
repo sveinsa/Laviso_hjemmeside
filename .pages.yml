@@ -166,6 +166,8 @@ content:
         fields:
           - { name: navn, label: Navn, type: string, required: true }
           - { name: pris, label: Pris i kroner, type: number, description: Tomt felt gir samme pris som varen. }
+          - { name: bilde, label: Bilde av utgaven, type: image }
+          - { name: om, label: Om utgaven, type: string, description: Vises når kunden velger utgaven. }
           - { name: lager, label: Lager - antall ved oppstart, type: number, description: Bare når utgavene skal ha hvert sitt lager. Etterpå retter du tallet på laviso.no/ordrer. }
       - { name: filament, label: Filament til produksjon, type: select, options: { multiple: true, values: [Svart, Hvit, Rød, Blå, Grå, Gul, Rosa, Grønn, Beige, Svart PETG] }, description: Vises bare i ordren du får på e-post. Skilt og egne kart finner fargene selv. }
       - { name: ramme, label: Har løs ramme i svart og hvitt, type: boolean, default: false, description: Rammen står da for seg i produksjonslisten. Ta ikke med rammens farger over. }

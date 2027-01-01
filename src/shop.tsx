@@ -267,6 +267,8 @@ function Antall({ verdi, sett, navn, maks }: { verdi: number; sett: (n: number) 
   );
 }
 
+/** Diameterne i navnet på en utgave: «31,8 mm» eller «Universal, 22 til 35 mm» */
+const maalIn = (navn: string) => (navn.match(/\d+(,\d+)?/g) ?? []).map((x) => Number(x.replace(',', '.')));
 /** Regner omkrets om til diameter, og velger størrelsen som passer */
 function Omkrets({ v, sett }: { v: Vare; sett: (navn: string) => void }) {
   const [t, setT] = useState('');
@@ -274,8 +276,8 @@ function Omkrets({ v, sett }: { v: Vare; sett: (navn: string) => void }) {
     const n = Number(x.replace(/\s|mm|cm/gi, '').replace(',', '.'));
     if (!x.trim() || !(n > 0)) return null;
     const mm = n < 25 ? n * 10 : n, d = mm / Math.PI; // små tall er oppgitt i cm
-    const naer = v.valg.map((y) => ({ navn: y.navn, d: parseFloat(y.navn.replace(',', '.')) })).sort((a, b) => Math.abs(a.d - d) - Math.abs(b.d - d))[0];
-    return { d, mm, passer: naer && Math.abs(naer.d - d) <= 1 ? naer.navn : '' };
+    const maal = v.valg.map((y) => ({ navn: y.navn, d: maalIn(y.navn) })), naer = maal.filter((y) => y.d.length === 1).sort((a, b) => Math.abs(a.d[0] - d) - Math.abs(b.d[0] - d))[0], alle = maal.find((y) => y.d.length === 2 && d >= y.d[0] - 0.3 && d <= y.d[1] + 0.3); // universalfestet tar det som er imellom
+    return { d, mm, passer: naer && Math.abs(naer.d[0] - d) <= 1 ? naer.navn : alle?.navn ?? '' };
   };
   const r = finn(t), tall = (x: number) => x.toLocaleString('nb-NO', { maximumFractionDigits: 1 });
   return (
@@ -332,6 +334,8 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
   const grunn = fargebilde ? [fargebilde, ...(valgtFarge?.motiv ? [valgtFarge.motiv] : []), ...v.bilder.filter((b) => !v.farger.some((f) => f.bilde === b))] : v.bilder;
   const bilder = v.animasjon && !matchMedia('(prefers-reduced-motion: reduce)').matches ? [v.animasjon, ...grunn] : grunn;
   const utgave = v.valg.find((x) => x.navn === valg), pris = utgave?.ore ?? v.ore, paa = v.valg.some((x) => x.lager !== undefined) ? utgave?.lager ?? null : v.lager;
+  /** Har utgaven sitt eget bilde, vises det. Går kunden tilbake, vises det første bildet igjen. */
+  const velg = (navn: string) => { const b = v.valg.find((x) => x.navn === navn)?.bilde; setValg(navn); setLagt(false); if (b && bilder.includes(b)) setVist(bilder.indexOf(b)); else if (utgave?.bilde && navn !== valg) setVist(0); };
   // Lignende varer: samme kategori først. Brukt utstyr vises bare sammen med brukt utstyr.
   const lik = (x: Vare) => Number(x.kategorier.some((k) => v.kategorier.includes(k)));
   const andre = liste.filter((x) => x.id !== v.id && !x.utgaveAv && x.id !== v.utgaveAv && x.brukt === v.brukt && !x.utsolgt).sort((a, b) => lik(b) - lik(a)).slice(0, 4);
@@ -402,13 +406,14 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
               <div className="mt-2 flex flex-wrap gap-2">
                 {v.valg.map((x) => (
                   <label key={x.navn} className={`rounded-md border px-4 py-2.5 cursor-pointer has-focus-visible:outline-2 outline-offset-2 outline-white ${x.navn === valg ? 'bg-white text-black border-white' : 'border-[#777b73] text-white'}`}>
-                    <input type="radio" name="valg" className="sr-only" checked={x.navn === valg} onChange={() => { setValg(x.navn); setLagt(false); }} />{x.navn}{v.omkrets && <span className="block text-[15px] leading-snug">{Math.round(parseFloat(x.navn.replace(',', '.')) * Math.PI)} mm rundt</span>}
+                    <input type="radio" name="valg" className="sr-only" checked={x.navn === valg} onChange={() => velg(x.navn)} />{x.navn}{v.omkrets && <span className="block text-[15px] leading-snug">{maalIn(x.navn).map((d) => Math.round(d * Math.PI)).join(' til ')} mm rundt</span>}
                   </label>
                 ))}
               </div>
             </fieldset>
           )}
-          {v.omkrets && <Omkrets v={v} sett={(n) => { setValg(n); setLagt(false); }} />}
+          {utgave?.om && <p className="mt-3 rounded-md bg-[#33372f] px-4 py-3 text-white" aria-live="polite">{utgave.om}</p>}
+          {v.omkrets && <Omkrets v={v} sett={velg} />}
           {v.farger.length > 0 && (
             <fieldset className="mt-6">
               <legend className="font-semibold text-white">{v.fargeNavn}</legend>

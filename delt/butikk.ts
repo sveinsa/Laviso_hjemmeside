@@ -7,7 +7,7 @@ import { beskrivModell, FLERE, lesModell, modellKolli, modellPakke, type Modell 
 import { beskriv, gyldigMaal, lesMaal, lesUtforming, RING_STOR, ringPasser, skiltmaal, skiltPris, type Farge, type Utforming } from './skilt';
 
 export type Pakke = [number, number, number, number];
-export interface Valg { navn: string; ore: number; /** Egen lagerbeholdning for denne utgaven. Mangler når varen har ett felles lager, eller lages på bestilling. */ lager?: number }
+export interface Valg { navn: string; ore: number; /** Egen lagerbeholdning for denne utgaven. Mangler når varen har ett felles lager, eller lages på bestilling. */ lager?: number; /** Bildet som vises når kunden velger utgaven, og det som er verdt å vite om den */ bilde?: string; om?: string }
 export interface Vare {
   id: string; tittel: string; kort: string; ore: number; bilder: string[];
   /** GIF som vises først på varesiden. Kortet i nettbutikken viser det første bildet. */
@@ -81,7 +81,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
   const kategorier = (Array.isArray(r.kategorier) ? r.kategorier : [r.kategorier]).map(tekst).filter(Boolean);
   const skilt = r.verktoy === 'skilt', cm2 = tilOre(r.pris_cm2);
   const valg = (Array.isArray(r.valg) ? r.valg : []).filter((v) => v?.navn)
-    .map((v) => ({ navn: tekst(v.navn), ore: tilOre(v.pris) || tilOre(r.pris), ...(!r.verktoy && tilLager(v.lager) !== null && { lager: tilLager(v.lager)! }) }))
+    .map((v) => ({ navn: tekst(v.navn), ore: tilOre(v.pris) || tilOre(r.pris), ...(!r.verktoy && tilLager(v.lager) !== null && { lager: tilLager(v.lager)! }), ...(tekst(v.bilde) && { bilde: tekst(v.bilde).replace(/^\//, '') }), ...(tekst(v.om) && { om: tekst(v.om) }) }))
     .map((v) => { const m = lesMaal(v.navn); return skilt && m ? { navn: skiltmaal(m.b, m.h), ore: skiltPris(m.b, m.h, tilOre(r.pris), cm2) } : v; });
   return {
     id, tittel: tekst(r.tittel) || id, kort: tekst(r.kort), ore: tilOre(r.pris),
