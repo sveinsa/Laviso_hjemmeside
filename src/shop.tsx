@@ -226,6 +226,27 @@ function Antall({ verdi, sett, navn, maks }: { verdi: number; sett: (n: number) 
   );
 }
 
+/** Regner omkrets om til diameter, og velger størrelsen som passer */
+function Omkrets({ v, sett }: { v: Vare; sett: (navn: string) => void }) {
+  const [t, setT] = useState('');
+  const finn = (x: string) => {
+    const n = Number(x.replace(/\s|mm|cm/gi, '').replace(',', '.'));
+    if (!x.trim() || !(n > 0)) return null;
+    const mm = n < 25 ? n * 10 : n, d = mm / Math.PI; // små tall er oppgitt i cm
+    const naer = v.valg.map((y) => ({ navn: y.navn, d: parseFloat(y.navn.replace(',', '.')) })).sort((a, b) => Math.abs(a.d - d) - Math.abs(b.d - d))[0];
+    return { d, mm, passer: naer && Math.abs(naer.d - d) <= 1 ? naer.navn : '' };
+  };
+  const r = finn(t), tall = (x: number) => x.toLocaleString('nb-NO', { maximumFractionDigits: 1 });
+  return (
+    <div className="mt-4 rounded-md bg-[#282b26] px-4 py-3.5">
+      <label className="block text-white"><span className="font-semibold">Usikker på størrelsen?</span> Mål omkretsen av styret med en tråd eller papirstrimmel.
+        <span className="mt-2.5 flex items-center gap-2.5"><input type="text" inputMode="decimal" value={t} onChange={(e) => { setT(e.target.value); const p = finn(e.target.value)?.passer; if (p) sett(p); }} className={`${felt} !w-28`} />mm</span>
+      </label>
+      <p className="mt-2.5" aria-live="polite">{r && <>{r.mm !== Number(t.replace(',', '.')) && `${tall(r.mm)} mm rundt. `}Diameter: <strong className="text-white">{tall(r.d)} mm</strong>. {r.passer ? `Størrelsen ${r.passer} passer, og er valgt.` : 'Ingen av størrelsene passer. Mål en gang til, eller ta kontakt.'}</>}</p>
+    </div>
+  );
+}
+
 function Fakta({ v }: { v: Vare }) {
   return (
     <ul className="mt-4">
@@ -324,6 +345,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
               </div>
             </fieldset>
           )}
+          {v.omkrets && <Omkrets v={v} sett={(n) => { setValg(n); setLagt(false); }} />}
           {v.farger.length > 0 && (
             <fieldset className="mt-6">
               <legend className="font-semibold text-white">{v.fargeNavn}</legend>

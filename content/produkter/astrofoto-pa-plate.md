@@ -89,7 +89,9 @@ leveringstid: Sendes innen 3 uker.
 apner: "2027-01-15"
 rekkefolge: 4.5
 ---
-Ekte bilder av verdensrommet, tatt med eget utstyr og trykket rett på en aluminiumsplate.
+Ekte bilder av verdensrommet, trykket rett på en aluminiumsplate.
+
+**Fotograf:** Svein Sæterbø
 
 **Slik er bildene tatt**
 

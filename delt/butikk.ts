@@ -19,6 +19,8 @@ export interface Vare {
   skilt: boolean; farger: Farge[]; /** Overskriften over fargevalget, for eksempel Motiv */ fargeNavn: string;
   /** Bilde på plate. Pakken regnes ut fra størrelsen, og motivet er ikke et filament. */
   bildeplate: boolean;
+  /** Størrelsene er diametere i mm. Kunden kan finne sin ved å måle omkretsen. */
+  omkrets: boolean;
   /** Varen velges i fareskiltgeneratoren */
   fare: boolean;
   /** Første dag varen kan bestilles, norsk tid. Tomt når den er åpen. */
@@ -85,7 +87,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), tilleggTosidig: tilOre(r.tillegg_tosidig), tilleggRelieff: tilOre(r.tillegg_relieff), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
     skilt, kart: r.verktoy === 'kart', puslespill: r.verktoy === 'kart' && !!r.puslespill, fare: r.verktoy === 'fareskilt', modell: r.verktoy === 'modell', gram: tilOre(r.pris_gram), tilleggFarger: tilOre(r.tillegg_farger),
     rabatt: (Array.isArray(r.rabatt) ? r.rabatt : []).map((x) => ({ fra: Number(x?.fra), prosent: Number(x?.prosent) })).filter((x) => Number.isInteger(x.fra) && x.fra > 1 && x.prosent > 0 && x.prosent < 100).sort((a, b) => a.fra - b.fra),
-    fargeNavn: tekst(r.farge_navn) || 'Farge', bildeplate: !!r.bildeplate,
+    fargeNavn: tekst(r.farge_navn) || 'Farge', bildeplate: !!r.bildeplate, omkrets: !!r.omkrets,
     apner: tilDato(r.apner), apnerFarger: tilDato(r.apner_farger),
     filament: (Array.isArray(r.filament) ? r.filament : []).map(tekst).filter(Boolean), ramme: !!r.ramme || (r.verktoy === 'kart' && !r.puslespill),
     pakke: [Number(r.pakke_lengde) || 30, Number(r.pakke_bredde) || 20, Number(r.pakke_hoyde) || 10, Number(r.pakke_vekt) || 1],

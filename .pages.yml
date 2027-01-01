@@ -208,6 +208,7 @@ content:
       - { name: garanti, label: Garanti, type: string, description: Står på varesiden og i ordrebekreftelsen. Vilkårene må si det samme. }
       - { name: utsnitt, label: Områdestørrelser i kartvelgeren (km), type: number, list: true }
       - { name: farge_navn, label: Overskrift over fargevalget, type: string, description: "Tomt felt gir Farge. For bilder brukes Motiv." }
+      - { name: omkrets, label: Kunden kan måle omkretsen, type: boolean, default: false, description: "Viser et felt som regner omkrets om til diameter og finner størrelsen. Størrelsene må skrives slik: 31,8 mm" }
       - { name: bildeplate, label: Bilde på plate, type: boolean, default: false, description: "Portoen regnes ut fra størrelsen, som skrives slik: 45 x 30 cm" }
       - name: farger
         label: Farger kunden kan velge

@@ -38,6 +38,7 @@ bilder:
   - bilder/butikk/klokkefeste-side.jpg
   - bilder/butikk/klokkefeste-storrelser.jpg
 valg_navn: Diameter på styret
+omkrets: true
 valg:
   - navn: 31,8 mm
   - navn: 35 mm
@@ -62,12 +63,12 @@ Slipp å vri på håndleddet for å se kartet, farten eller pulsen. Klips festet
 
 **Hvilken størrelse trenger du?**
 
-Mål diameteren der klokka skal sitte. Er du usikker, måler du med skyvelære.
+Mål der klokka skal sitte. Har du ikke skyvelære, legger du en tråd eller en papirstrimmel rundt styret og måler omkretsen. Skriv den inn i feltet ved størrelsene, så får du diameteren og riktig størrelse.
 
-- **31,8 mm:** vanligst nær stemmet på nyere sykler
-- **35 mm:** nær stemmet på en del nyere terrengsykler
-- **25,4 mm:** nær stemmet på mange eldre sykler og bysykler
-- **22,2 mm:** lenger ut på rette styrer, ved håndtakene
+- **31,8 mm** (omkrets 100 mm): vanligst nær stemmet på nyere sykler
+- **35 mm** (omkrets 110 mm): nær stemmet på en del nyere terrengsykler
+- **25,4 mm** (omkrets 80 mm): nær stemmet på mange eldre sykler og bysykler
+- **22,2 mm** (omkrets 70 mm): lenger ut på rette styrer, ved håndtakene
 
 **Klokka di**
 

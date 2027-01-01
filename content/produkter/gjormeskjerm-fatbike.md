@@ -32,11 +32,11 @@ Sporene passer til strips som er opptil 5 mm brede. De bør være rundt 30 cm la
 
 **Passer den på sykkelen din?**
 
-- **Mål:** 24 cm lang, 11 cm bred og 4 cm høy
+- **Mål:** 24 cm lang, 11 cm bred og 4,5 cm høy
 - **Rør:** rundt skrårør fra omtrent 30 til 70 mm i diameter
 - **Dekk:** laget med tanke på fatbikedekk på rundt 4 tommer
 
-Mål avstanden mellom skrårøret og forhjulet før du bestiller. Skjermen stikker 4 cm ned fra røret. Har sykkelen dempegaffel, må det være plass også når den er trykket helt inn. Sjekk at hjulet går fritt, både rett fram og når du svinger, før du sykler.
+Mål avstanden mellom skrårøret og forhjulet før du bestiller. Skjermen stikker rundt 4,5 cm ned fra røret. Har sykkelen dempegaffel, må det være plass også når den er trykket helt inn. Sjekk at hjulet går fritt, både rett fram og når du svinger, før du sykler.
 
 **Materiale**
 
