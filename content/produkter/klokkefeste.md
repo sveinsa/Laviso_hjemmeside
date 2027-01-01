@@ -24,6 +24,9 @@ farger:
   - navn: Gul
     hex: "#f0c81d"
     bilde: bilder/butikk/klokkefeste-gul.jpg
+  - navn: Rosa
+    hex: "#e88bb0"
+    bilde: bilder/butikk/klokkefeste-rosa.jpg
 kategorier:
   - Nyttige ting
 bilder:
