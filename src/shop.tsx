@@ -231,7 +231,7 @@ function Fakta({ v }: { v: Vare }) {
     <ul className="mt-4">
         {v.brukt && <li className={`py-2.5 ${strek}`}>Finnes i ett eksemplar. Selges uten garanti. Reklamasjonsretten din etter loven gjelder.</li>}
         <li className={`py-2.5 ${strek}`}>{[v.leveringstid || butikk.produksjon, !v.brukt && butikk.hobby].filter(Boolean).join(' ')}</li>
-        {!v.brukt && butikk.materiale && <li className={`py-2.5 ${strek}`}>{butikk.materiale}{butikk.materiale_lenke && <> <a href={butikk.materiale_lenke} target="_blank" rel="noopener" className="text-white underline underline-offset-4">{butikk.materiale_lenketekst || 'Les mer'}</a></>}</li>}
+        {!v.brukt && !v.bildeplate && butikk.materiale && <li className={`py-2.5 ${strek}`}>{butikk.materiale}{butikk.materiale_lenke && <> <a href={butikk.materiale_lenke} target="_blank" rel="noopener" className="text-white underline underline-offset-4">{butikk.materiale_lenketekst || 'Les mer'}</a></>}</li>}
         <li className={`py-2.5 ${strek}`}>Sending i posten {(v.valg.length > 1 || v.modell || !fraPris(v)) && 'fra '}{kr(portoFor(v, butikk).ore)}. {butikk.henting_navn}: gratis</li>
         <li className={`py-2.5 ${strek}`}>{betalingsvalg('henting', [v], butikk, false).filter((b) => !b.av).map((b, i) => (i ? b.navn.toLowerCase() : b.navn)).join(', eller ')}</li>
         <li className={`py-2.5 ${strek}`}>{v.tilpasses ? 'Lages spesielt til deg, og har derfor ikke vanlig angrerett' : '14 dagers angrerett'}</li>
@@ -248,8 +248,8 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
   const [lagt, setLagt] = useState(false);
   // Animasjonen kommer først, men ikke hos dem som har bedt om mindre bevegelse
   const [farge, setFarge] = useState(v.farger[0]?.navn ?? '');
-  const fargebilde = v.farger.find((f) => f.navn === farge)?.bilde;
-  const grunn = fargebilde ? [fargebilde, ...v.bilder.filter((b) => !v.farger.some((f) => f.bilde === b))] : v.bilder;
+  const valgtFarge = v.farger.find((f) => f.navn === farge), fargebilde = valgtFarge?.bilde;
+  const grunn = fargebilde ? [fargebilde, ...(valgtFarge?.motiv ? [valgtFarge.motiv] : []), ...v.bilder.filter((b) => !v.farger.some((f) => f.bilde === b))] : v.bilder;
   const bilder = v.animasjon && !matchMedia('(prefers-reduced-motion: reduce)').matches ? [v.animasjon, ...grunn] : grunn;
   const pris = v.valg.find((x) => x.navn === valg)?.ore ?? v.ore;
   // Lignende varer: samme kategori først. Brukt utstyr vises bare sammen med brukt utstyr.

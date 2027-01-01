@@ -90,7 +90,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     filament: (Array.isArray(r.filament) ? r.filament : []).map(tekst).filter(Boolean), ramme: !!r.ramme || (r.verktoy === 'kart' && !r.puslespill),
     pakke: [Number(r.pakke_lengde) || 30, Number(r.pakke_bredde) || 20, Number(r.pakke_hoyde) || 10, Number(r.pakke_vekt) || 1],
     utsnitt: (Array.isArray(r.utsnitt) ? r.utsnitt : []).map(Number).filter((x) => x >= 0.3 && x <= 100),
-    farger: (Array.isArray(r.farger) ? r.farger : []).map((f) => ({ navn: tekst(f?.navn), hex: tekst(f?.hex), ...(tekst(f?.bilde) && { bilde: tekst(f.bilde).replace(/^\//, '') }), ...(tekst(f?.mini) && { mini: tekst(f.mini).replace(/^\//, '') }), ...(tekst(f?.om) && { om: tekst(f.om) }) })).filter((f) => f.navn && /^#[0-9a-f]{6}$/i.test(f.hex)),
+    farger: (Array.isArray(r.farger) ? r.farger : []).map((f) => ({ navn: tekst(f?.navn), hex: tekst(f?.hex), ...(tekst(f?.bilde) && { bilde: tekst(f.bilde).replace(/^\//, '') }), ...(tekst(f?.mini) && { mini: tekst(f.mini).replace(/^\//, '') }), ...(tekst(f?.motiv) && { motiv: tekst(f.motiv).replace(/^\//, '') }), ...(tekst(f?.om) && { om: tekst(f.om) }) })).filter((f) => f.navn && /^#[0-9a-f]{6}$/i.test(f.hex)),
   };
 }
 
