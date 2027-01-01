@@ -31,11 +31,10 @@ farger:
     hex: "#f0c81d"
 tilpasses: true
 rekkefolge: 5
-apner: "2027-01-08"
 ---
 Utform skiltet selv, og se det i 3D mens du velger. Motivene er tegnet for denne nettbutikken, og du kan også bruke din egen tegning.
 
-Tekst og motiv printes i egen farge, så de verken flasser av eller må males. Skiltet lages i et værbestandig materiale som tåler sol, regn og frost.
+Tekst og motiv printes i egen farge, så de verken flasser av eller må males. Skiltet printes i PLA. Det passer best inne eller under tak, siden sterk sol og varme kan gjøre plasten skjev.
 
 **Dette går å printe**
 

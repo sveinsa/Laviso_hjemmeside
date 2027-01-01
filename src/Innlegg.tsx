@@ -4,7 +4,11 @@ import type { Post } from './innhold';
 const visDato = (iso: string) =>
   iso && new Date(iso).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Oslo' });
 
-export function Innlegg({ post, visBilde }: { post: Post; visBilde: (bilder: string[], nr: number, tittel: string) => void }) {
+/** Animerte bilder har et stillbilde med samme navn, til dem som har bedt om mindre bevegelse */
+const rolig = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function Innlegg({ post: inn, visBilde }: { post: Post; visBilde: (bilder: string[], nr: number, tittel: string) => void }) {
+  const post = rolig ? { ...inn, bilder: inn.bilder.map((b) => b.replace('-animert.webp', '.jpg')).filter((b, i, alle) => alle.indexOf(b) === i) } : inn;
   const tekst = useRef<HTMLDivElement>(null);
   const [aapen, setAapen] = useState(false);
   const [lang, setLang] = useState(false);

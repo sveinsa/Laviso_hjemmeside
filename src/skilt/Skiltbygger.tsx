@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useRef, useState, type FormEvent } from 'react';
+import { somPng } from './png';
 import { Camera, Plus, Upload, X } from 'lucide-react';
 import { finnValg, prisdeler, portoFor, regnUt, type Bestilt, type Vare } from '../../delt/butikk';
 import { FESTER, FORMER, gyldigMaal, KUNST, lesMaal, lesUtforming, MAKS_LINJER, MAKS_MAAL, MAKS_TEGN, MIN_B, MIN_H, PLASSER, SKRIFTER, skiltmaal, STILER, utenVeggfeste, type Utforming } from '../../delt/skilt';
@@ -37,7 +38,7 @@ export async function lagFiler(v: Vare, b: Bestilt) {
   const data = lag3mf(s, u); let bin = '';
   for (let i = 0; i < data.length; i += 8192) bin += String.fromCharCode(...data.subarray(i, i + 8192));
   const l = document.createElement('canvas'); lerretFor(l, m, 900); tegnSkilt(l, s, ...farger(v, u));
-  return { fil: btoa(bin), bilde: l.toDataURL('image/png').split(',')[1] };
+  return { fil: btoa(bin), bilde: somPng(l) };
 }
 
 function Farger({ navn, tittel, v, verdi, sett }: { navn: string; tittel: string; v: Vare; verdi: string; sett: (f: string) => void }) {

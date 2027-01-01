@@ -1,4 +1,5 @@
 // Generator for fareskilt og forbudsskilt: velg motiv, størrelse, feste og underskilt, og se skiltet i 3D.
+import { somPng } from './png';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Plus, X } from 'lucide-react';
 import { finnValg, portoFor, prisdeler, type Bestilt, type Vare } from '../../delt/butikk';
@@ -34,7 +35,7 @@ export async function lagFiler(v: Vare, b: Bestilt) {
   const data = pakk3mf(type, [{ s: alle[0].s, tittel: type, deler: [['Plate, Rød', 1], [`Bunn, ${bunn}`, 2], ['Motiv, Svart', 3]] }, ...alle.slice(1).map((d) => ({ s: d.s, tittel: 'Underskilt', deler: [[`Plate, ${erBla(f.motiv) ? 'Hvit' : bunn}`, erBla(f.motiv) ? 4 : 2], ['Tekst og kant, Svart', 3], ['', 3]] as [string, number][] }))]); let bin = '';
   for (let i = 0; i < data.length; i += 8192) bin += String.fromCharCode(...data.subarray(i, i + 8192));
   const l = document.createElement('canvas'); l.width = 900; l.height = f.under ? 1000 : 860; tegnFlere(l, alle);
-  return { fil: btoa(bin), bilde: l.toDataURL('image/png').split(',')[1] };
+  return { fil: btoa(bin), bilde: somPng(l) };
 }
 
 const sti = (fl: Flate[]) => fl.flatMap((x) => [x.ytre, ...x.hull]).map((q) => `M${q.map((p) => p.map((n) => n.toFixed(1)).join(' ')).join('L')}Z`).join('');

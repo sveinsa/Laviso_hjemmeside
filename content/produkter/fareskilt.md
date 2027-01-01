@@ -38,7 +38,6 @@ farger:
     hex: "#1e1f1e"
 tilpasses: true
 rekkefolge: 5.5
-apner: "2027-01-08"
 ---
 Velg blant fareskilt og forbudsskilt, og se skiltet i 3D med en gang. Du kan også legge til et underskilt med din egen tekst, slik som på skiltene langs veien. Underskiltet kan sitte fast i skiltet eller være en egen del. Skiltet passer til hytta, garasjen, barnerommet eller som gave.
 
