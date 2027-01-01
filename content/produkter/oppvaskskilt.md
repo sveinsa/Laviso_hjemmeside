@@ -27,6 +27,7 @@ pakke_bredde: 7
 pakke_hoyde: 4
 pakke_vekt: 0.1
 rekkefolge: 5.7
+apner: "2027-01-08"
 ---
 Du er på kontoret og skal sette koppen i oppvaskmaskinen. Er det rent eller skittent der inne?
 

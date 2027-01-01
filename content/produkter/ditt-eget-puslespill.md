@@ -29,6 +29,7 @@ utsnitt:
   - 20
 rekkefolge: 3.5
 eksempel: false
+apner: "2027-01-08"
 ---
 Et puslespill med kart over hytta, hjembygda eller favorittfjellet. Velg området på kartet, og bestem størrelse og antall brikker.
 

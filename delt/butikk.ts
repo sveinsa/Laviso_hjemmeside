@@ -19,6 +19,8 @@ export interface Vare {
   skilt: boolean; farger: Farge[];
   /** Varen velges i fareskiltgeneratoren */
   fare: boolean;
+  /** Første dag varen kan bestilles, norsk tid. Tomt når den er åpen. */
+  apner: string; /** Det samme for print i flere farger av egne modeller */ apnerFarger: string;
   /** Kunden sender inn sin egen modell. ore er minsteprisen, gram er prisen per gram. */
   modell: boolean; gram: number; tilleggFarger: number;
   /** Kunden velger område i kartvelgeren. utsnitt er størrelsene i km. */
@@ -37,12 +39,19 @@ export interface Vare {
   etter: string; garanti: string;
 }
 export type Levering = 'post' | 'henting';
-export type Betaling = 'vipps' | 'henting';
-/** Kan kurven betales når den hentes? Ellers en forklaring til kunden. */
-export function betalVedHenting(levering: Levering, varer: Vare[], butikk: Record<string, any>): true | string {
-  if (!butikk.betal_henting) return 'Betaling ved henting er ikke mulig nå.';
-  if (!butikk.betal_henting_tilpasset && varer.some((v) => v.tilpasses)) return 'Gjelder ikke varer som lages spesielt til deg.';
-  return levering === 'henting' || 'Velg henting på Byåsen for å betale der.';
+export type Betaling = 'vipps' | 'faktura' | 'henting';
+export const FAKTURAFRIST = 14; // dager
+export interface Betalingsvalg { id: Betaling; navn: string; om: string; /** Kan ikke velges nå. om forklarer hvorfor. */ av?: boolean }
+/** Betalingsmåtene for denne kurven. Nettsiden viser dem, og serveren kontrollerer valget mot samme liste. */
+export function betalingsvalg(levering: Levering, varer: Vare[], butikk: Record<string, any>, vipps: boolean): Betalingsvalg[] {
+  const ut: Betalingsvalg[] = [];
+  if (butikk.betal_faktura) ut.push({ id: 'faktura', navn: 'Faktura på SMS', om: butikk.betal_faktura_tekst || '' });
+  if (butikk.betal_henting) {
+    const nei = !butikk.betal_henting_tilpasset && varer.some((v) => v.tilpasses) ? 'Gjelder ikke varer som lages spesielt til deg.' : levering !== 'henting' ? 'Velg henting over for å betale når du henter.' : '';
+    ut.push({ id: 'henting', navn: 'Betal når du henter', om: nei || butikk.betal_henting_tekst || '', ...(nei && { av: true }) });
+  }
+  const v: Betalingsvalg = vipps ? { id: 'vipps', navn: 'Vipps', om: 'Beløpet reserveres nå, og trekkes når varen er sendt eller hentet.' } : { id: 'vipps', navn: 'Vipps (kommer)', om: 'Betaling med Vipps i nettbutikken kommer senere.', av: true };
+  return vipps ? [v, ...ut] : [...ut, v];
 }
 export interface Bestilt { id: string; valg?: string; farge?: string; antall: number; notat?: string; skilt?: Utforming | Fareskilt; utsnitt?: Utsnitt; modell?: Modell; /** Filen ligger i nettleseren til kunden betaler */ filId?: string; skiltId?: string }
 export interface Linje { id: string; tittel: string; valg: string; /** Bildet av varen i fargen kunden valgte */ bilde?: string; antall: number; ore: number; sum: number; /** Mengderabatt i prosent. ore er da prisen etter rabatt. */ rabatt?: number; notat: string; tilpasses: boolean; skiltId?: string; info?: string; /** Til produksjonen, ikke til kunden */ filament?: string[]; ramme?: boolean; /** Hvor mange som måtte lages fordi lageret var tomt */ lages?: number }
@@ -74,6 +83,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), tilleggTosidig: tilOre(r.tillegg_tosidig), tilleggRelieff: tilOre(r.tillegg_relieff), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
     skilt, kart: r.verktoy === 'kart', puslespill: r.verktoy === 'kart' && !!r.puslespill, fare: r.verktoy === 'fareskilt', modell: r.verktoy === 'modell', gram: tilOre(r.pris_gram), tilleggFarger: tilOre(r.tillegg_farger),
     rabatt: (Array.isArray(r.rabatt) ? r.rabatt : []).map((x) => ({ fra: Number(x?.fra), prosent: Number(x?.prosent) })).filter((x) => Number.isInteger(x.fra) && x.fra > 1 && x.prosent > 0 && x.prosent < 100).sort((a, b) => a.fra - b.fra),
+    apner: tilDato(r.apner), apnerFarger: tilDato(r.apner_farger),
     filament: (Array.isArray(r.filament) ? r.filament : []).map(tekst).filter(Boolean), ramme: !!r.ramme || (r.verktoy === 'kart' && !r.puslespill),
     pakke: [Number(r.pakke_lengde) || 30, Number(r.pakke_bredde) || 20, Number(r.pakke_hoyde) || 10, Number(r.pakke_vekt) || 1],
     utsnitt: (Array.isArray(r.utsnitt) ? r.utsnitt : []).map(Number).filter((x) => x >= 0.3 && x <= 100),
@@ -84,6 +94,10 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
 /** Rekkefølgen kategoriene vises i. Samme liste står i .pages.yml. */
 export const KATEGORIER = ['3D-kart', 'Puslespill', 'Spill', 'Premier og medaljer', 'Skilt', 'Print på bestilling', 'Gadgets', 'Nyttige ting', 'Unyttige ting', BRUKT];
 
+const tilDato = (x: unknown) => String(x instanceof Date ? x.toISOString() : x ?? '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? '';
+/** Er åpningsdatoen fortsatt fram i tid? Regnes i norsk tid, så varene åpner ved midnatt. */
+export const venter = (dag: string, na = new Date()) => !!dag && na.toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' }) < dag;
+export const apningsdag = (dag: string) => new Date(`${dag}T12:00:00Z`).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' });
 export const kanKjopes = (v: Vare) => !v.skjult && !v.utsolgt && (v.valg.length ? v.valg.every((x) => x.ore >= 100) : v.ore >= 100);
 export const fraPris = (v: Vare) => (v.valg.length ? Math.min(...v.valg.map((x) => x.ore)) : v.ore);
 export const maksAntall = (v: Vare) => (v.brukt || v.modell ? 1 : 20);
@@ -185,6 +199,7 @@ export function regnUt(bestilt: Bestilt[], levering: Levering, varer: Vare[], bu
   const linjer: Linje[] = [], pakker: { p: Pakke; antall: number }[] = [];
   for (const b of bestilt) {
     const v = varer.find((x) => x.id === b?.id);
+    if (v && venter(v.apner)) { feil.push(`${v.tittel} kan bestilles fra ${apningsdag(v.apner)}.`); continue; }
     if (!v || !kanKjopes(v)) { feil.push(`${v?.tittel ?? 'En vare'} kan ikke kjøpes nå.`); continue; }
     const valgt = finnValg(v, b.valg);
     if (v.valg.length && !valgt) { feil.push(`Velg ${v.valgNavn.toLowerCase()} for ${v.tittel}.`); continue; }
@@ -195,6 +210,7 @@ export function regnUt(bestilt: Bestilt[], levering: Levering, varer: Vare[], bu
       const e = lesEget(v, b);
       if (typeof e === 'string') { feil.push(e); continue; }
       notat = e.notat; filament = [...new Set(egneFilament(v, e.data))]; if (v.modell) modell = e.data as Modell;
+      if (modell?.farge === FLERE && venter(v.apnerFarger)) { feil.push(`Print i flere farger kan bestilles fra ${apningsdag(v.apnerFarger)}.`); continue; }
     }
     // Ferdige varer i flere farger. Skilt og kart har sine egne fargevalg.
     const farge = egen(v) ? undefined : v.farger.find((f) => f.navn === b.farge);

@@ -32,6 +32,7 @@ tilpasses: true
 etter_bestilling: Modellen kontrolleres før print. Stemmer ikke vekten med beregningen, får du ny pris på e-post før noe printes.
 rekkefolge: 5.8
 eksempel: false
+apner_farger: "2027-01-08"
 ---
 Har du tegnet noe selv, eller funnet en modell du liker? Last opp filen eller lim inn lenken, så får du prisen med en gang.
 

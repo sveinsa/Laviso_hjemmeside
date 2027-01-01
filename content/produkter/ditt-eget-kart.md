@@ -34,6 +34,7 @@ utsnitt:
   - 20
 rekkefolge: 4
 eksempel: false
+apner: "2027-01-08"
 ---
 Et sted som betyr noe for deg: hytta, hjembygda eller favorittoppen. Velg området på kartet, så printes terrenget i 3D.
 

@@ -21,6 +21,7 @@ pakke_hoyde: 5
 pakke_vekt: 0.5
 rekkefolge: 1
 eksempel: false
+apner: "2027-01-08"
 ---
 Bymarka i relieff. Løypene er røde, vannene blå og veiene grå. Rammen er svart og har målestokk og nordpil.
 

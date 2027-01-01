@@ -35,6 +35,7 @@ utsnitt:
   - 2
 rekkefolge: 4.5
 eksempel: false
+apner: "2027-01-08"
 ---
 Byen du bor i, gata du vokste opp i eller stedet der dere møttes. Velg området på kartet, og om bygningene skal være med.
 

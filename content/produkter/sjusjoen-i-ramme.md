@@ -28,6 +28,7 @@ pakke_hoyde: 6
 pakke_vekt: 1.2
 rekkefolge: 2.5
 eksempel: false
+apner: "2027-01-08"
 ---
 Fjellet rundt Sjusjøen og Øyerfjellet i relieff. Skiløypene er røde, vannene blå og veiene grå. Reinsvatnet og Sjusjøen har navn på kartet. Rammen er svart og har målestokk og nordpil.
 

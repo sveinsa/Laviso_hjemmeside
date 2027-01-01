@@ -1,7 +1,7 @@
 // Butikkserver for laviso.no. Kjører på Cloudflare og svarer på /api/*.
 // Kunden velger varer på nettsiden, men pris og frakt regnes alltid ut her.
 import data from './data.json';
-import { betalVedHenting, egen, finnValg, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Betaling, type Levering, type Linje, tilOre, produksjon } from '../delt/butikk';
+import { betalingsvalg, egen, FAKTURAFRIST, finnValg, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Betaling, type Levering, type Linje, tilOre, produksjon } from '../delt/butikk';
 import { BIT, type Modell } from '../delt/modell';
 import * as vipps from './vipps';
 
@@ -12,13 +12,13 @@ export interface Env {
   VIPPS_MILJO?: string; // «test» (standard) eller «produksjon»
   VIPPS_CLIENT_ID?: string; VIPPS_CLIENT_SECRET?: string; VIPPS_SUBSCRIPTION_KEY?: string; VIPPS_MSN?: string;
   NETTSTED?: string; // adressen bildene i e-postene hentes fra
-  VIPPS_URL?: string; // bare for lokal testing
+  VIPPS_URL?: string; TESTMODUS?: string; // bare for lokal testing
   RESEND_API_KEY?: string; MAIL_FRA?: string; RESEND_URL?: string;
 }
 interface Ordre {
   ref: string; opprettet: string; status: string; miljo: string; levering: Levering;
   linjer: string; varesum: number; frakt: number; reservert: number; trukket: number; refundert: number;
-  kunde: string | null; merknad: string; epost_sendt: number; betaling: Betaling;
+  kunde: string | null; merknad: string; epost_sendt: number; betaling: Betaling; fakturanr: number | null; fakturadato: string | null;
 }
 
 const butikk: Record<string, any> = data.butikk;
@@ -29,12 +29,15 @@ const na = () => new Date().toISOString();
 
 class Feil extends Error { constructor(public status: number, melding: string) { super(melding); } }
 const svar = (d: unknown, status = 200) => Response.json(d, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
-const ekte = (env: Env) => env.VIPPS_MILJO === 'produksjon';
+/** Nettbutikken tar imot ekte ordrer, også uten Vipps. TESTMODUS settes bare når koden prøves lokalt. */
+const ekte = (env: Env) => env.VIPPS_MILJO === 'produksjon' || env.TESTMODUS !== '1';
+/** Vipps vises når nøklene er på plass. Testnøkler gir aldri kunder mulighet til å «betale» med testpenger. */
+const vippsKlar = (env: Env) => !!(env.VIPPS_CLIENT_ID && env.VIPPS_CLIENT_SECRET && env.VIPPS_SUBSCRIPTION_KEY && env.VIPPS_MSN) && (env.VIPPS_MILJO === 'produksjon' || env.TESTMODUS === '1');
 
 /** Alt som må være på plass før noen kan handle. */
 function mangler(env: Env) {
   const m: string[] = [];
-  if (!env.VIPPS_CLIENT_ID || !env.VIPPS_CLIENT_SECRET || !env.VIPPS_SUBSCRIPTION_KEY || !env.VIPPS_MSN) m.push('Nøklene fra Vipps');
+  if (!vippsKlar(env) && !butikk.betal_faktura && !butikk.betal_henting) m.push('En betalingsmåte');
   if ((env.ADMIN_NOKKEL ?? '').length < 20) m.push('ADMIN_NOKKEL på minst 20 tegn');
   if (ekte(env)) {
     if (!butikk.apen) m.push('Nettbutikken står som stengt i Pages CMS');
@@ -59,8 +62,11 @@ const database = (env: Env) => (klar ??= env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS lager (id TEXT PRIMARY KEY, antall INTEGER NOT NULL)'),
   // Tallet fra Pages CMS brukes bare første gang. Etterpå teller ordrene, og ordresiden kan rette.
   ...paaLager.map((v) => env.DB.prepare('INSERT OR IGNORE INTO lager (id, antall) VALUES (?,?)').bind(v.id, v.lager)),
-  // Kolonnen kom til etter at databasen var tatt i bruk
-]).then(() => env.DB.prepare("ALTER TABLE ordre ADD COLUMN betaling TEXT NOT NULL DEFAULT 'vipps'").run().catch((e) => { if (!/duplicate column/i.test(String(e))) throw e; })).catch((e) => { klar = undefined; throw e; }));
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS innstilling (navn TEXT PRIMARY KEY, verdi TEXT NOT NULL)'),
+  // Kolonnene kom til etter at databasen var tatt i bruk
+]).then(async () => {
+  for (const k of ["betaling TEXT NOT NULL DEFAULT 'vipps'", 'fakturanr INTEGER', 'fakturadato TEXT']) await env.DB.prepare(`ALTER TABLE ordre ADD COLUMN ${k}`).run().catch((e) => { if (!/duplicate column/i.test(String(e))) throw e; });
+}).catch((e) => { klar = undefined; throw e; }));
 
 const finn = (env: Env, ref: string) => env.DB.prepare('SELECT * FROM ordre WHERE ref = ?').bind(ref).first<Ordre>();
 
@@ -81,11 +87,15 @@ const varetekst = (o: Ordre) => [
   ...(JSON.parse(o.linjer) as Linje[]).map((l) => `${l.antall} x ${l.tittel}${l.valg ? `, ${l.valg}` : ''}: ${kr(l.sum)}${l.rabatt ? `\n    ${kr(l.ore)} per stk. etter ${l.rabatt} % mengderabatt` : ''}${l.notat ? `\n    ${l.notat}` : ''}${l.tilpasses ? '\n    Lages etter dine ønsker, uten angrerett' : ''}${l.info ? `\n    ${l.info}` : ''}`),
   summer(o),
 ].join('\n');
-const vedHenting = (o: Ordre) => o.betaling === 'henting';
+const vedHenting = (o: Ordre) => o.betaling === 'henting', medFaktura = (o: Ordre) => o.betaling === 'faktura', medVipps = (o: Ordre) => o.betaling === 'vipps';
+const dato = (iso: string, dager = 0) => new Date(Date.parse(iso) + dager * 86_400_000).toLocaleDateString('nb-NO', { timeZone: 'Europe/Oslo', day: '2-digit', month: '2-digit', year: 'numeric' });
+const konto = async (env: Env) => (await env.DB.prepare("SELECT verdi FROM innstilling WHERE navn = 'konto'").first<{ verdi: string }>())?.verdi ?? '';
+const fakturalinjer = (o: Ordre, kontonr: string) => [`Fakturanummer: ${o.fakturanr}`, `Fakturadato: ${dato(o.fakturadato!)}`, `Forfall: ${dato(o.fakturadato!, FAKTURAFRIST)}`, `Å betale: ${kr(o.varesum + o.frakt)}`, `Kontonummer: ${kontonr}`, `Merk betalingen med: ${o.fakturanr}`];
 const summer = (o: Ordre) => [
   o.levering === 'post' ? `Sending i posten${o.frakt ? `, ${o.frakt === tilOre(butikk.frakt_liten) + tilOre(butikk.frakt_emballasje) ? 'Norgespakke liten' : 'Norgespakke stor'}` : ''}: ${kr(o.frakt)}` : `${butikk.henting_navn}: 0 kr`,
   `Totalt: ${kr(o.varesum + o.frakt)}${butikk.mva ? `, inkludert ${butikk.mva} % mva` : ''}`,
   ...(vedHenting(o) && o.status === 'RESERVERT' ? [`Betales ved henting. ${butikk.betal_henting_tekst || ''}`.trim()] : []),
+  ...(medFaktura(o) && o.status === 'RESERVERT' ? [`Betales med faktura. ${butikk.betal_faktura_tekst || ''}`.trim()] : []),
 ].join('\n');
 
 const rens = (s: string) => s.replace(/[&<>"']/g, (t) => `&#${t.charCodeAt(0)};`);
@@ -97,7 +107,7 @@ async function ordreEpost(env: Env, o: Ordre) {
   const linjer = JSON.parse(o.linjer) as Linje[];
   const { results: skilt } = await env.DB.prepare('SELECT id, vare, utforming, fil, bilde FROM skilt WHERE ref = ?').bind(o.ref).all<{ id: string; vare: string; utforming: string; fil: string; bilde: string }>();
   const erModell = (s: { vare: string }) => !!varer.find((v) => v.id === s.vare)?.modell;
-  const hei = `Hei ${k.navn}!\n\nTakk for bestillingen. ${vedHenting(o) ? `Du betaler ${kr(o.varesum)} når du henter.` : 'Beløpet er reservert i Vipps og trekkes når varen er sendt eller hentet.'}\n\nOrdre ${o.ref}`;
+  const hei = `Hei ${k.navn}!\n\nTakk for bestillingen. ${vedHenting(o) ? `Du betaler ${kr(o.varesum)} når du henter.` : medFaktura(o) ? 'Du får faktura på SMS og e-post når varen sendes eller hentes.' : 'Beløpet er reservert i Vipps og trekkes når varen er sendt eller hentet.'}\n\nOrdre ${o.ref}`;
   const slutt = `${adresse}\nHilsen\n${selger()}\n\nSALGSVILKÅR\n\nPARTER\nSelger er oppført over. Kjøper er den som har bestilt.\n\n${vilkarstekst()}`;
   // Samme innhold som HTML, med bilde av hver vare. Skilt vises slik kunden utformet dem.
   const bilder: { filename: string; content: string; content_id: string }[] = [];
@@ -121,7 +131,7 @@ async function ordreEpost(env: Env, o: Ordre) {
     else if (m.biter) store++;
   }
   const omModell = modeller.length ? `\n\nMODELL FRA KUNDEN\nSjekk før print: at modellen er lov å printe mot betaling, at den ikke er et våpen eller en våpendel, og at vekten stemmer omtrent med beregningen. Krever lisensen at designeren krediteres, legger du ved navn, lenke og lisens.${store ? '\nFilen er for stor til e-post. Last den ned på laviso.no/ordrer.' : ''}` : '';
-  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}${vedHenting(o) ? ', betales ved henting' : ''}`, `${varetekst(o)}\n${linjer.some(produksjon) ? `\nTIL PRODUKSJON\n${linjer.filter(produksjon).map((l) => (l.lages === 0 ? `${l.antall} x ${l.tittel}: tas fra lager` : `${l.lages ?? l.antall} x ${l.tittel}: ${produksjon(l)}${l.lages && l.lages < l.antall ? `. ${l.antall - l.lages} tas fra lager` : ''}`)).join('\n')}\n` : ''}${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${omModell}${andre.length > kart.length ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og motiv, og filament 3 er aksentfargen hvis motivet har en. På fareskilt og forbudsskilt er 1 rød, 2 bunnfargen og 3 svart. Underskilt ligger som eget objekt, og er hvitt i filament 4 når bunnen er blå.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
+  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}${vedHenting(o) ? ', betales ved henting' : medFaktura(o) ? ', faktura' : ''}`, `${varetekst(o)}\n${linjer.some(produksjon) ? `\nTIL PRODUKSJON\n${linjer.filter(produksjon).map((l) => (l.lages === 0 ? `${l.antall} x ${l.tittel}: tas fra lager` : `${l.lages ?? l.antall} x ${l.tittel}: ${produksjon(l)}${l.lages && l.lages < l.antall ? `. ${l.antall - l.lages} tas fra lager` : ''}`)).join('\n')}\n` : ''}${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${omModell}${andre.length > kart.length ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og motiv, og filament 3 er aksentfargen hvis motivet har en. På fareskilt og forbudsskilt er 1 rød, 2 bunnfargen og 3 svart. Underskilt ligger som eget objekt, og er hvitt i filament 4 når bunnen er blå.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
   if (kunde && meg) await env.DB.prepare('UPDATE ordre SET epost_sendt = 1 WHERE ref = ?').bind(o.ref).run();
 }
 
@@ -136,7 +146,7 @@ function kundeFra(p: any) {
 /** Spør Vipps om en betaling som ikke er avgjort. Trygg å kalle flere ganger. */
 async function oppdater(env: Env, o: Ordre, vent?: (p: Promise<unknown>) => void): Promise<Ordre> {
   if (o.status !== 'OPPRETTET') return o;
-  if (vedHenting(o)) return bekreft(env, o, 0, JSON.parse(o.kunde || '{}'), '', vent);
+  if (!medVipps(o)) return bekreft(env, o, 0, JSON.parse(o.kunde || '{}'), '', vent);
   const p = await vipps.hent(env, o.ref);
   if (['ABORTED', 'EXPIRED', 'TERMINATED'].includes(p.state)) {
     await env.DB.prepare("UPDATE ordre SET status = 'AVBRUTT' WHERE ref = ? AND status = 'OPPRETTET'").bind(o.ref).run();
@@ -228,16 +238,25 @@ async function nyOrdre(env: Env, k: any, opphav: string, vent: (p: Promise<unkno
   if (!['post', 'henting'].includes(k.levering)) throw new Feil(400, 'Velg levering.');
   if (k.godtatt !== true) throw new Feil(400, 'Du må godta salgsvilkårene.');
   if (!Array.isArray(k.linjer) || !k.linjer.length || k.linjer.length > 30) throw new Feil(400, 'Handlekurven er tom.');
-  const levering = k.levering as Levering, betaling: Betaling = k.betaling === 'henting' ? 'henting' : 'vipps';
+  const levering = k.levering as Levering, betaling = k.betaling as Betaling;
   let kunde: { navn: string; epost: string; telefon: string; adresse: string } | null = null;
-  if (betaling === 'henting') {
-    const lov = betalVedHenting(levering, k.linjer.map((l: any) => varer.find((v) => v.id === l?.id)).filter(Boolean), butikk);
-    if (lov !== true) throw new Feil(400, lov);
+  const maate = betalingsvalg(levering, k.linjer.map((l: any) => varer.find((v) => v.id === l?.id)).filter(Boolean), butikk, vippsKlar(env)).find((b) => b.id === betaling);
+  if (!maate) throw new Feil(400, 'Velg betaling.');
+  if (maate.av) throw new Feil(400, maate.om);
+  if (betaling !== 'vipps') {
     const [navn, epost, telefon] = [k.kunde?.navn, k.kunde?.epost, k.kunde?.telefon].map((v) => String(v ?? '').replace(/\s+/g, ' ').trim());
     if (navn.length < 2 || navn.length > 100) throw new Feil(400, 'Skriv navnet ditt.');
     if (epost.length > 200 || !gyldigEpost(epost)) throw new Feil(400, 'Skriv inn en gyldig e-postadresse.');
     if (!gyldigTelefon(telefon)) throw new Feil(400, 'Skriv inn et gyldig mobilnummer.');
-    kunde = { navn, epost, telefon, adresse: '' };
+    let adresse = '';
+    if (betaling === 'faktura') {
+      const [gate, postnr, sted] = [k.kunde?.adresse, k.kunde?.postnr, k.kunde?.sted].map((v) => String(v ?? '').replace(/\s+/g, ' ').trim());
+      if (gate.length < 2 || gate.length > 150) throw new Feil(400, 'Skriv adressen din.');
+      if (!/^\d{4}$/.test(postnr) || sted.length < 2 || sted.length > 60) throw new Feil(400, 'Skriv postnummer og poststed.');
+      if (k.over18 !== true) throw new Feil(400, 'Du må være over 18 år for å få faktura.');
+      adresse = `${gate}\n${postnr} ${sted}`;
+    }
+    kunde = { navn, epost, telefon, adresse };
   }
   // Skilt hentes fra det som ble lagret, så ordren alltid stemmer med filen
   const ider: string[] = [];
@@ -252,7 +271,7 @@ async function nyOrdre(env: Env, k: any, opphav: string, vent: (p: Promise<unkno
       if (n?.n !== d.biter) throw new Feil(400, 'Hele modellfilen kom ikke frem. Prøv en gang til.');
     }
   }
-  const u = regnUt(k.linjer, levering, ekte(env) ? varer.filter((v) => !v.eksempel) : varer, butikk);
+  const u = regnUt(k.linjer, levering, ekte(env) ? varer.filter((v) => !v.eksempel) : varer.map((v) => ({ ...v, apner: '', apnerFarger: '' })), butikk);
   if (u.feil.length) throw new Feil(400, u.feil.join(' '));
   if (k.sum !== u.sum) throw new Feil(409, 'En pris er endret. Last siden på nytt og se over handlekurven.');
 
@@ -268,7 +287,7 @@ async function nyOrdre(env: Env, k: any, opphav: string, vent: (p: Promise<unkno
 
   for (const id of ider) await env.DB.prepare('UPDATE skilt SET ref = ? WHERE id = ?').bind(ref, id).run();
 
-  if (betaling === 'henting') {
+  if (betaling !== 'vipps') {
     await oppdater(env, (await finn(env, ref))!, vent);
     return { ref, url: `${opphav}/shop/?ordre=${ref}` };
   }
@@ -351,7 +370,7 @@ async function admin(env: Env, req: Request, deler: string[]) {
       env.DB.prepare("SELECT * FROM ordre WHERE status NOT IN ('AVBRUTT','OPPRETTET') ORDER BY opprettet DESC LIMIT 300"),
       env.DB.prepare('SELECT * FROM angre ORDER BY mottatt DESC LIMIT 100'),
     ]);
-    return svar({ miljo: ekte(env) ? 'produksjon' : 'test', mangler: mangler(env), epost: !!env.RESEND_API_KEY, lager: await lagerNa(env).then((l) => paaLager.map((v) => ({ id: v.id, tittel: v.tittel, antall: l[v.id] ?? 0 }))), angre: a.results, ordrer: o.results.map((x: Ordre) => ({ ...x, linjer: JSON.parse(x.linjer), kunde: JSON.parse(x.kunde || '{}') })) });
+    return svar({ konto: await konto(env), miljo: ekte(env) ? 'produksjon' : 'test', mangler: mangler(env), epost: !!env.RESEND_API_KEY, lager: await lagerNa(env).then((l) => paaLager.map((v) => ({ id: v.id, tittel: v.tittel, antall: l[v.id] ?? 0 }))), angre: a.results, ordrer: o.results.map((x: Ordre) => ({ ...x, linjer: JSON.parse(x.linjer), kunde: JSON.parse(x.kunde || '{}') })) });
   }
   if (deler[0] === 'skilt' && req.method === 'GET') {
     const s = await env.DB.prepare('SELECT fil, bilde FROM skilt WHERE id = ?').bind(deler[1] ?? '').first();
@@ -383,6 +402,13 @@ async function admin(env: Env, req: Request, deler: string[]) {
     if (!r.meta.changes) throw new Feil(409, 'Lageret er endret siden du åpnet siden. Last den på nytt og prøv igjen.');
     return svar({ ok: true });
   }
+  if (deler[0] === 'konto') {
+    const t = String(k.konto ?? '').replace(/[\s.]/g, ''), vekt = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+    // Siste siffer i norske kontonumre er et kontrollsiffer
+    if (!/^\d{11}$/.test(t) || (11 - (vekt.reduce((sum, v, i) => sum + v * Number(t[i]), 0) % 11)) % 11 !== Number(t[10])) throw new Feil(400, 'Kontonummeret er ikke gyldig. Det skal ha 11 siffer.');
+    await env.DB.prepare("INSERT OR REPLACE INTO innstilling (navn, verdi) VALUES ('konto', ?)").bind(`${t.slice(0, 4)} ${t.slice(4, 6)} ${t.slice(6)}`).run();
+    return svar({ ok: true });
+  }
   const o = await finn(env, deler[1] ?? '');
   if (deler[0] !== 'ordre' || !o) throw new Feil(404, 'Fant ikke ordren.');
   if (o.miljo !== (ekte(env) ? 'produksjon' : 'test')) throw new Feil(409, `Ordren ble laget i ${o.miljo} og kan ikke endres nå.`);
@@ -391,6 +417,21 @@ async function admin(env: Env, req: Request, deler: string[]) {
   let sendt = false;
   if (k.handling === 'klar' && o.status === 'RESERVERT') {
     sendt = await epost(env, kunde.epost, `Ordre ${o.ref} er klar til henting`, `Hei ${kunde.navn}!\n\nBestillingen er klar til henting. Svar på denne e-posten for å avtale tid.${hilsen()}`, `${o.ref}-klar`);
+  } else if (k.handling === 'fullfor' && o.status === 'RESERVERT' && medFaktura(o)) {
+    const kontonr = await konto(env);
+    if (!kontonr) throw new Feil(400, 'Lagre kontonummeret øverst på siden først.');
+    // Fortløpende nummer, satt i samme setning som status, så to fakturaer aldri får samme
+    const u = await env.DB.prepare("UPDATE ordre SET status = 'FULLFORT', fakturadato = ?, fakturanr = (SELECT COALESCE(MAX(fakturanr), 1000) + 1 FROM ordre) WHERE ref = ? AND status = 'RESERVERT'").bind(na(), o.ref).run();
+    if (!u.meta.changes) throw new Feil(409, 'Fakturaen er allerede laget.');
+    const f = (await finn(env, o.ref))!, sporing = String(k.sporing ?? '').trim().slice(0, 100);
+    sendt = await epost(env, kunde.epost, `Faktura ${f.fakturanr} fra ${butikk.selger}`,
+      `Hei ${kunde.navn}!\n\n${f.levering === 'post' ? `Pakken er sendt.${sporing ? ` Sporingsnummer: ${sporing}.` : ''}` : 'Takk for at du hentet varen.'} Her er fakturaen.\n\nFAKTURA\n${fakturalinjer(f, kontonr).join('\n')}\n\nTil:\n${kunde.navn}\n${kunde.adresse}\n\nOrdre ${f.ref}\n${varetekst(f)}\n\n${butikk.mva ? '' : 'Selgeren er ikke registrert i Merverdiavgiftsregisteret, så beløpet er uten mva.\n\n'}Hilsen\n${selger()}`, `${f.ref}-faktura`);
+  } else if (k.handling === 'betalt' && medFaktura(o) && o.status === 'FULLFORT' && !o.trukket) {
+    await env.DB.prepare('UPDATE ordre SET trukket = varesum + frakt WHERE ref = ? AND trukket = 0').bind(o.ref).run();
+    return svar({ ok: true });
+  } else if (k.handling === 'krediter' && medFaktura(o) && o.status === 'FULLFORT' && !o.trukket) {
+    await env.DB.prepare("UPDATE ordre SET status = 'KANSELLERT' WHERE ref = ?").bind(o.ref).run();
+    sendt = await epost(env, kunde.epost, `Kreditnota for faktura ${o.fakturanr}`, `Hei ${kunde.navn}!\n\nFaktura ${o.fakturanr} på ${kr(o.varesum + o.frakt)} er kreditert. Du skal ikke betale den.\n\nKreditnota: ${o.fakturanr}-K\nDato: ${dato(na())}\n\nOrdre ${o.ref}\n\nHilsen\n${selger()}`, `${o.ref}-kreditnota`);
   } else if (k.handling === 'fullfor' && o.status === 'RESERVERT') {
     const belop = vedHenting(o) ? o.varesum : o.reservert;
     if (!vedHenting(o)) await vipps.trekk(env, o.ref, o.reservert);
@@ -400,20 +441,20 @@ async function admin(env: Env, req: Request, deler: string[]) {
     sendt = await epost(env, kunde.epost, o.levering === 'post' ? `Ordre ${o.ref} er sendt` : `Takk for handelen, ordre ${o.ref}`,
       `Hei ${kunde.navn}!\n\n${o.levering === 'post' ? `Pakken er sendt.${sporing ? ` Sporingsnummer: ${sporing}` : ''}` : 'Varen er hentet.'} ${kr(belop)} er ${vedHenting(o) ? 'betalt' : 'trukket i Vipps'}.${hilsen()}`, `${o.ref}-fullfort`);
   } else if (k.handling === 'kanseller' && o.status === 'RESERVERT') {
-    if (!vedHenting(o)) await vipps.kanseller(env, o.ref);
+    if (medVipps(o)) await vipps.kanseller(env, o.ref);
     await env.DB.batch([
       ...(JSON.parse(o.linjer) as Linje[]).filter((l) => l.lages !== undefined).map((l) => env.DB.prepare("UPDATE lager SET antall = antall + ? WHERE id = ? AND EXISTS (SELECT 1 FROM ordre WHERE ref = ? AND status = 'RESERVERT')").bind(l.antall, l.id, o.ref)),
       env.DB.prepare("UPDATE ordre SET status = 'KANSELLERT' WHERE ref = ?").bind(o.ref),
     ]);
     o.status = 'KANSELLERT';
-    sendt = await epost(env, kunde.epost, `Ordre ${o.ref} er kansellert`, `Hei ${kunde.navn}!\n\nBestillingen er kansellert${vedHenting(o) ? '' : ', og reservasjonen i Vipps er slettet'}. Du er ikke belastet.${hilsen()}`, `${o.ref}-kansellert`);
+    sendt = await epost(env, kunde.epost, `Ordre ${o.ref} er kansellert`, `Hei ${kunde.navn}!\n\nBestillingen er kansellert${!medVipps(o) ? '' : ', og reservasjonen i Vipps er slettet'}. Du er ikke belastet.${hilsen()}`, `${o.ref}-kansellert`);
   } else if (k.handling === 'refunder' && o.trukket > o.refundert) {
     const ore = Number(k.ore);
     if (!Number.isInteger(ore) || ore < 100 || ore > o.trukket - o.refundert) throw new Feil(400, `Beløpet må være mellom 1 kr og ${kr(o.trukket - o.refundert)}.`);
-    if (!vedHenting(o)) await vipps.refunder(env, o.ref, ore, o.refundert); // ved henting betaler vi tilbake selv, og registrerer det her
+    if (medVipps(o)) await vipps.refunder(env, o.ref, ore, o.refundert); // uten Vipps betaler vi tilbake selv, og registrerer det her
     const ny = o.refundert + ore;
     await env.DB.prepare('UPDATE ordre SET refundert = ?, status = ? WHERE ref = ?').bind(ny, ny === o.trukket ? 'REFUNDERT' : o.status, o.ref).run();
-    sendt = await epost(env, kunde.epost, `Tilbakebetaling for ordre ${o.ref}`, `Hei ${kunde.navn}!\n\n${kr(ore)} er betalt tilbake${vedHenting(o) ? '' : ' i Vipps'}.${hilsen()}`, `${o.ref}-ref-${ny}`);
+    sendt = await epost(env, kunde.epost, `Tilbakebetaling for ordre ${o.ref}`, `Hei ${kunde.navn}!\n\n${kr(ore)} er betalt tilbake${medVipps(o) ? ' i Vipps' : ''}.${hilsen()}`, `${o.ref}-ref-${ny}`);
   } else throw new Feil(409, 'Dette kan ikke gjøres med ordren nå.');
   return svar({ ok: true, sendt });
 }
@@ -429,7 +470,7 @@ export default {
         if (req.headers.get('Origin') !== url.origin) throw new Feil(403, 'Ikke tillatt.');
         if (Number(req.headers.get('Content-Length') ?? 0) > (deler[0] === 'skilt' ? 1_900_000 : 50_000)) throw new Feil(413, 'For mye innhold.');
       }
-      if (deler[0] === 'butikk') return svar({ apen: !mangler(env).length, test: !ekte(env), solgt: await solgte(env).catch((e) => { console.error(e); return []; }), lager: await lagerNa(env).then((l) => Object.fromEntries(Object.entries(l).map(([id, n]) => [id, Math.max(0, n)]))).catch((e) => { console.error(e); return {}; }) });
+      if (deler[0] === 'butikk') return svar({ apen: !mangler(env).length, test: !ekte(env), vipps: vippsKlar(env), solgt: await solgte(env).catch((e) => { console.error(e); return []; }), lager: await lagerNa(env).then((l) => Object.fromEntries(Object.entries(l).map(([id, n]) => [id, Math.max(0, n)]))).catch((e) => { console.error(e); return {}; }) });
       const ip = req.headers.get('CF-Connecting-IP') ?? '';
       const stopp = async (navn: string) => { if (env.SPERRE && !(await env.SPERRE.limit({ key: navn + ip })).success) throw new Feil(429, 'For mange forsøk. Vent et minutt.'); };
       if (deler[0] === 'kontakt' && req.method === 'GET') return svar({ apen: !!env.RESEND_API_KEY });
@@ -449,7 +490,7 @@ export default {
         if (!o) throw new Feil(404, 'Fant ikke ordren.');
         o = await oppdater(env, o, (p) => ctx.waitUntil(p)).catch((e) => { console.error(e); return o!; });
         // Ingen personopplysninger her, siden adressen kan deles
-        return svar({ ref: o.ref, status: o.status, levering: o.levering, betaling: o.betaling, linjer: JSON.parse(o.linjer).map(({ notat, skiltId, filament, ramme, lages, ...l }: Linje) => l), frakt: o.frakt, sum: o.varesum + o.frakt, refundert: o.refundert });
+        return svar({ ref: o.ref, status: o.status, levering: o.levering, betaling: o.betaling, linjer: JSON.parse(o.linjer).map(({ notat, skiltId, filament, ramme, lages, ...l }: Linje) => l), frakt: o.frakt, sum: o.varesum + o.frakt, refundert: o.refundert, ...(medFaktura(o) && o.fakturanr && { betalt: o.trukket > 0, faktura: fakturalinjer(o, await konto(env)) }) });
       }
       throw new Feil(404, 'Finnes ikke.');
     } catch (e) {
@@ -462,7 +503,6 @@ export default {
 
   // Hvert femte minutt: avklar betalinger der kunden ikke kom tilbake til siden, send e-post som feilet, og slett avbrutte ordrer
   async scheduled(_hendelse, env) {
-    if (!env.VIPPS_CLIENT_ID) return;
     await database(env);
     const miljo = ekte(env) ? 'produksjon' : 'test';
     const { results } = await env.DB.prepare("SELECT * FROM ordre WHERE status = 'OPPRETTET' AND miljo = ? AND opprettet < ? ORDER BY opprettet LIMIT 15").bind(miljo, new Date(Date.now() - 60_000).toISOString()).all<Ordre>();

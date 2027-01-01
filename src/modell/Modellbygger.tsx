@@ -1,7 +1,7 @@
 // Kunden laster opp en modell eller limer inn en lenke, og får prisen med en gang.
 import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { Upload } from 'lucide-react';
-import { kr, portoFor, prisdeler, type Bestilt, type Vare } from '../../delt/butikk';
+import { apningsdag, kr, portoFor, prisdeler, venter, type Bestilt, type Vare } from '../../delt/butikk';
 import { BIT, FLERE, lesModell, MAKS_BITER, MAKS_CM, RETTER, vekt, type Modell, type Rett } from '../../delt/modell';
 import { bilde, butikk, rot } from '../innhold';
 import { Prisboks } from '../Prisboks';
@@ -172,7 +172,7 @@ export default function Modellbygger({ v, leggI, kurv }: { v: Vare; leggI: (b: B
               </label>
             ))}
           </div>
-          <p className="mt-2 text-[15px]">{farge === FLERE ? 'Opptil fire farger, slik de er lagt inn i 3MF-filen eller vist på siden. Du får beskjed hvis en farge må byttes.' : 'Flere farger i samme print krever en 3MF-fil eller en lenke.'}</p>
+          <p className="mt-2 text-[15px]">{farge === FLERE && venter(v.apnerFarger) ? `Print i flere farger kan bestilles fra ${apningsdag(v.apnerFarger)}. Velg én farge for å bestille nå.` : farge === FLERE ? 'Opptil fire farger, slik de er lagt inn i 3MF-filen eller vist på siden. Du får beskjed hvis en farge må byttes.' : 'Flere farger i samme print krever en 3MF-fil eller en lenke.'}</p>
         </fieldset>
         <label className="mt-7 block font-semibold text-white">Antall eksemplarer<input type="number" min={1} max={50} value={eks} onChange={(e) => { setEks(e.target.value); endret(); }} className={`${felt} max-w-36`} /></label>
 

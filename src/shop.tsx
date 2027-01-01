@@ -7,7 +7,7 @@ import vilkarFil from '../content/vilkar.json';
 import { Bildevisning } from './Bildevisning';
 import { bilde, butikk, kontakt, rot } from './innhold';
 import { PrintStille } from './Printer';
-import { betalVedHenting, BRUKT, egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, portoFor, rabattFor, regnUt, stykkpris, selgerLinjer, type Bestilt, type Betaling, type Levering, type Vare } from '../delt/butikk';
+import { apningsdag, betalingsvalg, BRUKT, egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, portoFor, rabattFor, regnUt, stykkpris, selgerLinjer, venter, type Bestilt, type Betaling, type Levering, type Vare } from '../delt/butikk';
 
 const vilkar = vilkarFil as Record<string, any>;
 const filer = import.meta.glob('../content/produkter/*.md', { eager: true, import: 'default' }) as Record<string, any>;
@@ -54,7 +54,7 @@ const shop = `${rot}shop/`;
 const vilkarside = `${shop}vilkar/`;
 const paaVilkar = /\/vilkar\/?$/.test(location.pathname);
 
-type Status = { apen: boolean; test: boolean; solgt?: string[]; lager?: Record<string, number> };
+type Status = { apen: boolean; test: boolean; vipps?: boolean; solgt?: string[]; lager?: Record<string, number> };
 /** Lagerstatus for det antallet kunden vil ha. Tomt lager stopper ikke bestillingen. */
 const lagertekst = (paa: number, antall = 1) => (paa <= 0 ? 'Ikke på lager akkurat nå, men du kan bestille.' : antall > paa ? `${paa} på lager. Resten lages på bestilling.` : `${paa} på lager`);
 const felt = 'w-full rounded-md border border-[#777b73] bg-[#262924] px-4 py-3 text-white';
@@ -83,7 +83,7 @@ function Varekort({ v }: { v: Vare }) {
         <div className="flex grow flex-col p-3 sm:p-4">
           <h2 className="text-base sm:text-lg font-semibold leading-snug tracking-normal text-white group-hover:underline underline-offset-4">{v.tittel}</h2>
           <p className="mt-1 hidden sm:block text-[15px] leading-snug">{v.kort}</p>
-          <p className="mt-auto pt-3 text-lg sm:text-xl font-semibold text-white">{pris ? <>{(v.valg.length > 1 || v.modell) && <span className="text-[15px] font-normal">fra </span>}{kr(pris)}</> : <span className="text-base sm:text-lg">Pris etter avtale</span>}</p>
+          <p className="mt-auto pt-3 text-lg sm:text-xl font-semibold text-white">{pris ? <>{(new Set(v.valg.map((x) => x.ore)).size > 1 || v.modell) && <span className="text-[15px] font-normal">fra </span>}{kr(pris)}</> : <span className="text-base sm:text-lg">Pris etter avtale</span>}</p>
           <Tilgang v={v} />
         </div>
       </a>
@@ -93,6 +93,7 @@ function Varekort({ v }: { v: Vare }) {
 /** Om varen ligger klar eller lages når noen bestiller */
 function Tilgang({ v }: { v: Vare }) {
   if (!kanKjopes(v)) return null;
+  if (venter(v.apner)) return <p className="mt-0.5 text-[14px] sm:text-[15px]">Kan bestilles fra {apningsdag(v.apner)}</p>;
   const klar = v.lager !== null ? v.lager > 0 : v.brukt;
   return <p className="mt-0.5 flex items-center gap-2 text-[14px] sm:text-[15px]"><span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${klar ? 'bg-gronn' : 'border border-[#9a9e95]'}`} />{klar ? `${v.lager ?? 1} på lager` : 'Lages på bestilling'}</p>;
 }
@@ -105,6 +106,7 @@ const SORTERING = { anbefalt: 'Anbefalt', lav: 'Pris, lav til høy', hoy: 'Pris,
 type Sortering = keyof typeof SORTERING;
 const PRISER: [string, number, number][] = [['Under 200 kr', 0, 200], ['200 til 499 kr', 200, 500], ['500 til 999 kr', 500, 1000], ['1000 kr og over', 1000, Infinity]];
 const FILTRE: [string, (v: Vare) => boolean][] = [
+  ['Kan bestilles nå', (v) => kanKjopes(v) && !venter(v.apner)],
   ['På lager', (v) => kanKjopes(v) && (v.lager !== null ? v.lager > 0 : v.brukt)],
   ['Lag din egen', egen],
   ...PRISER.map(([navn, fra, til]): [string, (v: Vare) => boolean] => [navn, (v) => fraPris(v) > 0 && fraPris(v) >= fra * 100 && fraPris(v) < til * 100]),
@@ -142,7 +144,7 @@ const Fordeler = ({ className }: { className: string }) => (
   <ul className={`${className} grid grid-cols-2 lg:grid-cols-4 rounded-lg border border-[#3a3d38] bg-[#1b1d1a] text-[14px] sm:text-[15px] leading-snug [&>li]:flex [&>li]:gap-3 [&>li]:p-3.5 sm:[&>li]:p-4 [&_svg]:shrink-0 [&_svg]:text-gronn [&_strong]:block [&_strong]:font-semibold [&_strong]:text-white`}>
     <li><Package size={22} aria-hidden="true" /><span><strong>Frakt fra {kr(Number(butikk.frakt_liten) * 100)}</strong>Sendes etter ca. 7 dager</span></li>
     <li><MapPin size={22} aria-hidden="true" /><span><strong>Hent gratis</strong>På Byåsen i Trondheim</span></li>
-    <li><CreditCard size={22} aria-hidden="true" /><span><strong>Betal med Vipps</strong>{butikk.betal_henting ? 'Eller når du henter' : 'Trekkes når varen sendes'}</span></li>
+    <li><CreditCard size={22} aria-hidden="true" /><span><strong>Faktura på SMS</strong>Eller betal når du henter</span></li>
     <li><Undo2 size={22} aria-hidden="true" /><span><strong>14 dagers angrerett</strong>Unntatt varer laget til deg</span></li>
   </ul>
 );
@@ -164,7 +166,7 @@ function Vareliste({ liste, kategori, valg, sett }: { liste: Vare[]; kategori?: 
       })}
     </fieldset>
   );
-  const filtervalg = [gruppe('Tilgjengelighet', FILTRE.slice(0, 2).map(([n]) => n)), gruppe('Pris', PRISER.map(([n]) => n))];
+  const filtervalg = [gruppe('Tilgjengelighet', FILTRE.slice(0, 3).map(([n]) => n)), gruppe('Pris', PRISER.map(([n]) => n))];
   const kategorirader = [undefined, ...kategorier].map((k) => ({ k, n: funnet.filter((v) => !k || v.kategorier.includes(k)).length }));
   return (
     <div className="mt-8 grid grid-cols-1 lg:grid-cols-[230px_1fr] gap-x-10">
@@ -230,8 +232,8 @@ function Fakta({ v }: { v: Vare }) {
         {v.brukt && <li className={`py-2.5 ${strek}`}>Finnes i ett eksemplar. Selges uten garanti. Reklamasjonsretten din etter loven gjelder.</li>}
         <li className={`py-2.5 ${strek}`}>{[v.leveringstid || butikk.produksjon, !v.brukt && butikk.hobby].filter(Boolean).join(' ')}</li>
         {!v.brukt && butikk.materiale && <li className={`py-2.5 ${strek}`}>{butikk.materiale}{butikk.materiale_lenke && <> <a href={butikk.materiale_lenke} target="_blank" rel="noopener" className="text-white underline underline-offset-4">{butikk.materiale_lenketekst || 'Les mer'}</a></>}</li>}
-        <li className={`py-2.5 ${strek}`}>Sending i posten {(v.valg.length > 1 || v.modell || !fraPris(v)) && 'fra '}{kr(portoFor(v, butikk).ore)}, eller {String(butikk.henting_navn).toLowerCase().replace('byåsen', 'Byåsen')} gratis</li>
-        <li className={`py-2.5 ${strek}`}>Betal med Vipps{betalVedHenting('henting', [v], butikk) === true && ', eller når du henter'}</li>
+        <li className={`py-2.5 ${strek}`}>Sending i posten {(v.valg.length > 1 || v.modell || !fraPris(v)) && 'fra '}{kr(portoFor(v, butikk).ore)}. {butikk.henting_navn}: gratis</li>
+        <li className={`py-2.5 ${strek}`}>{betalingsvalg('henting', [v], butikk, false).filter((b) => !b.av).map((b, i) => (i ? b.navn.toLowerCase() : b.navn)).join(', eller ')}</li>
         <li className={`py-2.5 ${strek}`}>{v.tilpasses ? 'Lages spesielt til deg, og har derfor ikke vanlig angrerett' : '14 dagers angrerett'}</li>
       {v.garanti && <li className={`py-2.5 ${strek} text-white`}>{v.garanti}</li>}
       </ul>
@@ -268,6 +270,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
           <li className="flex gap-2 max-sm:hidden" aria-current="page"><span aria-hidden="true" className="py-1.5">/</span><span className="py-1.5">{v.tittel}</span></li>
         </ol>
       </nav>
+      {egen(v) && venter(v.apner) && <p className="mt-4 rounded-md bg-[#33372f] px-5 py-3.5 text-white">Kan bestilles fra {apningsdag(v.apner)}. Du kan prøve deg fram nå, og det du legger i handlekurven, ligger klart i denne nettleseren.</p>}
       {egen(v) ? (
         <Suspense fallback={<p className="mt-10 min-h-[60vh]">Åpner {v.kart ? 'kartet' : v.modell ? 'opplastingen' : 'skiltbyggeren'} …</p>}>
           {v.modell ? <Modellbygger v={v} leggI={leggI} kurv={kurv} /> : v.kart ? <Kartvelger v={v} leggI={leggI} /> : v.fare ? <Farebygger v={v} leggI={leggI} /> : <Skiltbygger v={v} leggI={leggI} />}
@@ -339,7 +342,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
             </label>
           )}
           {v.lager !== null && kanKjopes(v) && <p className="mt-6 text-white" aria-live="polite">{lagertekst(v.lager, antall)}</p>}
-          {kanKjopes(v) ? (
+          {kanKjopes(v) && venter(v.apner) ? <p className="mt-6 rounded-md bg-[#33372f] px-5 py-3.5 text-white">Kan bestilles fra {apningsdag(v.apner)}.</p> : kanKjopes(v) ? (
             <div className="mt-5 flex flex-wrap items-center gap-4">
               <Antall verdi={antall} sett={(n) => { setAntall(n); setLagt(false); }} navn={v.tittel} maks={maksAntall(v)} />
               {antall > 1 && pris > 0 && <span className="text-lg text-white" aria-live="polite">{kr(stykkpris(v, pris, antall) * antall)}</span>}
@@ -391,16 +394,20 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
   const [godtatt, setGodtatt] = useState(false);
   const [feil, setFeil] = useState('');
   const [sender, setSender] = useState(false);
-  const [onsket, setOnsket] = useState<Betaling>('vipps');
-  const [kunde, setKunde] = useState({ navn: '', epost: '', telefon: '' });
+  const [onsket, setOnsket] = useState<Betaling>();
+  const [over18, setOver18] = useState(false);
+  const [kunde, setKunde] = useState({ navn: '', epost: '', telefon: '', adresse: '', postnr: '', sted: '' });
   const skjema = useRef<HTMLFieldSetElement>(null);
   if (!kurv.length) return <><h1 className="stor">Handlekurven er tom</h1><a href="#" className="knapp mt-7 fylt">Se varene</a></>;
   const u = regnUt(kurv, levering, varer, butikk);
   const { frakt: post, fraktnavn } = regnUt(kurv, 'post', varer, butikk);
-  const lov = betalVedHenting(levering, kurv.map((b) => varer.find((v) => v.id === b.id)!), butikk), betaling: Betaling = lov === true ? onsket : 'vipps';
+  const maater = betalingsvalg(levering, kurv.map((b) => varer.find((v) => v.id === b.id)!), butikk, !!status?.vipps), kan = maater.filter((m) => !m.av);
+  const betaling = (kan.find((m) => m.id === onsket) ?? kan[0])?.id, selv = betaling === 'faktura' || betaling === 'henting';
   const betal = async () => {
     if (sender) return;
-    if (betaling === 'henting') { const f = [...skjema.current!.querySelectorAll('input')].find((x) => !x.reportValidity()); if (f) return; }
+    if (u.feil.length) return setFeil(`${u.feil.join(' ')} Fjern varen for å bestille resten nå.`);
+    if (selv) { const f = [...skjema.current!.querySelectorAll('input')].find((x) => !x.reportValidity()); if (f) return; }
+    if (betaling === 'faktura' && !over18) return setFeil('Kryss av for at du er over 18 år.');
     if (!godtatt) return setFeil('Kryss av for salgsvilkårene først.');
     setFeil(''); setSender(true);
     try {
@@ -413,7 +420,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
         const filer = await (v.kart ? await import('./kart/Kartvelger') : v.fare ? await import('./skilt/Farebygger') : await import('./skilt/Skiltbygger')).lagFiler(v, b);
         linjer.push({ id: b.id, valg: b.valg, antall: b.antall, skiltId: (await api('skilt', { id: b.id, valg: b.valg, skilt: b.skilt, utsnitt: b.utsnitt, ...filer })).id });
       }
-      location.href = (await api('ordre', { linjer, levering, godtatt, sum: u.sum, betaling, ...(betaling === 'henting' && { kunde }) })).url;
+      location.href = (await api('ordre', { linjer, levering, godtatt, sum: u.sum, betaling, ...(selv && { kunde }), ...(betaling === 'faktura' && { over18 }) })).url;
     }
     catch (e) { setFeil((e as Error).message); setSender(false); }
   };
@@ -453,7 +460,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
         <div className="lg:sticky lg:top-24">
           <fieldset>
             <legend className="text-xl font-semibold text-white">Levering</legend>
-            {([['post', 'Sending i posten', post, `${fraktnavn}, ${fraktnavn.endsWith('liten') ? 'til postkassen' : 'til hentestedet ditt'}. Adressen henter vi fra Vipps.`], ['henting', butikk.henting_navn, 0, butikk.henting_tekst]] as const).map(([id, navn, pris, om]) => (
+            {([['post', 'Sending i posten', post, `${fraktnavn}, ${fraktnavn.endsWith('liten') ? 'til postkassen' : 'til hentestedet ditt'}${betaling === 'vipps' ? '. Adressen henter vi fra Vipps' : ''}.`], ['henting', butikk.henting_navn, 0, butikk.henting_tekst]] as const).map(([id, navn, pris, om]) => (
               <label key={id} className="mt-3 flex gap-3 cursor-pointer">
                 <input type="radio" name="levering" checked={levering === id} onChange={() => sett(kurv, id)} className="mt-1 size-5 shrink-0 accent-gronn" />
                 <span className="grow"><span className="flex justify-between gap-3 text-white"><span>{navn}</span><span>{pris ? kr(pris) : 'Gratis'}</span></span><span className="block text-[15px] leading-snug">{om}</span></span>
@@ -462,8 +469,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
           </fieldset>
           <fieldset className="mt-8">
             <legend className="text-xl font-semibold text-white">Betaling</legend>
-            {([['vipps', 'Vipps', 'Beløpet reserveres nå, og trekkes når varen er sendt eller hentet.'], ...(butikk.betal_henting ? [['henting', 'Betal når du henter', lov === true ? butikk.betal_henting_tekst : lov]] : [])] as [Betaling, string, string][]).map(([id, navn, om]) => {
-              const av = id === 'henting' && lov !== true;
+            {maater.map(({ id, navn, om, av }) => {
               return (
                 <label key={id} className={`mt-3 flex gap-3 ${av ? '' : 'cursor-pointer'}`}>
                   <input type="radio" name="betaling" disabled={av} checked={betaling === id} onChange={() => { setOnsket(id); setFeil(''); }} className="mt-1 size-5 shrink-0 accent-gronn disabled:opacity-40" />
@@ -472,13 +478,14 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
               );
             })}
           </fieldset>
-          {betaling === 'henting' && (
+          {selv && (
             <fieldset ref={skjema} className="mt-6 grid gap-4">
-              <legend className="mb-3 font-semibold text-white">Hvem skal hente?</legend>
-              {([['navn', 'Navn', 'text', 'name', 100], ['epost', 'E-post', 'email', 'email', 200], ['telefon', 'Mobilnummer', 'tel', 'tel', 30]] as const).map(([id, navn, type, ac, maks]) => (
-                <label key={id} className="block text-white">{navn}<input type={type} name={id} autoComplete={ac} required maxLength={maks} value={kunde[id]} onChange={(e) => setKunde({ ...kunde, [id]: e.target.value })} className={`${felt} mt-1.5`} /></label>
+              <legend className="mb-3 font-semibold text-white">{betaling === 'faktura' ? 'Hvem skal ha fakturaen?' : 'Hvem skal hente?'}</legend>
+              {([['navn', 'Navn', 'text', 'name', 100], ['epost', 'E-post', 'email', 'email', 200], ['telefon', 'Mobilnummer', 'tel', 'tel', 30], ...(betaling === 'faktura' ? [['adresse', 'Adresse', 'text', 'street-address', 150], ['postnr', 'Postnummer', 'text', 'postal-code', 4], ['sted', 'Poststed', 'text', 'address-level2', 60]] as const : [])] as const).map(([id, navn, type, ac, maks]) => (
+                <label key={id} className="block text-white">{navn}<input type={type} name={id} autoComplete={ac} required maxLength={maks} {...(id === 'postnr' && { pattern: '[0-9]{4}', inputMode: 'numeric' as const, title: 'Fire siffer' })} value={kunde[id]} onChange={(e) => setKunde({ ...kunde, [id]: e.target.value })} className={`${felt} mt-1.5`} /></label>
               ))}
-              <p className="text-[15px]">Brukes til å bekrefte bestillingen og avtale henting.</p>
+              <p className="text-[15px]">{betaling === 'faktura' ? levering === 'post' ? 'Varen sendes til denne adressen.' : 'Adressen står på fakturaen.' : 'Brukes til å bekrefte bestillingen og avtale henting.'}</p>
+              {betaling === 'faktura' && <label className="flex gap-3 cursor-pointer"><input type="checkbox" checked={over18} onChange={(e) => { setOver18(e.target.checked); setFeil(''); }} className="mt-1 size-5 shrink-0 accent-gronn" /><span>Jeg er over 18 år.</span></label>}
             </fieldset>
           )}
           <dl className={`mt-6 pt-4 ${strek} grid grid-cols-[1fr_auto] gap-y-1.5`}>
@@ -492,12 +499,12 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
             <span>Jeg har lest <a href={vilkarside} target="_blank" className="text-white underline underline-offset-4">salgsvilkårene og informasjonen om angrerett</a>, og godtar vilkårene.</span>
           </label>
           <div className="mt-5">
-            {status?.apen ? (sender ? <p role="status" className="py-3 text-white">{betaling === 'henting' ? 'Sender bestillingen …' : 'Åpner Vipps …'}</p> : betaling === 'henting' ? <button type="button" onClick={betal} className="knapp w-full fylt">Bestill og betal ved henting</button> : <VippsKnapp klikk={betal} />)
-              : <button disabled className="knapp w-full bg-[#333630] text-[#b4b8b0] cursor-default!">{status === undefined ? 'Et øyeblikk …' : betaling === 'henting' ? 'Bestilling er ikke åpnet ennå' : 'Betaling er ikke åpnet ennå'}</button>}
+            {status?.apen ? (sender ? <p role="status" className="py-3 text-white">{selv ? 'Sender bestillingen …' : 'Åpner Vipps …'}</p> : selv ? <button type="button" onClick={betal} className="knapp w-full fylt">{betaling === 'faktura' ? 'Bestill og betal med faktura' : 'Bestill og betal ved henting'}</button> : <VippsKnapp klikk={betal} />)
+              : <button disabled className="knapp w-full bg-[#333630] text-[#b4b8b0] cursor-default!">{status === undefined ? 'Et øyeblikk …' : 'Bestilling er ikke åpnet ennå'}</button>}
             {status && !status.apen && <p className="mt-3">{butikk.apning}</p>}
           </div>
           <p role="alert" className="mt-3 text-[#ff8a7d] empty:hidden">{feil}</p>
-          <p className="mt-3 text-[15px]">{betaling === 'henting' ? 'Bestillingen er bindende. Du betaler når du henter varen.' : 'Du forplikter deg til å betale når du godkjenner i Vipps. Beløpet trekkes først når varen er sendt eller hentet.'}</p>
+          <p className="mt-3 text-[15px]">{betaling === 'faktura' ? 'Bestillingen er bindende. Du betaler når du har fått fakturaen.' : betaling === 'henting' ? 'Bestillingen er bindende. Du betaler når du henter varen.' : 'Du forplikter deg til å betale når du godkjenner i Vipps. Beløpet trekkes først når varen er sendt eller hentet.'}</p>
         </div>
       </div>
     </>
@@ -535,12 +542,13 @@ function Ordrestatus({ id, tomKurv }: { id: string; tomKurv: () => void }) {
     return () => { stopp = true; clearTimeout(t); };
   }, [id]);
   if (!o) return <h1 className="stor" role="status">{feil || 'Henter ordren …'}</h1>;
-  const her = o.betaling === 'henting', [tittel, vippsOm] = overskrifter[o.status] ?? ['Ordre', ''];
-  const om = !her ? vippsOm : ({ RESERVERT: `Du betaler ${kr(o.sum)} når du henter. ${butikk.betal_henting_tekst}`, FULLFORT: 'Varen er hentet og betalt.', KANSELLERT: 'Du er ikke belastet.', REFUNDERT: 'Hele beløpet er betalt tilbake.' } as Record<string, string>)[o.status] ?? '';
+  const her = o.betaling === 'henting', fakt = o.betaling === 'faktura', [tittel, vippsOm] = overskrifter[o.status] ?? ['Ordre', ''];
+  const om = fakt ? ({ RESERVERT: butikk.betal_faktura_tekst, FULLFORT: o.betalt ? 'Fakturaen er betalt.' : 'Her er fakturaen.', KANSELLERT: 'Du skal ikke betale noe.', REFUNDERT: 'Hele beløpet er betalt tilbake.' } as Record<string, string>)[o.status] ?? '' : !her ? vippsOm : ({ RESERVERT: `Du betaler ${kr(o.sum)} når du henter. ${butikk.betal_henting_tekst}`, FULLFORT: 'Varen er hentet og betalt.', KANSELLERT: 'Du er ikke belastet.', REFUNDERT: 'Hele beløpet er betalt tilbake.' } as Record<string, string>)[o.status] ?? '';
   return (
     <div className="max-w-[640px]">
       <h1 className="stor" role="status">{tittel}</h1>
       <p className="mt-4 text-lg">{om}</p>
+      {fakt && o.status === 'FULLFORT' && !o.betalt && o.faktura && <ul className="mt-6 rounded-lg border border-[#777b73] p-5 text-lg text-white [&>li]:py-0.5">{o.faktura.map((x: string) => <li key={x}>{x}</li>)}</ul>}
       <p className="mt-6 text-white">Ordrenummer: <strong className="break-all">{o.ref}</strong></p>
       <ul className="mt-4">
         {o.linjer.map((l: any, i: number) => <li key={i} className={`py-2.5 ${strek} flex justify-between gap-4`}><span>{l.antall} × {l.tittel}{l.valg && `, ${l.valg}`}</span><span className="shrink-0">{kr(l.sum)}</span></li>)}

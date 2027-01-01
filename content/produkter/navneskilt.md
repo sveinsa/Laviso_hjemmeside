@@ -31,6 +31,7 @@ farger:
     hex: "#f0c81d"
 tilpasses: true
 rekkefolge: 5
+apner: "2027-01-08"
 ---
 Utform skiltet selv, og se det i 3D mens du velger. Motivene er tegnet for denne nettbutikken, og du kan også bruke din egen tegning.
 

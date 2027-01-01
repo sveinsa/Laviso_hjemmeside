@@ -21,6 +21,7 @@ pakke_hoyde: 6
 pakke_vekt: 1.2
 rekkefolge: 2
 eksempel: false
+apner: "2027-01-08"
 ---
 Midtbyen med Nidelva, bruene og bebyggelsen rundt. Nidarosdomen og de andre bygningene står opp fra kartet. Husene er grå, terrenget hvitt og vannet blått.
 

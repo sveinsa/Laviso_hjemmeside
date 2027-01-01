@@ -18,6 +18,7 @@ pakke_hoyde: 4
 pakke_vekt: 0.5
 rekkefolge: 3
 eksempel: false
+apner: "2027-01-08"
 ---
 Kart over Bymarka med løyper, vann og høydekurver, delt opp som puslespill.
 
