@@ -1,6 +1,6 @@
 ---
 tittel: Klokkefeste til sykkelstyre
-pris: 129
+pris: 90
 rabatt:
   - fra: 4
     prosent: 10
