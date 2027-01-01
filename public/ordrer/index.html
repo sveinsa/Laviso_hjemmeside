@@ -47,6 +47,8 @@ async function last(){const d=await api('ordrer');$('inn').hidden=true;const ut=
       if(x.navn)v.append(knapp('Last ned',async()=>{const f=await api('printfil/'+x.id),a=el('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(f.data),c=>c.charCodeAt(0))],{type:'model/3mf'}));a.download=f.navn;a.click()}),knapp('Fjern',()=>confirm('Fjerne filen til '+x.tittel+'?')&&api(`printfil/${x.id}/0`,{slett:true})));
       r.append(t,v,i);liste.append(r)}
     ut.append(b)}
+  const kans=d.ordrer.filter(o=>o.status==='KANSELLERT'&&!o.fakturanr&&!o.trukket);
+  if(kans.length){const v=el('div',null,'v'),n=kans.length===1?'1 kansellert ordre':kans.length+' kansellerte ordrer';v.style.margin='0 0 16px';v.append(knapp('Slett '+n,()=>confirm(`Slette ${n} for godt? Det kan ikke angres.`)&&api('slett-kansellerte',{refs:kans.map(o=>o.ref)})));ut.append(v)}
   if(!d.ordrer.length)ut.append(el('p','Ingen ordrer ennå.'));
   for(const o of d.ordrer){const b=el('div',null,'o'),r=el('div',null,'rad');r.append(el('h2',o.kunde.navn||'Uten navn'),el('span',navn[o.status]||o.status,'s'));
     b.append(r,el('div',`${new Date(o.opprettet).toLocaleString('nb-NO')} · ${o.ref}${o.miljo==='test'?' · test':''}`));

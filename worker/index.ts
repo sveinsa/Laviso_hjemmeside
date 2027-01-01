@@ -472,6 +472,13 @@ async function admin(env: Env, req: Request, deler: string[]) {
     await env.DB.prepare("INSERT OR REPLACE INTO innstilling (navn, verdi) VALUES ('konto', ?)").bind(`${t.slice(0, 4)} ${t.slice(4, 6)} ${t.slice(6)}`).run();
     return svar({ ok: true });
   }
+  if (deler[0] === 'slett-kansellerte') {
+    // Bare ordrene du så på skjermen. Ordrer med fakturanummer blir liggende, for de hører til regnskapet
+    const refs = Array.isArray(k.refs) ? k.refs.filter((r: unknown): r is string => typeof r === 'string').slice(0, 300) : [];
+    const hvilke = "SELECT ref FROM ordre WHERE status = 'KANSELLERT' AND fakturanr IS NULL AND trukket = 0 AND ref IN (SELECT value FROM json_each(?))", liste = JSON.stringify(refs);
+    const r = await env.DB.batch([env.DB.prepare(`DELETE FROM skilt WHERE ref IN (${hvilke})`).bind(liste), env.DB.prepare(`DELETE FROM ordre WHERE ref IN (${hvilke})`).bind(liste)]);
+    return svar({ ok: true, slettet: r[1].meta.changes });
+  }
   const o = await finn(env, deler[1] ?? '');
   if (deler[0] !== 'ordre' || !o) throw new Feil(404, 'Fant ikke ordren.');
   if (o.miljo !== (ekte(env) ? 'produksjon' : 'test')) throw new Feil(409, `Ordren ble laget i ${o.miljo} og kan ikke endres nå.`);
