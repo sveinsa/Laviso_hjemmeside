@@ -15,7 +15,6 @@ bilder:
   - bilder/butikk/trondheim.jpg
   - bilder/butikk/trondheim-detalj.jpg
   - bilder/butikk/sjusjoen-bak.jpg
-  - bilder/butikk/trondheim-bakside.jpg
 pakke_lengde: 25
 pakke_bredde: 25
 pakke_hoyde: 6
