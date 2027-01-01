@@ -72,4 +72,4 @@ Passer til klokker med reim som er opptil 26 mm bred. Reima må nå rundt 16 til
 
 Printet i PLA, i ett stykke og i fargen du velger. Kontroller at reima er stram før du sykler. Ikke la festet ligge i en varm bil, for varme gjør plasten myk.
 
-Eget design. Bildene av festet er tegninger, så fargen kan avvike litt. De to turbildene viser klokke på styret med et annet feste.
+Eget design. Bildene av festet er tegninger, så fargen kan avvike litt. I turbildene er festet tegnet inn i ekte foto.
