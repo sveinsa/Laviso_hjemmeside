@@ -6,15 +6,15 @@ rabatt:
     prosent: 10
 kort: Klips det på styret, og ha kart, fart og puls rett foran deg
 farger:
+  - navn: Grå
+    hex: "#8c9094"
+    bilde: bilder/butikk/klokkefeste-solnedgang-naer.jpg
   - navn: Rød
     hex: "#c42a1f"
     bilde: bilder/butikk/klokkefeste.jpg
   - navn: Svart
     hex: "#2a2b2a"
     bilde: bilder/butikk/klokkefeste-svart.jpg
-  - navn: Grå
-    hex: "#8c9094"
-    bilde: bilder/butikk/klokkefeste-gra.jpg
   - navn: Hvit
     hex: "#f4f3ef"
     bilde: bilder/butikk/klokkefeste-hvit.jpg
@@ -30,13 +30,13 @@ farger:
 kategorier:
   - Nyttige ting
 bilder:
-  - bilder/butikk/klokkefeste.jpg
+  - bilder/butikk/klokkefeste-solnedgang-naer.jpg
+  - bilder/butikk/klokkefeste-vinter.jpg
+  - bilder/butikk/klokkefeste-solnedgang.jpg
   - bilder/butikk/klokkefeste-strips.jpg
   - bilder/butikk/klokkefeste-feste.jpg
   - bilder/butikk/klokkefeste-side.jpg
   - bilder/butikk/klokkefeste-storrelser.jpg
-  - bilder/butikk/klokkefeste-i-bruk.jpg
-  - bilder/butikk/klokkefeste-pa-tur.jpg
 valg_navn: Diameter på styret
 valg:
   - navn: 31,8 mm
@@ -81,4 +81,4 @@ Sporene passer til to strips som er opptil 3,6 mm brede. De bør være 20 cm lan
 
 Printet i PLA, i ett stykke og i fargen du velger. Kontroller at reima er stram før du sykler. Ikke la festet ligge i en varm bil, for varme gjør plasten myk.
 
-Eget design. Bildene av festet er tegninger, så fargen kan avvike litt. I turbildene er festet tegnet inn i ekte foto.
+Eget design. Vinterbildene er ekte foto av festet i grått, fra før det fikk spor til strips. De andre bildene er tegninger, så fargen kan avvike litt.
