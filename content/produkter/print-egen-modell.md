@@ -30,7 +30,7 @@ pakke_vekt: 0.2
 leveringstid: "Sendes etter ca. 7 dager (sannsynligvis før). Ta kontakt hvis det haster."
 tilpasses: true
 etter_bestilling: Modellen kontrolleres før print. Stemmer ikke vekten med beregningen, får du ny pris på e-post før noe printes.
-rekkefolge: 5.8
+rekkefolge: 0.8
 eksempel: false
 apner_farger: "2027-01-08"
 ---

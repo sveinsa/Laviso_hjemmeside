@@ -27,7 +27,7 @@ pakke_bredde: 7
 pakke_hoyde: 4
 pakke_vekt: 0.1
 design: Eget design
-rekkefolge: 5.7
+rekkefolge: 0.5
 ---
 Du er på kontoret og skal sette koppen i oppvaskmaskinen. Er det rent eller skittent der inne?
 

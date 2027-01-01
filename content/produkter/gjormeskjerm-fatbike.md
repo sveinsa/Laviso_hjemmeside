@@ -17,7 +17,7 @@ pakke_bredde: 13
 pakke_hoyde: 6
 pakke_vekt: 0.25
 design: Eget design
-rekkefolge: 5.8
+rekkefolge: 0.7
 ---
 Sitter under skrårøret og tar spruten fra forhjulet.
 
