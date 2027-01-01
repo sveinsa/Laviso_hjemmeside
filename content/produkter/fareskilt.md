@@ -1,6 +1,6 @@
 ---
 tittel: Fareskilt og forbudsskilt
-pris: 149
+pris: 99
 kort: Velg motiv og egen tekst, til veggen eller nøkkelknippet
 kategorier:
   - Skilt
@@ -15,7 +15,7 @@ bilder:
 valg_navn: Størrelse
 valg:
   - navn: 6 cm
-    pris: 149
+    pris: 99
   - navn: 10 cm
     pris: 199
   - navn: 15 cm
