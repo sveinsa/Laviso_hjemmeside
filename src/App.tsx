@@ -5,6 +5,7 @@ import { InstagramIkon } from './InstagramIkon';
 import { Innlegg } from './Innlegg';
 import { Kontaktskjema } from './Kontaktskjema';
 import { Printer } from './Printer';
+import { Snart } from './Snart';
 import utvalgFil from './utvalg.json';
 import { Bildevisning, type Visning } from './Bildevisning';
 
@@ -17,7 +18,7 @@ const lenker = [
   ['shop', 'Nettbutikk'],
 ];
 
-const utvalg = utvalgFil as { id: string; tittel: string; bilde: string; pris: string }[];
+const utvalg = utvalgFil as { id: string; tittel: string; bilde: string; pris: string; apner?: string }[];
 const adresse = (id: string) => (id === 'shop' ? './shop/' : `#${id}`);
 
 const Navn = ({ id, navn }: { id: string; navn: string }) => (
@@ -113,7 +114,7 @@ export function App() {
             {utvalg.slice(0, 6).map((v) => (
               <li key={v.id} className="w-[41vw] max-w-[220px] shrink-0 lg:w-auto lg:max-w-none lg:[@media(max-height:760px)]:nth-[n+4]:hidden">
                 <a href={`./shop/#vare/${v.id}`} className="group block">
-                  <img src={bilde(v.bilde)} alt="" width="400" height="300" className="w-full aspect-[4/3] object-cover rounded-md bg-[#282b26]" />
+                  <span className="relative block overflow-hidden rounded-md"><img src={bilde(v.bilde)} alt="" width="400" height="300" className="w-full aspect-[4/3] object-cover bg-[#282b26]" /><Snart apner={v.apner} /></span>
                   <span className="mt-2 block text-balance lg:max-xl:text-[15px] leading-snug text-white font-semibold group-hover:underline underline-offset-4">{v.tittel}</span>
                   <span className="block text-[15px]">{v.pris}</span>
                 </a>

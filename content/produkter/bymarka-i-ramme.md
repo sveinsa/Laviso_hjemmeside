@@ -1,5 +1,5 @@
 ---
-tittel: Bymarka i ramme
+tittel: Bymarka i ramme, 16 × 16 cm
 pris: 599
 lager: 1
 kort: Terrengmodell med løyper, vann og høydekurver, 16 × 16 cm

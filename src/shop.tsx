@@ -1,3 +1,4 @@
+import { Snart } from './Snart';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Lock, ArrowLeft, ChevronDown, CreditCard, MapPin, Minus, Package, Plus, Search, ShoppingBag, SlidersHorizontal, Undo2, X } from 'lucide-react';
@@ -73,6 +74,7 @@ function Varekort({ v }: { v: Vare }) {
       <a href={`#vare/${v.id}`} className="group flex h-full flex-col overflow-hidden rounded-lg border border-[#3a3d38] bg-[#22251f] transition-colors hover:border-[#8a8e85]">
         <div className="relative aspect-[4/3] bg-[#282b26]">
           {v.bilder[0] && <img src={bilde(v.bilder[0])} alt="" loading="lazy" className="size-full object-cover" />}
+          {kanKjopes(v) && <Snart apner={v.apner} />}
           <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
             {v.utsolgt ? <Merke lys>{v.brukt ? 'Solgt' : 'Utsolgt'}</Merke> : v.eksempel && <Merke lys>Eksempel</Merke>}
             {v.brukt && !v.utsolgt && <Merke>Brukt</Merke>}
@@ -327,8 +329,9 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
       ) : <div className="mt-4 grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-[auto_1fr] gap-x-16 gap-y-8 items-start">
         <div className="min-w-0">
           {bilder[vist] && (
-            <button type="button" onClick={() => setStort(true)} aria-label={`Vis bildet av ${v.tittel} større`} className="block w-full cursor-zoom-in">
+            <button type="button" onClick={() => setStort(true)} aria-label={`Vis bildet av ${v.tittel} større`} className="relative block w-full cursor-zoom-in">
               <img src={bilde(bilder[vist])} alt={v.tittel} className="w-full aspect-[4/3] object-contain rounded-md bg-[#282b26]" />
+              {kanKjopes(v) && <Snart apner={v.apner} stor />}
             </button>
           )}
           <Bildevisning visning={stort ? { bilder: bilder.map(bilde), nr: vist, tittel: v.tittel } : null} sett={(n) => { setStort(!!n); if (n) setVist(n.nr); }} />
