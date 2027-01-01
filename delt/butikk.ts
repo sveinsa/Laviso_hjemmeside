@@ -50,7 +50,7 @@ export function betalingsvalg(levering: Levering, varer: Vare[], butikk: Record<
     const nei = !butikk.betal_henting_tilpasset && varer.some((v) => v.tilpasses) ? 'Gjelder ikke varer som lages spesielt til deg.' : levering !== 'henting' ? 'Velg henting over for å betale når du henter.' : '';
     ut.push({ id: 'henting', navn: 'Betal når du henter', om: nei || butikk.betal_henting_tekst || '', ...(nei && { av: true }) });
   }
-  const v: Betalingsvalg = vipps ? { id: 'vipps', navn: 'Vipps', om: 'Beløpet reserveres nå, og trekkes når varen er sendt eller hentet.' } : { id: 'vipps', navn: 'Vipps (kommer)', om: 'Betaling med Vipps i nettbutikken kommer senere.', av: true };
+  const v: Betalingsvalg = vipps ? { id: 'vipps', navn: 'Vipps', om: 'Beløpet reserveres nå, og trekkes når varen er sendt eller hentet.' } : { id: 'vipps', navn: 'Vipps (kommer)', om: 'Du kan betale med Vipps om få dager.', av: true };
   return vipps ? [v, ...ut] : [...ut, v];
 }
 export interface Bestilt { id: string; valg?: string; farge?: string; antall: number; notat?: string; skilt?: Utforming | Fareskilt; utsnitt?: Utsnitt; modell?: Modell; /** Filen ligger i nettleseren til kunden betaler */ filId?: string; skiltId?: string }
