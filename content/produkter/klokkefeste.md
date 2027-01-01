@@ -4,7 +4,7 @@ pris: 90
 rabatt:
   - fra: 4
     prosent: 10
-kort: Klips det på styret, og ha kart, fart og puls rett foran deg
+kort: Kart, fart og puls rett foran deg på sykkelen
 farger:
   - navn: Grå
     hex: "#8c9094"
@@ -50,36 +50,14 @@ pakke_hoyde: 4
 pakke_vekt: 0.06
 rekkefolge: 5.75
 ---
-Slipp å vri på håndleddet for å se kartet, farten eller pulsen. Klips festet på styret og spenn klokka rundt, så har du skjermen foran deg hele turen.
+Klips festet på styret og spenn klokka rundt. Du trenger verken skruer eller verktøy.
 
-**Slik virker det**
+Puls krever en ekstern pulsmåler, siden klokka ikke sitter på armen.
 
-- De buede leppene fjærer og leder styret inn. Du trykker festet på, uten skruer og verktøy.
-- Klokkereima går rundt både festet og styret, og holder klipsen lukket.
-- Små kanter på hver side hindrer at reima glir ut.
-- Skal det sitte ekstra godt, sikrer du festet med to strips. De går gjennom egne spor under klokka og rundt styret.
-- Vri festet på styret til du får riktig vinkel på skjermen.
-- Flaten er svakt buet innover, så det er plass til sensoren under klokka.
+- Passer til reimer som er opptil 26 mm brede og når 16 til 18 cm rundt
+- Printet i PLA, som blir mykt i en varm bil
+- Har spor til to strips, hvis du vil sikre festet ekstra. De følger ikke med, og kan være opptil 3,6 mm brede.
 
-**Hvilken størrelse trenger du?**
+Stram reima godt før du sykler.
 
-Mål der klokka skal sitte. Har du ikke skyvelære, legger du en tråd eller en papirstrimmel rundt styret og måler omkretsen. Skriv den inn i feltet ved størrelsene, så får du diameteren og riktig størrelse.
-
-- **31,8 mm** (omkrets 100 mm): vanligst nær stemmet på nyere sykler
-- **35 mm** (omkrets 110 mm): nær stemmet på en del nyere terrengsykler
-- **25,4 mm** (omkrets 80 mm): nær stemmet på mange eldre sykler og bysykler
-- **22,2 mm** (omkrets 70 mm): lenger ut på rette styrer, ved håndtakene
-
-**Klokka di**
-
-Passer til klokker med reim som er opptil 26 mm bred. Reima må nå rundt 16 til 18 cm, avhengig av størrelsen på festet.
-
-**Strips**
-
-Sporene passer til to strips som er opptil 3,6 mm brede. De bør være 20 cm lange, og følger ikke med. Legg låsen på siden av styret og klipp av enden før du spenner på klokka. Stripsene kommer da under reima.
-
-**Materiale**
-
-Printet i PLA, i ett stykke og i fargen du velger. Kontroller at reima er stram før du sykler. Ikke la festet ligge i en varm bil, for varme gjør plasten myk.
-
-Eget design. Vinterbildene er ekte foto av festet i grått, fra før det fikk spor til strips. De andre bildene er tegninger, så fargen kan avvike litt.
+Vinterbildene er ekte, fra før festet fikk spor til strips. De andre bildene er tegninger.
