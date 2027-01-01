@@ -1,7 +1,7 @@
 ---
 tittel: "Nettbutikken er åpen!"
 dato: "2027-01-01"
-bilde: bilder/fyrverkeri-animert.webp
+bilde: bilder/nettbutikk-utvalg.jpg
 ---
 Godt nytt år! Nå kan du handle i [nettbutikken](./shop/). Lag ditt eget navneskilt eller fareskilt, klips klokka på sykkelstyret, eller send inn din egen modell og få den printet.
 

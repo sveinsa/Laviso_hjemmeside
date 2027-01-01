@@ -14,7 +14,7 @@ a.sms{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;bord
 [hidden]{display:none!important}#m{min-height:26px;color:#a3271b}.s{font-weight:600}
 </style>
 </head>
-<body><main><h1>Ordrer</h1>
+<body><main><p><a href="../admin/" style="color:inherit">Administrator</a></p><h1>Ordrer</h1>
 <form id="inn"><label>Nøkkel til ordrelisten<input id="n" type="password" autocomplete="current-password" required></label><button class="p">Åpne</button></form>
 <p id="m" role="status"></p><div id="ut"></div></main>
 <script>
@@ -56,5 +56,7 @@ async function last(){const d=await api('ordrer');$('inn').hidden=true;const ut=
       v.append(a,knapp('Fakturaen er betalt',()=>confirm(`Har du fått ${kr(o.varesum+o.frakt)} på konto?`)&&gjor('betalt')),knapp('Krediter fakturaen',()=>confirm('Skal kunden slippe å betale, for eksempel fordi varen er sendt tilbake?')&&gjor('krediter')))}
     if(o.trukket>o.refundert)v.append(knapp(uten?'Registrer tilbakebetaling':'Betal tilbake',()=>{const s=prompt('Hvor mange kroner skal betales tilbake?',(o.trukket-o.refundert)/100);if(!s)return;const t=s.replace(/\s/g,'').replace(',','.');if(!/^\d+(\.\d{1,2})?$/.test(t))throw Error('Skriv beløpet som et tall.');const ore=Math.round(+t*100);return confirm(uten?`Har du selv betalt tilbake ${kr(ore)} til ${o.kunde.navn}? Her blir det bare registrert.`:`Betale tilbake ${kr(ore)} til ${o.kunde.navn}?`)&&gjor('refunder',{ore})}));
     b.append(v);ut.append(b)}}
-$('inn').onsubmit=async(e)=>{e.preventDefault();nokkel=$('n').value.trim();$('m').textContent='';try{await last()}catch(x){$('m').textContent=x.message}};
+$('inn').onsubmit=async(e)=>{e.preventDefault();nokkel=$('n').value.trim();$('m').textContent='';try{await last();try{sessionStorage.setItem('nokkel',nokkel)}catch{}}catch(x){$('m').textContent=x.message}};
+// Allerede logget inn på administratorsiden
+try{nokkel=sessionStorage.getItem('nokkel')||localStorage.getItem('nokkel')||'';if(nokkel)last().catch(x=>{$('m').textContent=x.message})}catch{}
 </script></body></html>

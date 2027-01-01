@@ -4,12 +4,14 @@ import data from './data.json';
 import pdf from './pdf.json';
 import { betalingsvalg, egen, FAKTURAFRIST, finnValg, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Betaling, type Levering, type Linje, tilOre, produksjon } from '../delt/butikk';
 import { BIT, type Modell } from '../delt/modell';
+import { Avvist, rediger } from './rediger';
 import * as vipps from './vipps';
 
 export interface Env {
   DB: D1Database;
   SPERRE?: RateLimit;
   ADMIN_NOKKEL?: string;
+  GITHUB_NOKKEL?: string; GITHUB_URL?: string; // for redigering på /admin. GITHUB_URL er bare for lokal testing.
   VIPPS_MILJO?: string; // «test» (standard) eller «produksjon»
   VIPPS_CLIENT_ID?: string; VIPPS_CLIENT_SECRET?: string; VIPPS_SUBSCRIPTION_KEY?: string; VIPPS_MSN?: string;
   NETTSTED?: string; // adressen bildene i e-postene hentes fra
@@ -472,7 +474,7 @@ export default {
       if (req.method === 'POST') {
         // Bare våre egne sider kan sende inn noe
         if (req.headers.get('Origin') !== url.origin) throw new Feil(403, 'Ikke tillatt.');
-        if (Number(req.headers.get('Content-Length') ?? 0) > (deler[0] === 'skilt' ? 1_900_000 : 50_000)) throw new Feil(413, 'For mye innhold.');
+        if (Number(req.headers.get('Content-Length') ?? 0) > (deler[0] === 'skilt' ? 1_900_000 : deler[1] === 'rediger' ? 30_000_000 : 50_000)) throw new Feil(413, 'For mye innhold.');
       }
       if (deler[0] === 'butikk') return svar({ apen: !mangler(env).length, test: !ekte(env), vipps: vippsKlar(env), solgt: await solgte(env).catch((e) => { console.error(e); return []; }), lager: await lagerNa(env).then((l) => Object.fromEntries(Object.entries(l).map(([id, n]) => [id, Math.max(0, n)]))).catch((e) => { console.error(e); return {}; }) });
       const ip = req.headers.get('CF-Connecting-IP') ?? '';
@@ -481,6 +483,7 @@ export default {
       if (deler[0] === 'kontakt' && req.method === 'POST') { await stopp('kontakt'); return svar(await kontakt(env, await req.json())); }
       if (deler[0] === 'admin') {
         if (!(await erAdmin(env, req))) { await stopp('admin'); throw new Feil(401, 'Feil nøkkel.'); }
+        if (deler[1] === 'rediger') return svar(await rediger(env, req, deler[2] ?? '', data.bygget));
         await database(env);
         return await admin(env, req, deler.slice(1));
       }
@@ -498,7 +501,7 @@ export default {
       }
       throw new Feil(404, 'Finnes ikke.');
     } catch (e) {
-      if (e instanceof Feil) return svar({ feil: e.message }, e.status);
+      if (e instanceof Feil || e instanceof Avvist) return svar({ feil: e.message }, e.status);
       if (e instanceof SyntaxError) return svar({ feil: 'Ugyldig innhold.' }, 400);
       console.error(e);
       return svar({ feil: deler[0] === 'admin' && e instanceof Error ? e.message : 'Noe gikk galt. Prøv igjen.' }, 500);

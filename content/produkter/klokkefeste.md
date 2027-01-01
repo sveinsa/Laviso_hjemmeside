@@ -31,6 +31,7 @@ kategorier:
   - Nyttige ting
 bilder:
   - bilder/butikk/klokkefeste.jpg
+  - bilder/butikk/klokkefeste-strips.jpg
   - bilder/butikk/klokkefeste-feste.jpg
   - bilder/butikk/klokkefeste-side.jpg
   - bilder/butikk/klokkefeste-storrelser.jpg
@@ -55,6 +56,7 @@ Slipp å vri på håndleddet for å se kartet, farten eller pulsen. Klips festet
 - De buede leppene fjærer og leder styret inn. Du trykker festet på, uten skruer og verktøy.
 - Klokkereima går rundt både festet og styret, og holder klipsen lukket.
 - Små kanter på hver side hindrer at reima glir ut.
+- Skal det sitte ekstra godt, sikrer du festet med to strips. De går gjennom egne spor under klokka og rundt styret.
 - Vri festet på styret til du får riktig vinkel på skjermen.
 - Flaten er svakt buet innover, så det er plass til sensoren under klokka.
 
@@ -70,6 +72,10 @@ Mål diameteren der klokka skal sitte. Er du usikker, måler du med skyvelære.
 **Klokka di**
 
 Passer til klokker med reim som er opptil 26 mm bred. Reima må nå rundt 16 til 18 cm, avhengig av størrelsen på festet.
+
+**Strips**
+
+Sporene passer til to strips som er opptil 3,6 mm brede. De bør være 20 cm lange, og følger ikke med. Legg låsen på siden av styret og klipp av enden før du spenner på klokka. Stripsene kommer da under reima.
 
 **Materiale**
 

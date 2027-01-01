@@ -55,7 +55,7 @@ const vilkarHtml: Plugin = {
 // sveinsa.github.io/Laviso_hjemmeside/ og på laviso.no.
 export default defineConfig({
   base: './',
-  build: { rollupOptions: { input: ['index.html', 'shop/index.html', 'shop/vilkar/index.html'] } },
+  build: { rollupOptions: { input: ['index.html', 'shop/index.html', 'shop/vilkar/index.html', 'admin/index.html'] } },
   plugins: [vilkarHtml, innholdJson, markdown, react(), tailwindcss()],
   define: {
     __BYGGET__: JSON.stringify(new Intl.DateTimeFormat('nb-NO', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Oslo' }).format(new Date())),
