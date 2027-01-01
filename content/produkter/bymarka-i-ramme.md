@@ -1,8 +1,7 @@
 ---
-tittel: Bymarka i ramme, 16 × 16 cm
+tittel: Bymarka i ramme
 pris: 599
-lager: 1
-kort: Terrengmodell med løyper, vann og høydekurver, 16 × 16 cm
+kort: Terrengmodell med løyper, vann og høydekurver, i to størrelser
 ramme: true
 filament:
   - Hvit
@@ -15,10 +14,18 @@ bilder:
   - bilder/butikk/bymarka.jpg
   - bilder/butikk/bymarka-fyrstikkeske.jpg
   - bilder/butikk/bymarka-bakside.jpg
-pakke_lengde: 21
-pakke_bredde: 21
-pakke_hoyde: 5
-pakke_vekt: 0.5
+valg_navn: Størrelse
+valg:
+  - navn: 16 × 16 cm
+    pris: 599
+    lager: 1
+  - navn: 24 × 24 cm
+    pris: 799
+    lager: 1
+pakke_lengde: 25
+pakke_bredde: 25
+pakke_hoyde: 6
+pakke_vekt: 1.2
 design: Eget design
 rekkefolge: 1
 eksempel: false
@@ -28,7 +35,7 @@ Bymarka i relieff. Løypene er røde, vannene blå og veiene grå. Rammen er sva
 
 **Størrelse**
 
-Kartet er 16 × 16 cm.
+Kartet er 16 × 16 cm eller 24 × 24 cm. Bildene viser den på 16 × 16 cm.
 
 **Rammen**
 

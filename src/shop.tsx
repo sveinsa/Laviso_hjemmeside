@@ -8,7 +8,7 @@ import vilkarFil from '../content/vilkar.json';
 import { Bildevisning } from './Bildevisning';
 import { bilde, butikk, kontakt, print3d, printliste, rot } from './innhold';
 import { PrintStille } from './Printer';
-import { apningsdag, betalingsvalg, BRUKT, egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, portoFor, rabattFor, regnUt, stykkpris, selgerLinjer, venter, type Bestilt, type Betaling, type Levering, type Vare } from '../delt/butikk';
+import { type Valg, lagerId, apningsdag, betalingsvalg, BRUKT, egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, portoFor, rabattFor, regnUt, stykkpris, selgerLinjer, venter, type Bestilt, type Betaling, type Levering, type Vare } from '../delt/butikk';
 
 const vilkar = vilkarFil as Record<string, any>;
 const filer = import.meta.glob('../content/produkter/*.md', { eager: true, import: 'default' }) as Record<string, any>;
@@ -292,7 +292,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
   const valgtFarge = v.farger.find((f) => f.navn === farge), fargebilde = valgtFarge?.bilde;
   const grunn = fargebilde ? [fargebilde, ...(valgtFarge?.motiv ? [valgtFarge.motiv] : []), ...v.bilder.filter((b) => !v.farger.some((f) => f.bilde === b))] : v.bilder;
   const bilder = v.animasjon && !matchMedia('(prefers-reduced-motion: reduce)').matches ? [v.animasjon, ...grunn] : grunn;
-  const pris = v.valg.find((x) => x.navn === valg)?.ore ?? v.ore;
+  const utgave = v.valg.find((x) => x.navn === valg), pris = utgave?.ore ?? v.ore, paa = v.valg.some((x) => x.lager !== undefined) ? utgave?.lager ?? null : v.lager;
   // Lignende varer: samme kategori først. Brukt utstyr vises bare sammen med brukt utstyr.
   const lik = (x: Vare) => Number(x.kategorier.some((k) => v.kategorier.includes(k)));
   const andre = liste.filter((x) => x.id !== v.id && x.brukt === v.brukt && !x.utsolgt).sort((a, b) => lik(b) - lik(a)).slice(0, 4);
@@ -385,7 +385,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
               <textarea name="notat" required maxLength={500} rows={3} onChange={() => setLagt(false)} className={`${felt} mt-2 font-normal`} />
             </label>
           )}
-          {v.lager !== null && kanKjopes(v) && <p className="mt-6 text-white" aria-live="polite">{lagertekst(v.lager, antall)}</p>}
+          {paa !== null && kanKjopes(v) && <p className="mt-6 text-white" aria-live="polite">{lagertekst(paa, antall)}</p>}
           {kanKjopes(v) && venter(v.apner) ? <p className="mt-6 rounded-md bg-[#33372f] px-5 py-3.5 text-white">Kan bestilles fra {apningsdag(v.apner)}.</p> : kanKjopes(v) ? (
             <div className="mt-5 flex flex-wrap items-center gap-4">
               <Antall verdi={antall} sett={(n) => { setAntall(n); setLagt(false); }} navn={v.tittel} maks={maksAntall(v)} />
@@ -489,7 +489,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
                   {!!l.linjer[0]?.rabatt && <p>{kr(l.linjer[0].ore)} per stk., {l.linjer[0].rabatt} % mengderabatt</p>}
                   {egen(v) && l.linjer[0] && <p className="break-words">{l.linjer[0].notat}</p>}
                   {b.notat && <p className="break-words">{b.notat}</p>}
-                  {v.lager !== null && status?.lager?.[v.id] !== undefined && <p className="text-[15px]">{lagertekst(status.lager[v.id], b.antall)}</p>}
+                  {status?.lager?.[lagerId(v, b.valg)] !== undefined && <p className="text-[15px]">{lagertekst(status.lager[lagerId(v, b.valg)], b.antall)}</p>}
                   {v.tilpasses && <p className="text-[15px]">Lages spesielt til deg, uten angrerett</p>}
                   {l.feil.map((f) => <p key={f} className="text-[#ff8a7d]">{f}</p>)}
                   <div className="mt-3 flex items-center gap-4">
@@ -699,7 +699,11 @@ function Butikk() {
     sett(i < 0 ? [...kurv, b] : kurv.map((x, j) => (j === i ? { ...x, antall: Math.min(maksAntall(varer.find((v) => v.id === b.id)!), x.antall + b.antall) } : x)));
   };
   const antall = kurv.reduce((s, b) => s + b.antall, 0);
-  const liste = varer.map((v) => (({ ...v, utsolgt: v.utsolgt || !!status?.solgt?.includes(v.id), lager: v.lager === null ? null : status?.lager?.[v.id] ?? null })));
+  const liste = varer.map((v) => {
+    // Har utgavene hvert sitt lager, viser kortet hvor mange det er til sammen
+    const valg = v.valg.map(({ lager: l, ...x }): Valg => { const n = l === undefined ? undefined : status?.lager?.[lagerId(v, x.navn)]; return n === undefined ? x : { ...x, lager: n }; }), delt = valg.filter((x) => x.lager !== undefined);
+    return { ...v, valg, utsolgt: v.utsolgt || !!status?.solgt?.includes(v.id), lager: delt.length ? delt.reduce((s, x) => s + x.lager!, 0) : v.lager === null ? null : status?.lager?.[v.id] ?? null };
+  });
   const vare = hash.startsWith('vare/') ? liste.find((v) => v.id === decodeURIComponent(hash.slice(5))) : undefined;
 
   const kategori = hash.startsWith('kategori/') ? kategorier.find((k) => encodeURIComponent(k) === hash.slice(9) || k === hash.slice(9)) : undefined;

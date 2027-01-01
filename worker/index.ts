@@ -2,7 +2,7 @@
 // Kunden velger varer på nettsiden, men pris og frakt regnes alltid ut her.
 import data from './data.json';
 import pdf from './pdf.json';
-import { betalingsvalg, egen, FAKTURAFRIST, finnValg, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Betaling, type Levering, type Linje, tilOre, produksjon } from '../delt/butikk';
+import { beholdninger, betalingsvalg, egen, FAKTURAFRIST, finnValg, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Betaling, type Levering, type Linje, tilOre, produksjon } from '../delt/butikk';
 import { BIT, type Modell } from '../delt/modell';
 import { Avvist, rediger } from './rediger';
 import * as vipps from './vipps';
@@ -27,7 +27,9 @@ interface Ordre {
 const butikk: Record<string, any> = data.butikk;
 const vilkar: Record<string, any> = data.vilkar;
 const varer = Object.entries(data.varer as Record<string, any>).map(([id, v]) => lagVare(id, v));
-const paaLager = varer.filter((v) => v.lager !== null && !v.brukt);
+const paaLager = varer.filter((v) => !v.brukt).flatMap(beholdninger);
+/** Ordrer fra før utgavene fikk hvert sitt lager, mangler lagerId */
+const fraLager = (l: Linje) => l.lagerId ?? l.id;
 const na = () => new Date().toISOString();
 
 class Feil extends Error { constructor(public status: number, melding: string) { super(melding); } }
@@ -64,7 +66,7 @@ const database = (env: Env) => (klar ??= env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS angre (id INTEGER PRIMARY KEY, mottatt TEXT NOT NULL, ref TEXT NOT NULL, navn TEXT NOT NULL, epost TEXT NOT NULL, melding TEXT NOT NULL, treff INTEGER NOT NULL, ferdig INTEGER NOT NULL DEFAULT 0)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS lager (id TEXT PRIMARY KEY, antall INTEGER NOT NULL)'),
   // Tallet fra Pages CMS brukes bare første gang. Etterpå teller ordrene, og ordresiden kan rette.
-  ...paaLager.map((v) => env.DB.prepare('INSERT OR IGNORE INTO lager (id, antall) VALUES (?,?)').bind(v.id, v.lager)),
+  ...paaLager.map((v) => env.DB.prepare('INSERT OR IGNORE INTO lager (id, antall) VALUES (?,?)').bind(v.id, v.antall)),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS innstilling (navn TEXT PRIMARY KEY, verdi TEXT NOT NULL)'),
   // Kolonnene kom til etter at databasen var tatt i bruk
 ]).then(async () => {
@@ -137,7 +139,7 @@ async function ordreEpost(env: Env, o: Ordre) {
     else if (m.biter) store++;
   }
   const omModell = modeller.length ? `\n\nMODELL FRA KUNDEN\nSjekk før print: at modellen er lov å printe mot betaling, at den ikke er et våpen eller en våpendel, og at vekten stemmer omtrent med beregningen. Krever lisensen at designeren krediteres, legger du ved navn, lenke og lisens.${store ? '\nFilen er for stor til e-post. Last den ned på laviso.no/ordrer.' : ''}` : '';
-  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}${vedHenting(o) ? ', betales ved henting' : medFaktura(o) ? ', faktura' : ''}`, `${varetekst(o)}\n${linjer.some(produksjon) ? `\nTIL PRODUKSJON\n${linjer.filter(produksjon).map((l) => (l.lages === 0 ? `${l.antall} x ${l.tittel}: tas fra lager` : `${l.lages ?? l.antall} x ${l.tittel}: ${produksjon(l)}${l.lages && l.lages < l.antall ? `. ${l.antall - l.lages} tas fra lager` : ''}`)).join('\n')}\n` : ''}${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${omModell}${andre.length > kart.length ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og motiv, og filament 3 er aksentfargen hvis motivet har en. På fareskilt og forbudsskilt er 1 rød, 2 bunnfargen og 3 svart. Underskilt ligger som eget objekt, og er hvitt i filament 4 når bunnen er blå.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
+  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}${vedHenting(o) ? ', betales ved henting' : medFaktura(o) ? ', faktura' : ''}`, `${varetekst(o)}\n${linjer.some(produksjon) ? `\nTIL PRODUKSJON\n${linjer.filter(produksjon).map((l) => ({ ...l, tittel: l.lagerId?.includes('.') ? `${l.tittel}, ${l.valg}` : l.tittel })).map((l) => (l.lages === 0 ? `${l.antall} x ${l.tittel}: tas fra lager` : `${l.lages ?? l.antall} x ${l.tittel}: ${produksjon(l)}${l.lages && l.lages < l.antall ? `. ${l.antall - l.lages} tas fra lager` : ''}`)).join('\n')}\n` : ''}${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${omModell}${andre.length > kart.length ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og motiv, og filament 3 er aksentfargen hvis motivet har en. På fareskilt og forbudsskilt er 1 rød, 2 bunnfargen og 3 svart. Underskilt ligger som eget objekt, og er hvitt i filament 4 når bunnen er blå.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
   if (kunde && meg) await env.DB.prepare('UPDATE ordre SET epost_sendt = 1 WHERE ref = ?').bind(o.ref).run();
 }
 
@@ -172,15 +174,15 @@ async function oppdater(env: Env, o: Ordre, vent?: (p: Promise<unknown>) => void
 async function bekreft(env: Env, o: Ordre, reservert: number, kunde: object, merknad: string, vent?: (p: Promise<unknown>) => void): Promise<Ordre> {
   {
     // Lageret telles ned i samme transaksjon som ordren blir gyldig, så det bare skjer én gang
-    const linjer = JSON.parse(o.linjer) as Linje[], talt = linjer.filter((l) => paaLager.some((v) => v.id === l.id));
+    const linjer = JSON.parse(o.linjer) as Linje[], talt = linjer.filter((l) => paaLager.some((v) => v.id === fraLager(l)));
     const r = (await env.DB.batch([
-      ...talt.map((l) => env.DB.prepare("UPDATE lager SET antall = antall - ? WHERE id = ? AND EXISTS (SELECT 1 FROM ordre WHERE ref = ? AND status = 'OPPRETTET')").bind(l.antall, l.id, o.ref)),
+      ...talt.map((l) => env.DB.prepare("UPDATE lager SET antall = antall - ? WHERE id = ? AND EXISTS (SELECT 1 FROM ordre WHERE ref = ? AND status = 'OPPRETTET')").bind(l.antall, fraLager(l), o.ref)),
       env.DB.prepare("UPDATE ordre SET status = 'RESERVERT', reservert = ?, kunde = ?, merknad = ? WHERE ref = ? AND status = 'OPPRETTET'").bind(reservert, JSON.stringify(kunde), merknad, o.ref),
     ])).at(-1)!;
     if (r.meta.changes) {
       if (talt.length) {
         const igjen = await lagerNa(env);
-        for (const l of talt) { const mangler = Math.max(0, -(igjen[l.id] ?? 0)); l.lages = Math.min(l.antall, mangler); }
+        for (const l of talt) { const mangler = Math.max(0, -(igjen[fraLager(l)] ?? 0)); l.lages = Math.min(l.antall, mangler); }
         await env.DB.prepare('UPDATE ordre SET linjer = ? WHERE ref = ?').bind(JSON.stringify(linjer), o.ref).run();
       }
       const sending = ordreEpost(env, (await finn(env, o.ref))!).catch((e) => console.error(e));
@@ -449,7 +451,7 @@ async function admin(env: Env, req: Request, deler: string[]) {
   } else if (k.handling === 'kanseller' && o.status === 'RESERVERT') {
     if (medVipps(o)) await vipps.kanseller(env, o.ref);
     await env.DB.batch([
-      ...(JSON.parse(o.linjer) as Linje[]).filter((l) => l.lages !== undefined).map((l) => env.DB.prepare("UPDATE lager SET antall = antall + ? WHERE id = ? AND EXISTS (SELECT 1 FROM ordre WHERE ref = ? AND status = 'RESERVERT')").bind(l.antall, l.id, o.ref)),
+      ...(JSON.parse(o.linjer) as Linje[]).filter((l) => l.lages !== undefined).map((l) => env.DB.prepare("UPDATE lager SET antall = antall + ? WHERE id = ? AND EXISTS (SELECT 1 FROM ordre WHERE ref = ? AND status = 'RESERVERT')").bind(l.antall, fraLager(l), o.ref)),
       env.DB.prepare("UPDATE ordre SET status = 'KANSELLERT' WHERE ref = ?").bind(o.ref),
     ]);
     o.status = 'KANSELLERT';
@@ -497,7 +499,7 @@ export default {
         if (!o) throw new Feil(404, 'Fant ikke ordren.');
         o = await oppdater(env, o, (p) => ctx.waitUntil(p)).catch((e) => { console.error(e); return o!; });
         // Ingen personopplysninger her, siden adressen kan deles
-        return svar({ ref: o.ref, status: o.status, levering: o.levering, betaling: o.betaling, linjer: JSON.parse(o.linjer).map(({ notat, skiltId, filament, ramme, lages, ...l }: Linje) => l), frakt: o.frakt, sum: o.varesum + o.frakt, refundert: o.refundert, ...(medFaktura(o) && o.fakturanr && { betalt: o.trukket > 0, faktura: fakturalinjer(o, await konto(env)) }) });
+        return svar({ ref: o.ref, status: o.status, levering: o.levering, betaling: o.betaling, linjer: JSON.parse(o.linjer).map(({ notat, skiltId, filament, ramme, lages, lagerId, ...l }: Linje) => l), frakt: o.frakt, sum: o.varesum + o.frakt, refundert: o.refundert, ...(medFaktura(o) && o.fakturanr && { betalt: o.trukket > 0, faktura: fakturalinjer(o, await konto(env)) }) });
       }
       throw new Feil(404, 'Finnes ikke.');
     } catch (e) {

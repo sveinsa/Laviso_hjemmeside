@@ -6,7 +6,7 @@ import { beskrivModell, FLERE, lesModell, modellKolli, modellPakke, type Modell 
 import { beskriv, gyldigMaal, lesMaal, lesUtforming, RING_STOR, ringPasser, skiltmaal, skiltPris, type Farge, type Utforming } from './skilt';
 
 export type Pakke = [number, number, number, number];
-export interface Valg { navn: string; ore: number }
+export interface Valg { navn: string; ore: number; /** Egen lagerbeholdning for denne utgaven. Mangler når varen har ett felles lager, eller lages på bestilling. */ lager?: number }
 export interface Vare {
   id: string; tittel: string; kort: string; ore: number; bilder: string[];
   /** GIF som vises først på varesiden. Kortet i nettbutikken viser det første bildet. */
@@ -58,7 +58,7 @@ export function betalingsvalg(levering: Levering, varer: Vare[], butikk: Record<
   return vipps ? [v, ...ut] : [...ut, v];
 }
 export interface Bestilt { id: string; valg?: string; farge?: string; antall: number; notat?: string; skilt?: Utforming | Fareskilt; utsnitt?: Utsnitt; modell?: Modell; /** Filen ligger i nettleseren til kunden betaler */ filId?: string; skiltId?: string }
-export interface Linje { id: string; tittel: string; valg: string; /** Bildet av varen i fargen kunden valgte */ bilde?: string; antall: number; ore: number; sum: number; /** Mengderabatt i prosent. ore er da prisen etter rabatt. */ rabatt?: number; notat: string; tilpasses: boolean; skiltId?: string; info?: string; /** Til produksjonen, ikke til kunden */ filament?: string[]; ramme?: boolean; /** Hvor mange som måtte lages fordi lageret var tomt */ lages?: number }
+export interface Linje { id: string; tittel: string; valg: string; /** Bildet av varen i fargen kunden valgte */ bilde?: string; antall: number; ore: number; sum: number; /** Mengderabatt i prosent. ore er da prisen etter rabatt. */ rabatt?: number; notat: string; tilpasses: boolean; skiltId?: string; info?: string; /** Til produksjonen, ikke til kunden */ filament?: string[]; ramme?: boolean; /** Hvor mange som måtte lages fordi lageret var tomt */ lages?: number; /** Hvilken lagerbeholdning linjen tas fra */ lagerId?: string }
 export interface Utregning { linjer: Linje[]; varesum: number; frakt: number; fraktnavn: string; sum: number; feil: string[] }
 
 const tekst = (v: unknown) => (v == null ? '' : String(v).trim());
@@ -74,14 +74,14 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
   const kategorier = (Array.isArray(r.kategorier) ? r.kategorier : [r.kategorier]).map(tekst).filter(Boolean);
   const skilt = r.verktoy === 'skilt', cm2 = tilOre(r.pris_cm2);
   const valg = (Array.isArray(r.valg) ? r.valg : []).filter((v) => v?.navn)
-    .map((v) => ({ navn: tekst(v.navn), ore: tilOre(v.pris) || tilOre(r.pris) }))
+    .map((v) => ({ navn: tekst(v.navn), ore: tilOre(v.pris) || tilOre(r.pris), ...(!r.verktoy && tilLager(v.lager) !== null && { lager: tilLager(v.lager)! }) }))
     .map((v) => { const m = lesMaal(v.navn); return skilt && m ? { navn: skiltmaal(m.b, m.h), ore: skiltPris(m.b, m.h, tilOre(r.pris), cm2) } : v; });
   return {
     id, tittel: tekst(r.tittel) || id, kort: tekst(r.kort), ore: tilOre(r.pris),
     bilder: (Array.isArray(r.bilder) ? r.bilder : [r.bilder]).filter(Boolean).map(String),
     animasjon: tekst(r.animasjon),
     valgNavn: tekst(r.valg_navn) || 'Velg', valg, leveringstid: tekst(r.leveringstid),
-    tilpasses: !!r.tilpasses, sporsmal: tekst(r.sporsmal), utsolgt: !!r.utsolgt, lager: r.lager == null || r.lager === '' || r.verktoy || !Number.isInteger(Number(r.lager)) ? null : Number(r.lager),
+    tilpasses: !!r.tilpasses, sporsmal: tekst(r.sporsmal), utsolgt: !!r.utsolgt, lager: r.verktoy || valg.some((x) => 'lager' in x) ? null : tilLager(r.lager),
     eksempel: !!r.eksempel, skjult: !!r.skjult, rekkefolge: Number(r.rekkefolge) || 100,
     kategorier, brukt: kategorier.includes(BRUKT),
     cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), tilleggTosidig: tilOre(r.tillegg_tosidig), tilleggRelieff: tilOre(r.tillegg_relieff), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
@@ -99,6 +99,8 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
 /** Rekkefølgen kategoriene vises i. Samme liste står i .pages.yml. */
 export const KATEGORIER = ['3D-kart', 'Bilder til veggen', 'Puslespill', 'Spill', 'Premier og medaljer', 'Skilt', 'Print på bestilling', 'Gadgets', 'Nyttige ting', 'Unyttige ting', BRUKT];
 
+/** Tomt felt og alt som ikke er et helt tall, betyr at varen lages på bestilling */
+const tilLager = (x: unknown) => (x == null || x === '' || !Number.isInteger(Number(x)) ? null : Number(x));
 const tilDato = (x: unknown) => String(x instanceof Date ? x.toISOString() : x ?? '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? '';
 /** Er åpningsdatoen fortsatt fram i tid? Regnes i norsk tid, så varene åpner ved midnatt. */
 export const venter = (dag: string, na = new Date()) => !!dag && na.toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' }) < dag;
@@ -199,6 +201,10 @@ export function porto(varer: { p: Pakke; antall: number }[], verdi: number, buti
 }
 /** Porto for én vare alene */
 export const portoFor = (v: Vare, butikk: Record<string, any>, valg?: string, ore = finnValg(v, valg)?.ore ?? fraPris(v), modell?: Modell) => porto([{ p: pakkeFor(v, valg, modell), antall: modell ? modellKolli(modell) : 1 }], ore, butikk);
+/** Navnet på lagerbeholdningen til en utgave. Har utgavene hvert sitt lager, står størrelsen i navnet: bymarka-i-ramme.16-16-cm */
+export const lagerId = (v: Vare, valg?: string) => (v.valg.some((x) => x.navn === valg && x.lager !== undefined) ? `${v.id}.${valg!.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : v.lager !== null ? v.id : '');
+/** Alle lagerbeholdningene til en vare */
+export const beholdninger = (v: Vare) => (v.lager !== null ? [{ id: v.id, tittel: v.tittel, antall: v.lager }] : v.valg.filter((x) => x.lager !== undefined).map((x) => ({ id: lagerId(v, x.navn), tittel: `${v.tittel}, ${x.navn}`, antall: x.lager! })));
 /** Varer som lages i et verktøy på siden */
 export const egen = (v: Vare) => v.skilt || v.kart || v.fare || v.modell;
 
@@ -227,7 +233,7 @@ export function regnUt(bestilt: Bestilt[], levering: Levering, varer: Vare[], bu
     if (v.sporsmal && !notat) { feil.push(`Svar på «${v.sporsmal}» for ${v.tittel}.`); continue; }
     const ore = stykkpris(v, prisdeler(v, modell ? { modell } : b).reduce((s, [, o]) => s + o, 0), b.antall), rabatt = rabattFor(v, b.antall);
     pakker.push({ p: pakkeFor(v, valgt?.navn, modell), antall: modell ? modellKolli(modell) : b.antall });
-    linjer.push({ id: v.id, tittel: v.tittel, valg: [valgt?.navn, v.bildeplate ? farge?.navn : farge?.navn.toLowerCase()].filter(Boolean).join(', '), antall: b.antall, ore, ...(farge?.bilde && { bilde: farge.bilde }), sum: ore * b.antall, ...(rabatt && { rabatt }), notat: v.sporsmal || egen(v) ? notat : '', tilpasses: v.tilpasses, ...(filament.length && { filament, ...(v.ramme && { ramme: true }) }), ...(egen(v) && b.skiltId && { skiltId: b.skiltId }), ...((v.etter || v.garanti) && { info: [v.etter, v.garanti].filter(Boolean).join(' ') }) });
+    linjer.push({ id: v.id, tittel: v.tittel, valg: [valgt?.navn, v.bildeplate ? farge?.navn : farge?.navn.toLowerCase()].filter(Boolean).join(', '), antall: b.antall, ...(!v.brukt && lagerId(v, valgt?.navn) && { lagerId: lagerId(v, valgt?.navn) }), ore, ...(farge?.bilde && { bilde: farge.bilde }), sum: ore * b.antall, ...(rabatt && { rabatt }), notat: v.sporsmal || egen(v) ? notat : '', tilpasses: v.tilpasses, ...(filament.length && { filament, ...(v.ramme && { ramme: true }) }), ...(egen(v) && b.skiltId && { skiltId: b.skiltId }), ...((v.etter || v.garanti) && { info: [v.etter, v.garanti].filter(Boolean).join(' ') }) });
   }
   const varesum = linjer.reduce((s, l) => s + l.sum, 0);
   const gratisFra = tilOre(butikk.gratis_frakt_fra);
