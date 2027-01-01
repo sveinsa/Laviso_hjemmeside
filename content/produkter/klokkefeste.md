@@ -38,6 +38,7 @@ bilder:
   - bilder/butikk/klokkefeste-side.jpg
   - bilder/butikk/klokkefeste-storrelser.jpg
   - bilder/butikk/klokkefeste-universal.jpg
+  - bilder/butikk/klokkefeste-universal-bue.jpg
   - bilder/butikk/klokkefeste-universal-to.jpg
 valg_navn: Diameter på styret
 omkrets: true
@@ -48,7 +49,7 @@ valg:
   - navn: 22,2 mm
   - navn: Universal, 22 til 35 mm
     bilde: bilder/butikk/klokkefeste-universal.jpg
-    om: Passer på alle styr fra 22 til 35 mm. Må festes med to strips. De følger ikke med, og bør være minst 20 cm lange og opptil 3,6 mm brede. Reima må kunne strammes til 14,5 cm på tynne styr, og nå 17,5 cm rundt på tykke.
+    om: Passer på alle styrer fra 22 til 35 mm. Må festes med to strips. De følger ikke med, og bør være minst 20 cm lange og opptil 3,6 mm brede. Klokkereima må kunne strammes til 14,5 cm på tynne styrer og nå 17,5 cm rundt på tykke.
 pakke_lengde: 10
 pakke_bredde: 8
 pakke_hoyde: 4
@@ -61,7 +62,7 @@ Klips festet på styret og spenn klokka rundt. Du trenger verken skruer eller ve
 
 Festene med fast diameter kan tas av og på når du vil. Med strips sitter de fast.
 
-**Universal** har en V-formet underside og passer på alle styr fra 22 til 35 mm. Det må festes med to strips for å holde seg på plass. En bit gammel sykkelslange under gir ekstra godt grep.
+**Universal** har en tynn, bøyelig bue under og passer på alle styrer fra 22 til 35 mm. To strips presser buen ned mot styret og holder festet på plass. En bit gammel sykkelslange under gir ekstra godt grep.
 
 Puls krever en ekstern pulsmåler, siden klokka ikke sitter på armen.
 
