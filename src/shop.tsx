@@ -1,7 +1,7 @@
 import { Snart } from './Snart';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Lock, ArrowLeft, ChevronDown, CreditCard, MapPin, Minus, Package, Plus, Search, ShoppingBag, SlidersHorizontal, Undo2, X } from 'lucide-react';
+import { Rotate3d, Lock, ArrowLeft, ChevronDown, CreditCard, MapPin, Minus, Package, Plus, Search, ShoppingBag, SlidersHorizontal, Undo2, X } from 'lucide-react';
 import '@fontsource-variable/hanken-grotesk';
 import './index.css';
 import vilkarFil from '../content/vilkar.json';
@@ -26,6 +26,7 @@ const Skiltbygger = lazy(() => import('./skilt/Skiltbygger'));
 const Skiltbilde = lazy(() => import('./skilt/Skiltbygger').then((m) => ({ default: m.Skiltbilde })));
 
 const Farebygger = lazy(() => import('./skilt/Farebygger'));
+const Modell3D = lazy(() => import('./Modell3D'));
 const Statusbygger = lazy(() => import('./skilt/Statusbygger'));
 const Statusbilde = lazy(() => import('./skilt/Statusbygger').then((m) => ({ default: m.Statusbilde })));
 const Farebilde = lazy(() => import('./skilt/Farebygger').then((m) => ({ default: m.Farebilde })));
@@ -366,6 +367,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
         </Suspense>
       ) : <div className="mt-4 grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-[auto_1fr] gap-x-16 gap-y-8 items-start">
         <div className="min-w-0">
+          {vist === bilder.length && v.modell3d && <Suspense fallback={<div className="w-full aspect-[4/3] rounded-md bg-[#282b26]" />}><Modell3D key={v.id} fil={bilde(v.modell3d)} tittel={v.tittel} /></Suspense>}
           {bilder[vist] && (
             <button type="button" onClick={() => setStort(true)} aria-label={`Vis bildet av ${v.tittel} større`} className="relative block w-full cursor-zoom-in">
               <img src={bilde(bilder[vist])} alt={v.tittel} className="w-full aspect-[4/3] object-contain rounded-md bg-[#282b26]" />
@@ -373,13 +375,14 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
             </button>
           )}
           <Bildevisning visning={stort ? { bilder: bilder.map(bilde), nr: vist, tittel: v.tittel } : null} sett={(n) => { setStort(!!n); if (n) setVist(n.nr); }} />
-          {bilder.length > 1 && (
+          {(bilder.length > 1 || v.modell3d) && (
             <div className="mt-3 flex flex-wrap gap-3">
               {bilder.map((b, i) => (
                 <button key={b} onClick={() => setVist(i)} aria-label={`Vis bilde ${i + 1}`} aria-pressed={i === vist} className={`w-24 aspect-[4/3] overflow-hidden rounded cursor-pointer border-2 ${i === vist ? 'border-white' : 'border-transparent'}`}>
                   <img src={bilde(b)} alt="" className="size-full object-cover" />
                 </button>
               ))}
+              {v.modell3d && <button onClick={() => setVist(bilder.length)} aria-pressed={vist === bilder.length} className={`grid w-24 aspect-[4/3] cursor-pointer place-content-center justify-items-center gap-0.5 rounded border-2 bg-[#33372f] text-[15px] leading-none text-white ${vist === bilder.length ? 'border-white' : 'border-transparent hover:bg-[#444940]'}`}><Rotate3d size={24} aria-hidden="true" />Snu i 3D</button>}
             </div>
           )}
         </div>

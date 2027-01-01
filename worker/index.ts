@@ -2,7 +2,9 @@
 // Kunden velger varer på nettsiden, men pris og frakt regnes alltid ut her.
 import data from './data.json';
 import pdf from './pdf.json';
-import { beholdninger, betalingsvalg, egen, FAKTURAFRIST, finnValg, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Betaling, type Levering, type Linje, tilOre, produksjon } from '../delt/butikk';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { panelfarger, type Statusskilt } from '../delt/status';
+import { printfil, printfiler, beholdninger, betalingsvalg, egen, FAKTURAFRIST, finnValg, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Betaling, type Levering, type Linje, tilOre, produksjon } from '../delt/butikk';
 import { BIT, type Modell } from '../delt/modell';
 import { Avvist, rediger } from './rediger';
 import * as vipps from './vipps';
@@ -63,6 +65,8 @@ const database = (env: Env) => (klar ??= env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS skilt (id TEXT PRIMARY KEY, opprettet TEXT NOT NULL, ref TEXT, vare TEXT NOT NULL, valg TEXT NOT NULL, utforming TEXT NOT NULL, fil TEXT NOT NULL, bilde TEXT NOT NULL)'),
   env.DB.prepare('CREATE INDEX IF NOT EXISTS skilt_ref ON skilt (ref)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS modellfil (id TEXT NOT NULL, nr INTEGER NOT NULL, opprettet TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (id, nr))'),
+  // Printfilene eieren laster opp, i biter som base64. De sendes bare til eieren.
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS printfil (id TEXT NOT NULL, nr INTEGER NOT NULL, biter INTEGER NOT NULL, navn TEXT NOT NULL, opprettet TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (id, nr))'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS angre (id INTEGER PRIMARY KEY, mottatt TEXT NOT NULL, ref TEXT NOT NULL, navn TEXT NOT NULL, epost TEXT NOT NULL, melding TEXT NOT NULL, treff INTEGER NOT NULL, ferdig INTEGER NOT NULL DEFAULT 0)'),
   env.DB.prepare('CREATE TABLE IF NOT EXISTS lager (id TEXT PRIMARY KEY, antall INTEGER NOT NULL)'),
   // Tallet fra Pages CMS brukes bare første gang. Etterpå teller ordrene, og ordresiden kan rette.
@@ -107,6 +111,24 @@ const summer = (o: Ordre) => [
 const rens = (s: string) => s.replace(/[&<>"']/g, (t) => `&#${t.charCodeAt(0)};`);
 const avsnitt = (s: string) => rens(s).split(/\n{2,}/).filter((x) => x.trim()).map((x) => `<p>${x.trim().replace(/\n/g, '<br>')}</p>`).join('');
 
+const alleFiler = varer.flatMap(printfiler);
+/** En printfil som base64, eller undefined når den ikke er lastet opp */
+async function hentPrintfil(env: Env, id: string) {
+  const { results: r } = await env.DB.prepare('SELECT nr, biter, navn, data FROM printfil WHERE id = ? ORDER BY nr').bind(id).all<{ nr: number; biter: number; navn: string; data: string }>();
+  return r.length && r.length === r[0].biter ? { navn: r[0].navn, data: r.map((x) => x.data).join('') } : undefined;
+}
+const fraB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const tilB64 = (d: Uint8Array) => { let s = ''; for (let i = 0; i < d.length; i += 8192) s += String.fromCharCode(...d.subarray(i, i + 8192)); return btoa(s); };
+/** Legger de grå delene til statusskiltet på samme plate som panelet kunden har laget */
+function samle3mf(panel: string, graa: string, filament: number): string {
+  const a = unzipSync(fraB64(panel)), b = unzipSync(fraB64(graa)), M = '3D/3dmodel.model', K = 'Metadata/model_settings.config', les = (z: Record<string, Uint8Array>, n: string) => strFromU8(z[n]);
+  const inni = (s: string, t: string) => { const m = s.match(new RegExp(`<${t}>([\\s\\S]*)</${t}>`)); if (!m) throw new Error(`Mangler ${t} i 3MF`); return m[1]; };
+  const bm = les(b, M), bk = inni(les(b, K), 'config').replace(/(key="extruder" value=")\d+/g, `$1${filament}`);
+  a[M] = strToU8(les(a, M).replace('</resources>', () => `${inni(bm, 'resources')}</resources>`).replace('</build>', () => `${inni(bm, 'build')}</build>`));
+  a[K] = strToU8(les(a, K).replace('</config>', () => `${bk}</config>`));
+  return tilB64(zipSync(a, { level: 6 }));
+}
+
 async function ordreEpost(env: Env, o: Ordre) {
   const k = JSON.parse(o.kunde || '{}');
   const adresse = o.levering === 'post' ? `\nSendes til:\n${k.navn}\n${k.adresse}\n` : `\n${butikk.henting_navn}. ${butikk.henting_tekst || ''}\n`;
@@ -131,7 +153,18 @@ async function ordreEpost(env: Env, o: Ordre) {
   const kart = skilt.filter((s) => s.bilde.startsWith('/9j/'));
   const modeller = skilt.filter(erModell), andre = skilt.filter((s) => !erModell(s));
   const erStatus = (s: { vare: string }) => !!varer.find((v) => v.id === s.vare)?.status;
-  const filer = andre.flatMap((s, i) => { const k = kart.includes(s), n = `${o.ref}-${k ? 'kart' : 'skilt'}-${i + 1}`; return [{ filename: `${n}.${k ? 'geojson' : '3mf'}`, content: s.fil }, { filename: `${n}.${k ? 'jpg' : 'png'}`, content: s.bilde }]; });
+  // Statusskilt: panelet kunden laget, og de grå delene, i én fil
+  const mangler3mf: string[] = [], hele = new Map<string, string>();
+  for (const s of andre.filter(erStatus)) {
+    const d = JSON.parse(s.utforming) as Statusskilt, fl = panelfarger(d), id = `${s.vare}.${d.vinkel ?? 'skra'}`, g = await hentPrintfil(env, id);
+    if (g) try { hele.set(s.id, samle3mf(s.fil, g.data, fl.includes('Grå') ? fl.indexOf('Grå') + 1 : fl.length + 1)); } catch (e) { console.error(e); }
+    if (!hele.has(s.id)) mangler3mf.push(alleFiler.find((x) => x.id === id)?.tittel ?? id);
+  }
+  const filer = andre.flatMap((s, i) => { const k = kart.includes(s), n = `${o.ref}-${k ? 'kart' : 'skilt'}-${i + 1}`; return [{ filename: `${n}.${k ? 'geojson' : '3mf'}`, content: hele.get(s.id) ?? s.fil }, { filename: `${n}.${k ? 'jpg' : 'png'}`, content: s.bilde }]; });
+  // Ferdige varer som må printes, får filen eieren har lastet opp
+  const printes = new Map<string, string>(), medFil: string[] = [];
+  for (const l of linjer) { const v = varer.find((x) => x.id === l.id), id = v && !egen(v) && l.lages !== 0 ? printfil(v, l.valg) : undefined; if (id) printes.set(id, l.valg && v!.valg.length ? `${l.tittel}, ${l.valg}` : l.tittel); }
+  for (const [id, tittel] of printes) { const f = await hentPrintfil(env, id); if (f) { filer.push({ filename: `${o.ref}-${f.navn}`, content: f.data }); medFil.push(tittel); } else mangler3mf.push(tittel); }
   // Små modellfiler ligger ved. Større hentes på ordresiden.
   let store = 0;
   for (const s of modeller) {
@@ -140,7 +173,8 @@ async function ordreEpost(env: Env, o: Ordre) {
     else if (m.biter) store++;
   }
   const omModell = modeller.length ? `\n\nMODELL FRA KUNDEN\nSjekk før print: at modellen er lov å printe mot betaling, at den ikke er et våpen eller en våpendel, og at vekten stemmer omtrent med beregningen. Krever lisensen at designeren krediteres, legger du ved navn, lenke og lisens.${store ? '\nFilen er for stor til e-post. Last den ned på laviso.no/ordrer.' : ''}` : '';
-  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}${vedHenting(o) ? ', betales ved henting' : medFaktura(o) ? ', faktura' : ''}`, `${varetekst(o)}\n${linjer.some(produksjon) ? `\nTIL PRODUKSJON\n${linjer.filter(produksjon).map((l) => ({ ...l, tittel: l.lagerId?.includes('.') ? `${l.tittel}, ${l.valg}` : l.tittel })).map((l) => (l.lages === 0 ? `${l.antall} x ${l.tittel}: tas fra lager` : `${l.lages ?? l.antall} x ${l.tittel}: ${produksjon(l)}${l.lages && l.lages < l.antall ? `. ${l.antall - l.lages} tas fra lager` : ''}`)).join('\n')}\n` : ''}${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${omModell}${andre.some(erStatus) ? '\n\n3MF-filen til statusskiltet er panelet med tekst, som legges i de vanlige grå delene. Det ligger med teksten ned, klart til print. Filament 1 er hvit, og resten står med navn på delene.' : ''}${andre.some((s) => !kart.includes(s) && !erStatus(s)) ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og motiv, og filament 3 er aksentfargen hvis motivet har en. På fareskilt og forbudsskilt er 1 rød, 2 bunnfargen og 3 svart. Underskilt ligger som eget objekt, og er hvitt i filament 4 når bunnen er blå.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
+  const omFiler = `${medFil.length ? `\n\n3MF ligger ved for ${medFil.join(' og ')}.` : ''}${mangler3mf.length ? `\n\nMANGLER 3MF\n${mangler3mf.join('\n')}\nLast den opp på laviso.no/ordrer, så følger den med neste gang.` : ''}`;
+  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}${vedHenting(o) ? ', betales ved henting' : medFaktura(o) ? ', faktura' : ''}`, `${varetekst(o)}\n${linjer.some(produksjon) ? `\nTIL PRODUKSJON\n${linjer.filter(produksjon).map((l) => ({ ...l, tittel: l.lagerId?.includes('.') ? `${l.tittel}, ${l.valg}` : l.tittel })).map((l) => (l.lages === 0 ? `${l.antall} x ${l.tittel}: tas fra lager` : `${l.lages ?? l.antall} x ${l.tittel}: ${produksjon(l)}${l.lages && l.lages < l.antall ? `. ${l.antall - l.lages} tas fra lager` : ''}`)).join('\n')}\n` : ''}${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${omModell}${omFiler}${andre.some(erStatus) ? `\n\n3MF-filen til statusskiltet ${hele.size ? 'har alle delene på én plate: panelet med teksten ned, bunnen, rammen og skyveren. Under bunnen ligger en støtteplate i tapesporet, som vippes ut etter print. Slå derfor av støtte i Bambu Studio.' : 'er panelet med tekst, som legges i de grå delene. Det ligger med teksten ned.'} Filamentene er ${andre.filter(erStatus).map((s) => { const f = panelfarger(JSON.parse(s.utforming)); return (f.includes('Grå') ? f : [...f, 'Grå']).map((x, i) => `${i + 1} ${x.toLowerCase()}`).join(', '); }).join('; ')}.` : ''}${andre.some((s) => !kart.includes(s) && !erStatus(s)) ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og motiv, og filament 3 er aksentfargen hvis motivet har en. På fareskilt og forbudsskilt er 1 rød, 2 bunnfargen og 3 svart. Underskilt ligger som eget objekt, og er hvitt i filament 4 når bunnen er blå.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
   if (kunde && meg) await env.DB.prepare('UPDATE ordre SET epost_sendt = 1 WHERE ref = ?').bind(o.ref).run();
 }
 
@@ -379,12 +413,21 @@ async function admin(env: Env, req: Request, deler: string[]) {
       env.DB.prepare("SELECT * FROM ordre WHERE status NOT IN ('AVBRUTT','OPPRETTET') ORDER BY opprettet DESC LIMIT 300"),
       env.DB.prepare('SELECT * FROM angre ORDER BY mottatt DESC LIMIT 100'),
     ]);
-    return svar({ konto: await konto(env), miljo: ekte(env) ? 'produksjon' : 'test', mangler: mangler(env), epost: !!env.RESEND_API_KEY, lager: await lagerNa(env).then((l) => paaLager.map((v) => ({ id: v.id, tittel: v.tittel, antall: l[v.id] ?? 0 }))), angre: a.results, ordrer: o.results.map((x: Ordre) => ({ ...x, linjer: JSON.parse(x.linjer), kunde: JSON.parse(x.kunde || '{}') })) });
+    return svar({ konto: await konto(env), miljo: ekte(env) ? 'produksjon' : 'test', mangler: mangler(env), epost: !!env.RESEND_API_KEY, lager: await lagerNa(env).then((l) => paaLager.map((v) => ({ id: v.id, tittel: v.tittel, antall: l[v.id] ?? 0 }))), filer: await env.DB.prepare('SELECT id, navn, opprettet FROM printfil WHERE nr = 0').all<{ id: string; navn: string; opprettet: string }>().then(({ results: r }) => alleFiler.map((f) => ({ navn: '', opprettet: '', ...r.find((x) => x.id === f.id), ...f }))), angre: a.results, ordrer: o.results.map((x: Ordre) => ({ ...x, linjer: JSON.parse(x.linjer), kunde: JSON.parse(x.kunde || '{}') })) });
+  }
+  if (deler[0] === 'printfil' && req.method === 'GET') {
+    const f = await hentPrintfil(env, deler[1] ?? '');
+    if (!f) throw new Feil(404, 'Filen er ikke lastet opp.');
+    return svar(f);
   }
   if (deler[0] === 'skilt' && req.method === 'GET') {
-    const s = await env.DB.prepare('SELECT fil, bilde FROM skilt WHERE id = ?').bind(deler[1] ?? '').first();
+    const s = await env.DB.prepare('SELECT vare, utforming, fil, bilde FROM skilt WHERE id = ?').bind(deler[1] ?? '').first<{ vare: string; utforming: string; fil: string; bilde: string }>();
     if (!s) throw new Feil(404, 'Fant ikke skiltet.');
-    return svar(s);
+    if (varer.find((v) => v.id === s.vare)?.status) {
+      const d = JSON.parse(s.utforming) as Statusskilt, fl = panelfarger(d), g = await hentPrintfil(env, `${s.vare}.${d.vinkel ?? 'skra'}`);
+      if (g) try { s.fil = samle3mf(s.fil, g.data, fl.includes('Grå') ? fl.indexOf('Grå') + 1 : fl.length + 1); } catch (e) { console.error(e); }
+    }
+    return svar({ fil: s.fil, bilde: s.bilde });
   }
   if (deler[0] === 'modell' && req.method === 'GET') {
     // Uten nummer: navn og antall biter. Med nummer: biten selv.
@@ -402,6 +445,17 @@ async function admin(env: Env, req: Request, deler: string[]) {
   const k = await req.json<any>();
   if (deler[0] === 'angre') {
     await env.DB.prepare('UPDATE angre SET ferdig = 1 WHERE id = ?').bind(Number(deler[1])).run();
+    return svar({ ok: true });
+  }
+  if (deler[0] === 'printfil') {
+    const id = deler[1] ?? '', nr = Number(deler[2]);
+    if (!alleFiler.some((f) => f.id === id)) throw new Feil(404, 'Fant ikke varen.');
+    if (k.slett) { await env.DB.prepare('DELETE FROM printfil WHERE id = ?').bind(id).run(); return svar({ ok: true }); }
+    const navn = String(k.navn ?? '').replace(/[^\p{L}\p{N} ._()-]/gu, '').slice(0, 100);
+    if (!/\.3mf$/i.test(navn)) throw new Feil(400, 'Filen må være en 3MF.');
+    if (!Number.isInteger(k.biter) || k.biter < 1 || k.biter > 8 || !Number.isInteger(nr) || nr < 0 || nr >= k.biter) throw new Feil(400, 'Filen er for stor. Den kan være på inntil 8 MB.');
+    if (typeof k.data !== 'string' || !k.data || k.data.length > BIT || k.data.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(k.data) || (!nr && !k.data.startsWith('UEsDB'))) throw new Feil(400, 'Filen kunne ikke leses.');
+    await env.DB.batch([...(nr ? [] : [env.DB.prepare('DELETE FROM printfil WHERE id = ?').bind(id)]), env.DB.prepare('INSERT OR REPLACE INTO printfil (id, nr, biter, navn, opprettet, data) VALUES (?,?,?,?,?,?)').bind(id, nr, k.biter, navn, na(), k.data)]);
     return svar({ ok: true });
   }
   if (deler[0] === 'lager') {
@@ -477,7 +531,7 @@ export default {
       if (req.method === 'POST') {
         // Bare våre egne sider kan sende inn noe
         if (req.headers.get('Origin') !== url.origin) throw new Feil(403, 'Ikke tillatt.');
-        if (Number(req.headers.get('Content-Length') ?? 0) > (deler[0] === 'skilt' ? 1_900_000 : deler[1] === 'rediger' ? 30_000_000 : 50_000)) throw new Feil(413, 'For mye innhold.');
+        if (Number(req.headers.get('Content-Length') ?? 0) > (deler[0] === 'skilt' || deler[1] === 'printfil' ? 1_900_000 : deler[1] === 'rediger' ? 30_000_000 : 50_000)) throw new Feil(413, 'For mye innhold.');
       }
       if (deler[0] === 'butikk') return svar({ apen: !mangler(env).length, test: !ekte(env), vipps: vippsKlar(env), solgt: await solgte(env).catch((e) => { console.error(e); return []; }), lager: await lagerNa(env).then((l) => Object.fromEntries(Object.entries(l).map(([id, n]) => [id, Math.max(0, n)]))).catch((e) => { console.error(e); return {}; }) });
       const ip = req.headers.get('CF-Connecting-IP') ?? '';

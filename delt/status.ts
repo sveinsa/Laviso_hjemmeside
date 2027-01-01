@@ -1,9 +1,11 @@
 // Reglene for statusskilt med egen tekst. Brukes av byggeren og av serveren.
 import { TILLATT, type Farge } from './skilt';
 /** Teksten og bakgrunnen til venstre og til høyre. Linjeskift i teksten gir ny linje. */
-export interface Statusskilt { tekst: [string, string]; bakgrunn: [string, string] }
+export interface Statusskilt { tekst: [string, string]; bakgrunn: [string, string]; /** skra: 15 grader, så teksten peker opp mot den som står. flat: helt inntil veggen. */ vinkel: Vinkel }
+export type Vinkel = 'skra' | 'flat';
+export const VINKLER: [Vinkel, string, string][] = [['skra', 'Skrå', 'Peker opp mot deg, når skiltet sitter lavt'], ['flat', 'Flat', 'Helt inntil, når skiltet sitter i øyehøyde']];
 export const MAKS_STATUS = 30, STATUSLINJER = 3;
-export const STATUSIDEER: Statusskilt[] = [
+export const STATUSIDEER: Omit<Statusskilt, 'vinkel'>[] = [
   { tekst: ['Rent', 'Skittent'], bakgrunn: ['Grønn', 'Rød'] },
   { tekst: ['Ledig', 'Opptatt'], bakgrunn: ['Grønn', 'Rød'] },
   { tekst: ['Kom inn', 'Ikke forstyrr'], bakgrunn: ['Blå', 'Rød'] },
@@ -24,6 +26,8 @@ export function lesStatus(r: any, farger: Farge[]): Statusskilt | string {
     if (l.some((x) => !TILLATT.test(x))) return `Teksten ${side} har et tegn som ikke kan printes. Emojier og spesialtegn går ikke.`;
   }
   if (r.bakgrunn.some((b: unknown) => !farger.some((f) => f.navn === b))) return 'Velg bakgrunnsfarger.';
-  return { tekst, bakgrunn: [r.bakgrunn[0], r.bakgrunn[1]] };
+  // Skilt fra før valget kom, er skrå
+  const vinkel = r.vinkel ?? 'skra'; if (!VINKLER.some(([v]) => v === vinkel)) return 'Velg om skiltet skal være skrått eller flatt.';
+  return { tekst, bakgrunn: [r.bakgrunn[0], r.bakgrunn[1]], vinkel };
 }
-export const beskrivStatus = (s: Statusskilt) => s.tekst.map((t, i) => `${i ? 'til høyre' : 'til venstre'} «${t.replace(/\n/g, ' / ')}» på ${s.bakgrunn[i].toLowerCase()} bakgrunn`).join(', ');
+export const beskrivStatus = (s: Statusskilt) => s.tekst.map((t, i) => `${i ? 'til høyre' : 'til venstre'} «${t.replace(/\n/g, ' / ')}» på ${s.bakgrunn[i].toLowerCase()} bakgrunn`).join(', ') + (s.vinkel === 'flat' ? ', flat bakside' : ', skrå bakside');

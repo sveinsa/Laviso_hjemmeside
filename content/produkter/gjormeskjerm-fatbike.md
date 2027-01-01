@@ -17,6 +17,7 @@ pakke_bredde: 13
 pakke_hoyde: 6
 pakke_vekt: 0.25
 design: Eget design
+modell3d: modeller/gjormeskjerm-fatbike.json
 rekkefolge: 0.7
 ---
 Sitter under skrårøret og tar spruten fra forhjulet.
@@ -29,4 +30,4 @@ Festes med to strips. De følger ikke med.
 
 Det må være minst 6 cm mellom røret og forhjulet, også når gaffelen er trykket helt ned.
 
-Skjermen på sykkelbildene har nesten samme form. Det siste bildet er en tegning av den du får.
+Skjermen på sykkelbildene har nesten samme form. Det siste bildet og 3D-visningen viser den du får.

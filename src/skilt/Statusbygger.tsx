@@ -1,7 +1,7 @@
 // Statusskilt der kunden skriver teksten og velger bakgrunn på begge sider.
 import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as Peker, type ReactNode } from 'react';
 import { portoFor, prisdeler, rabattFor, type Bestilt, type Vare } from '../../delt/butikk';
-import { lesStatus, MAKS_STATUS, STATUSIDEER, statusblekk, type Statusskilt } from '../../delt/status';
+import { lesStatus, MAKS_STATUS, STATUSIDEER, statusblekk, VINKLER, type Statusskilt, type Vinkel } from '../../delt/status';
 import { butikk } from '../innhold';
 import { Prisboks } from '../Prisboks';
 import { lastSkrift, type Skrift } from './geometri';
@@ -27,14 +27,28 @@ export async function lagFiler(v: Vare, b: Bestilt) {
   return { fil: btoa(bin), bilde: somPng(l) };
 }
 
+/** Skiltet sett fra siden, festet på en vegg til venstre. Målene er fra konstruksjonen. */
+function Snitt({ v }: { v: Vinkel }) {
+  const d = v === 'skra' ? 8.9 : 0, t = (15 * Math.PI) / 180, skra = v === 'skra';
+  return (
+    <svg viewBox="-3 -21 46 42" className="h-24 w-full" aria-hidden="true">
+      <rect x="-3" y="-21" width="3" height="42" fill="currentColor" opacity=".3" />
+      <g transform={skra ? `rotate(${(-t * 180) / Math.PI} 0 -16.6)` : undefined}>
+        <path d={`M0 -16.6 L${-d} 16.6 L1.6 16.6 L1.6 -16.6Z`} fill="#75797d" /><rect x="1.6" y="-17" width="5" height="34" rx="1.2" fill="#9a9ea2" /><rect x="6.5" y="-8" width="2.2" height="16" rx="1.1" fill="#b4b8bb" />
+      </g>
+      <path d={skra ? 'M15 -2 L32 -13' : 'M12 0 L32 0'} stroke="currentColor" strokeWidth="1.2" strokeDasharray="2.4 2" /><circle cx="35" cy={skra ? -15 : 0} r="2.6" fill="none" stroke="currentColor" strokeWidth="1.2" /><circle cx="35" cy={skra ? -15 : 0} r=".9" fill="currentColor" />
+    </svg>
+  );
+}
+
 export default function Statusbygger({ v, leggI, utgaver }: { v: Vare; leggI: (b: Bestilt) => void; utgaver: ReactNode }) {
-  const [s, setS] = useState<Statusskilt>(STATUSIDEER[0]);
+  const [s, setS] = useState<Statusskilt>({ ...STATUSIDEER[0], vinkel: 'skra' });
   const [viser, setViser] = useState<0 | 1>(0); // siden som vises. Skyveren dekker den andre.
   const [skrift, setSkrift] = useState<Skrift>(), [lagt, setLagt] = useState(false);
   const lerret = useRef<HTMLCanvasElement>(null), plass = useRef(1), tegn = useRef(() => {}), drar = useRef<{ x: number; fra: number; flyttet: boolean } | null>(null);
   const klar = lesStatus(s, v.farger), panel = useMemo(() => skrift && lagPanel(s, skrift), [s, skrift]);
   const feil = typeof klar === 'string' ? klar : panel?.feil ?? '';
-  const sett = (i: 0 | 1, d: { tekst?: string; bakgrunn?: string }) => { const b = <T,>(l: [T, T], x: T | undefined): [T, T] => (x === undefined ? l : i ? [l[0], x] : [x, l[1]]); setS((x) => ({ tekst: b(x.tekst, d.tekst), bakgrunn: b(x.bakgrunn, d.bakgrunn) })); setViser(i); setLagt(false); };
+  const sett = (i: 0 | 1, d: { tekst?: string; bakgrunn?: string }) => { const b = <T,>(l: [T, T], x: T | undefined): [T, T] => (x === undefined ? l : i ? [l[0], x] : [x, l[1]]); setS((x) => ({ ...x, tekst: b(x.tekst, d.tekst), bakgrunn: b(x.bakgrunn, d.bakgrunn) })); setViser(i); setLagt(false); };
 
   useEffect(() => { lastSkrift('rund').then(setSkrift).catch(() => {}); }, []);
   tegn.current = () => { const l = lerret.current; if (!l || !panel) return; const c = bakgrunn(l); tegnStatusskilt(c, panel, s, hexFra(v), plass.current, l.width / 2, l.height / 2, l.width / 116); };
@@ -72,7 +86,7 @@ export default function Statusbygger({ v, leggI, utgaver }: { v: Vare; leggI: (b
         {utgaver}
         <fieldset className="mt-7">
           <legend className="font-semibold text-white">Trenger du en idé?</legend>
-          <div className="mt-2 flex flex-wrap gap-2">{STATUSIDEER.map((i) => { const pa = JSON.stringify(i) === JSON.stringify(s); return <button key={i.tekst.join()} type="button" aria-pressed={pa} onClick={() => { setS(i); setViser(0); setLagt(false); }} className={`rounded-md border px-4 py-2 cursor-pointer ${pa ? 'border-white bg-white text-black' : 'border-[#777b73] text-white hover:border-white'}`}>{i.tekst.join(' / ')}</button>; })}</div>
+          <div className="mt-2 flex flex-wrap gap-2">{STATUSIDEER.map((i) => { const pa = JSON.stringify(i) === JSON.stringify({ tekst: s.tekst, bakgrunn: s.bakgrunn }); return <button key={i.tekst.join()} type="button" aria-pressed={pa} onClick={() => { setS({ ...i, vinkel: s.vinkel }); setViser(0); setLagt(false); }} className={`rounded-md border px-4 py-2 cursor-pointer ${pa ? 'border-white bg-white text-black' : 'border-[#777b73] text-white hover:border-white'}`}>{i.tekst.join(' / ')}</button>; })}</div>
         </fieldset>
         {([0, 1] as const).map((i) => (
           <fieldset key={i} className="mt-8 border-t border-[#3a3d38] pt-5">
@@ -87,6 +101,13 @@ export default function Statusbygger({ v, leggI, utgaver }: { v: Vare; leggI: (b
             <p className="mt-2 text-[15px]">Teksten blir {statusblekk(s.bakgrunn[i]).toLowerCase()}.</p>
           </fieldset>
         ))}
+        <fieldset className="mt-8 border-t border-[#3a3d38] pt-5">
+          <legend className="sr-only">Vinkel</legend>
+          <p className="font-semibold text-white">Skrått eller flatt</p>
+          <div className="mt-2 grid grid-cols-2 gap-2.5">
+            {VINKLER.map(([x, n, om]) => <label key={x} className={`cursor-pointer rounded-md border p-3 has-focus-visible:outline-2 outline-offset-2 outline-white ${s.vinkel === x ? 'border-white bg-white text-black' : 'border-[#777b73] text-white hover:border-white'}`}><input type="radio" name="vinkel" className="sr-only" checked={s.vinkel === x} onChange={() => { setS((y) => ({ ...y, vinkel: x })); setLagt(false); }} /><Snitt v={x} /><span className="mt-2 block font-semibold">{n}</span><span className="block text-[15px] leading-snug">{om}</span></label>)}
+          </div>
+        </fieldset>
         <p className="mt-6 text-[15px]">Teksten deles selv i opptil tre linjer, så den blir så stor som mulig. Du kan også bruke linjeskift. Bokstavene må være minst {MINSTE_BOKSTAV} mm høye for å bli tydelige i printen.</p>
         <Prisboks deler={prisdeler(v, { skilt: s })} frakt={portoFor(v, butikk).ore} til={rabatt ? [`Mengderabatt: ${rabatt}`] : []} />
         <div className="mt-6">

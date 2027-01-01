@@ -11,6 +11,7 @@ ul{padding-left:20px;margin:12px 0}.k{white-space:pre-line}.obs{background:#1b1d
 button,input{font:inherit;min-height:46px;border-radius:8px;padding:0 18px}button{border:1px solid #1b1d1a;background:#fff;color:#1b1d1a;cursor:pointer}
 a.sms{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:8px;background:#1b1d1a;color:#fff;text-decoration:none}button.p{background:#1b1d1a;color:#fff}input{border:1px solid #8d8a80;width:100%}form{max-width:460px;display:grid;gap:12px}.v{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .l{display:grid;grid-template-columns:1fr 90px auto;gap:10px;align-items:center;margin-top:12px}.l input{padding:0 10px}
+.f{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:center;border-top:1px solid #dedad0;margin-top:12px;padding-top:12px}
 [hidden]{display:none!important}#m{min-height:26px;color:#a3271b}.s{font-weight:600}
 </style>
 </head>
@@ -25,6 +26,9 @@ async function api(sti,kropp){const s=await fetch('../api/admin/'+sti,{method:kr
   const d=await s.json().catch(()=>null);if(!s.ok||!d)throw Error(d?.feil||'Butikkserveren svarer ikke her.');return d}
 const el=(t,tekst,k)=>{const e=document.createElement(t);if(tekst!=null)e.textContent=tekst;if(k)e.className=k;return e};
 function knapp(tekst,gjor,p){const b=el('button',tekst,p?'p':'');b.onclick=async()=>{b.disabled=true;$('m').textContent='';try{const r=await gjor();if(r){await last();$('m').textContent='Utført.'+(r.sendt===false?' Kunden fikk ikke e-post, så gi beskjed selv.':'')}}catch(e){$('m').textContent=e.message;scrollTo(0,0)}b.disabled=false};return b}
+const norm=s=>s.toLowerCase().replace(/\.3mf$/,'').replace(/ \(\d+\)$/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+async function lastOpp(id,f){if(f.size>8e6)throw Error('Filen er for stor. Den kan være på inntil 8 MB.');const d=new Uint8Array(await f.arrayBuffer()),B=1047000,n=Math.ceil(d.length/B)||1;
+  for(let i=0;i<n;i++){const s=d.subarray(i*B,(i+1)*B);let t='';for(let j=0;j<s.length;j+=8192)t+=String.fromCharCode(...s.subarray(j,j+8192));await api(`printfil/${id}/${i}`,{navn:f.name,biter:n,data:btoa(t)})}}
 async function last(){const d=await api('ordrer');$('inn').hidden=true;const ut=$('ut');ut.replaceChildren();
   if(d.miljo==='test')ut.append(el('p','Testmodus. Ingen ekte betalinger.','obs'));
   if(d.mangler.length)ut.append(el('p','Nettbutikken er stengt. Dette mangler: '+d.mangler.join(', ')+'.','obs'));
@@ -34,6 +38,15 @@ async function last(){const d=await api('ordrer');$('inn').hidden=true;const ut=
   if(d.lager.length){const b=el('div',null,'o');b.append(el('h2','Lager'));for(const x of d.lager){const r=el('div',null,'l'),i=el('input');i.type='number';i.step=1;i.value=x.antall;i.setAttribute('aria-label','Antall på lager, '+x.tittel);
     const t=el('span',x.tittel);if(x.antall<0)t.append(el('div',`${-x.antall} må lages`,'s'));r.append(t,i,knapp('Lagre',()=>{if(!/^-?\d+$/.test(i.value))throw Error('Skriv antallet som et helt tall.');return api('lager/'+x.id,{antall:+i.value,fra:x.antall})}));b.append(r)}
     b.append(el('p','Tallet går ned når noen bestiller, og opp igjen når du kansellerer. Skriv nytt tall når du har printet flere.'));ut.append(b)}
+  {const b=el('div',null,'o'),alle=el('input'),hint=el('p','Filene følger med i e-posten når noen bestiller. Velg gjerne alle filene samtidig: Har filen samme navn som under, havner den på rett vare.');alle.type='file';alle.multiple=true;alle.accept='.3mf';alle.style='padding:9px';alle.setAttribute('aria-label','Velg 3MF-filer');
+    const liste=el('div');b.append(el('h2','3MF-filer til print'),hint,alle,liste);
+    alle.onchange=async()=>{const feil=[],lagt=[];$('m').textContent='Laster opp …';for(const f of alle.files){const x=d.filer.find(x=>norm(x.id)===norm(f.name));if(!x){feil.push(f.name);continue}try{await lastOpp(x.id,f);lagt.push(x.tittel)}catch(e){feil.push(f.name+' ('+e.message+')')}}
+      await last();$('m').textContent=(lagt.length?'Lastet opp: '+lagt.join(', ')+'. ':'')+(feil.length?'Ikke lastet opp: '+feil.join(', ')+'. Velg filen ved rett vare i stedet.':'');scrollTo(0,0)};
+    for(const x of d.filer){const r=el('div',null,'f'),t=el('div'),i=el('input');t.append(el('strong',x.tittel),el('div',x.navn?`${x.navn}, ${new Date(x.opprettet).toLocaleDateString('nb-NO')}`:`Ingen fil. Navn: ${norm(x.id)}.3mf`));i.type='file';i.accept='.3mf';i.hidden=true;i.onchange=async()=>{if(!i.files[0])return;$('m').textContent='Laster opp …';try{await lastOpp(x.id,i.files[0]);await last();$('m').textContent='Lastet opp: '+x.tittel}catch(e){$('m').textContent=e.message;scrollTo(0,0)}};
+      const v=el('div',null,'v');v.style.marginTop=0;const velg=el('button',x.navn?'Bytt fil':'Velg fil');velg.onclick=()=>i.click();v.append(velg);
+      if(x.navn)v.append(knapp('Last ned',async()=>{const f=await api('printfil/'+x.id),a=el('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(f.data),c=>c.charCodeAt(0))],{type:'model/3mf'}));a.download=f.navn;a.click()}),knapp('Fjern',()=>confirm('Fjerne filen til '+x.tittel+'?')&&api(`printfil/${x.id}/0`,{slett:true})));
+      r.append(t,v,i);liste.append(r)}
+    ut.append(b)}
   if(!d.ordrer.length)ut.append(el('p','Ingen ordrer ennå.'));
   for(const o of d.ordrer){const b=el('div',null,'o'),r=el('div',null,'rad');r.append(el('h2',o.kunde.navn||'Uten navn'),el('span',navn[o.status]||o.status,'s'));
     b.append(r,el('div',`${new Date(o.opprettet).toLocaleString('nb-NO')} · ${o.ref}${o.miljo==='test'?' · test':''}`));

@@ -20,6 +20,8 @@ export interface Vare {
   skilt: boolean; farger: Farge[]; /** Overskriften over fargevalget, for eksempel Motiv */ fargeNavn: string;
   /** Bilde på plate. Pakken regnes ut fra størrelsen, og motivet er ikke et filament. */
   bildeplate: boolean; /** For eksempel «Eget design». Vises øverst i faktalisten. */ design: string;
+  /** Modellen kunden kan snu på varesiden, for eksempel modeller/gjormeskjerm-fatbike.json */
+  modell3d: string;
   /** Størrelsene er diametere i mm. Kunden kan finne sin ved å måle omkretsen. */
   omkrets: boolean;
   /** Varen velges i fareskiltgeneratoren */
@@ -92,7 +94,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), tilleggTosidig: tilOre(r.tillegg_tosidig), tilleggRelieff: tilOre(r.tillegg_relieff), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
     skilt, kart: r.verktoy === 'kart', puslespill: r.verktoy === 'kart' && !!r.puslespill, fare: r.verktoy === 'fareskilt', status: r.verktoy === 'statusskilt', utgaveAv: tekst(r.utgave_av), utgaveNavn: tekst(r.utgave_navn), modell: r.verktoy === 'modell', gram: tilOre(r.pris_gram), tilleggFarger: tilOre(r.tillegg_farger),
     rabatt: (Array.isArray(r.rabatt) ? r.rabatt : []).map((x) => ({ fra: Number(x?.fra), prosent: Number(x?.prosent) })).filter((x) => Number.isInteger(x.fra) && x.fra > 1 && x.prosent > 0 && x.prosent < 100).sort((a, b) => a.fra - b.fra),
-    fargeNavn: tekst(r.farge_navn) || 'Farge', bildeplate: !!r.bildeplate, design: tekst(r.design), omkrets: !!r.omkrets,
+    fargeNavn: tekst(r.farge_navn) || 'Farge', bildeplate: !!r.bildeplate, design: tekst(r.design), modell3d: tekst(r.modell3d), omkrets: !!r.omkrets,
     apner: tilDato(r.apner), apnerFarger: tilDato(r.apner_farger),
     filament: (Array.isArray(r.filament) ? r.filament : []).map(tekst).filter(Boolean), ramme: !!r.ramme || (r.verktoy === 'kart' && !r.puslespill),
     pakke: [Number(r.pakke_lengde) || 30, Number(r.pakke_bredde) || 20, Number(r.pakke_hoyde) || 10, Number(r.pakke_vekt) || 1],
@@ -211,6 +213,11 @@ export function porto(varer: { p: Pakke; antall: number }[], verdi: number, buti
 export const portoFor = (v: Vare, butikk: Record<string, any>, valg?: string, ore = finnValg(v, valg)?.ore ?? fraPris(v), modell?: Modell) => porto([{ p: pakkeFor(v, valg, modell), antall: modell ? modellKolli(modell) : 1 }], ore, butikk);
 /** Navnet på lagerbeholdningen til en utgave. Har utgavene hvert sitt lager, står størrelsen i navnet: bymarka-i-ramme.16-16-cm */
 export const lagerId = (v: Vare, valg?: string) => (v.valg.some((x) => x.navn === valg && x.lager !== undefined) ? `${v.id}.${valg!.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : v.lager !== null ? v.id : '');
+const delnavn = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** Filene som trengs for å printe en vare. Eieren laster dem opp på ordresiden, og de legges ved når noen bestiller. Nettsiden viser dem aldri. */
+export const printfiler = (v: Vare): { id: string; tittel: string }[] => (v.brukt || v.bildeplate || !kanKjopes(v) ? [] : v.status ? [{ id: `${v.id}.skra`, tittel: `${v.tittel}, grå deler, skrå` }, { id: `${v.id}.flat`, tittel: `${v.tittel}, grå deler, flat` }] : egen(v) ? [] : v.valg.length ? v.valg.map((x) => ({ id: `${v.id}.${delnavn(x.navn)}`, tittel: `${v.tittel}, ${x.navn}` })) : [{ id: v.id, tittel: v.tittel }]);
+/** Filen til den utgaven kunden valgte. valg kan ha farge bak seg: «31,8 mm, grå» */
+export const printfil = (v: Vare, valg = '') => { const l = printfiler(v); return v.valg.length ? v.valg.map((x, i) => [x, l[i]] as const).find(([x, f]) => f && (valg === x.navn || valg.startsWith(`${x.navn}, `)))?.[1].id : l[0]?.id; };
 /** Alle lagerbeholdningene til en vare */
 export const beholdninger = (v: Vare) => (v.lager !== null ? [{ id: v.id, tittel: v.tittel, antall: v.lager }] : v.valg.filter((x) => x.lager !== undefined).map((x) => ({ id: lagerId(v, x.navn), tittel: `${v.tittel}, ${x.navn}`, antall: x.lager! })));
 /** Varer som lages i et verktøy på siden */

@@ -169,7 +169,7 @@ export function panel3mf(p: Panel, s: Statusskilt): Uint8Array {
     ...p.felt.map((x, i) => ({ n: prisme(x, bak, bak + felt), navn: `Bakgrunn ${sider[i]}, ${s.bakgrunn[i]}`, f: nr(s.bakgrunn[i]) })),
     ...p.tekst.map((x, i) => ({ n: prisme(x, bak, bak + felt), navn: `Tekst ${sider[i]}, ${statusblekk(s.bakgrunn[i])}`, f: nr(statusblekk(s.bakgrunn[i])) })),
   ].map((d, i) => ({ ...d, dy: 0, id: i + 1 }));
-  return skriv3mf('Panel til statusskilt', [{ id: 99, tittel: 'Panel til statusskilt', deler, sted: '128 128' }]);
+  return skriv3mf('Panel til statusskilt', [{ id: 99, tittel: 'Panel til statusskilt', deler, sted: '74 104' }]); // ved siden av de grå delene, som serveren legger til
 }
 function skriv3mf(tittel: string, obj: { id: number; tittel: string; deler: { n: Nett; dy: number; navn: string; f: number; id: number }[]; sted: string }[]): Uint8Array {
   const hode = '<?xml version="1.0" encoding="UTF-8"?>\n';
