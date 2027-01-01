@@ -14,6 +14,7 @@ bilder:
   - bilder/butikk/trondheim-nidarosdomen.jpg
   - bilder/butikk/trondheim.jpg
   - bilder/butikk/trondheim-detalj.jpg
+  - bilder/butikk/sjusjoen-bak.jpg
   - bilder/butikk/trondheim-bakside.jpg
 pakke_lengde: 25
 pakke_bredde: 25
