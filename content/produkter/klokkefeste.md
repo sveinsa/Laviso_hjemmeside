@@ -56,7 +56,7 @@ Klips festet på styret og spenn klokka rundt. Du trenger verken skruer eller ve
 Puls krever en ekstern pulsmåler, siden klokka ikke sitter på armen.
 
 - Passer til reimer som er opptil 26 mm brede og når 16 til 18 cm rundt
-- Printet i PLA, som blir mykt i en varm bil
+- Printet i PLA
 - Har spor til to strips, hvis du vil sikre festet ekstra. De følger ikke med, og kan være opptil 3,6 mm brede.
 
 Stram reima godt før du sykler.
