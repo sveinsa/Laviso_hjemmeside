@@ -15,6 +15,9 @@ kategorier:
   - Skilt
 bilder:
   - bilder/butikk/oppvaskskilt-vask.jpg
+  - bilder/butikk/oppvaskskilt-skittent.jpg
+  - bilder/butikk/oppvaskskilt-skra.jpg
+  - bilder/butikk/oppvaskskilt-side.jpg
 farger:
   - navn: Blå
     hex: "#1f5fae"
@@ -47,5 +50,7 @@ Det samme skiltet som til oppvaskmaskinen, men med din tekst på begge sider. De
 - 10,4 × 3,4 cm
 - Ramme og skyver er grå
 - Teksten er printet i farger, så den ikke slites av
-- Dobbeltsidig tape er ferdig montert på baksiden
+- Dobbeltsidig tape er ferdig montert på baksiden. Trekk av beskyttelsen og trykk skiltet på plass.
 - Printet i PLA, som kan bli mykt av sterk varme
+
+Fotografiene viser det skrå skiltet med standardteksten. Figuren med skyver er laget fra 3D-tegningen.

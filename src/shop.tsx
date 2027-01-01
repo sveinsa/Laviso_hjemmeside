@@ -7,6 +7,8 @@ import './index.css';
 import vilkarFil from '../content/vilkar.json';
 import { Bildevisning } from './Bildevisning';
 import { bilde, butikk, kontakt, print3d, printliste, rot } from './innhold';
+import { Vinkelvalg } from './skilt/Vinkelvalg';
+import { lesStatus, STATUSIDEER, type Statusskilt, type Vinkel } from '../delt/status';
 import { PrintStille } from './Printer';
 import { type Valg, lagerId, apningsdag, betalingsvalg, BRUKT, egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, portoFor, rabattFor, regnUt, stykkpris, selgerLinjer, venter, type Bestilt, type Betaling, type Levering, type Vare } from '../delt/butikk';
 
@@ -27,7 +29,9 @@ const Skiltbilde = lazy(() => import('./skilt/Skiltbygger').then((m) => ({ defau
 
 const Farebygger = lazy(() => import('./skilt/Farebygger'));
 const Modell3D = lazy(() => import('./Modell3D'));
-const Statusbygger = lazy(() => import('./skilt/Statusbygger'));
+const Statusfigur = lazy(() => import('./skilt/Statusbygger'));
+const Statusvalg = lazy(() => import('./skilt/Statusbygger').then((m) => ({ default: m.Statusvalg })));
+const Statusmini = lazy(() => import('./skilt/Statusbygger').then((m) => ({ default: m.Statusmini })));
 const Statusbilde = lazy(() => import('./skilt/Statusbygger').then((m) => ({ default: m.Statusbilde })));
 const Farebilde = lazy(() => import('./skilt/Farebygger').then((m) => ({ default: m.Farebilde })));
 
@@ -323,7 +327,10 @@ function Fakta({ v }: { v: Vare }) {
 }
 
 function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: string }; leggI: (b: Bestilt) => void; kurv: Bestilt[]; liste: Vare[]; nullstill: () => void }) {
-  const [vist, setVist] = useState(0);
+  // Statusskiltet har samme figur og samme oppsett i begge utgavene
+  const figur = v.status || utgaverAv(v).some((x) => x.status);
+  const [vist, setVist] = useState(figur ? v.bilder.length : 0);
+  const [skilt, setSkilt] = useState<Statusskilt>({ ...STATUSIDEER[0], vinkel: 'skra' }), [side, setSide] = useState<0 | 1>(0), [panel, setPanel] = useState<{ feil: string | null; hoyde?: [number, number] }>({ feil: null });
   const [stort, setStort] = useState(false);
   const [valg, setValg] = useState(v.valg[0]?.navn ?? '');
   const [antall, setAntall] = useState(1);
@@ -335,6 +342,8 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
   // Den som har bedt om mindre bevegelse, får stillbildet med samme navn
   const rolig = matchMedia('(prefers-reduced-motion: reduce)').matches, still = (b: string) => (rolig ? b.replace(/(-film-.*)\.webp$/, '$1.jpg') : b), bilder = (v.animasjon ? [v.animasjon, ...grunn] : grunn).map(still);
   const utgave = v.valg.find((x) => x.navn === valg), pris = utgave?.ore ?? v.ore, paa = v.valg.some((x) => x.lager !== undefined) ? utgave?.lager ?? null : v.lager;
+  const klart = v.status ? lesStatus(skilt, v.farger) : undefined, skiltfeil = typeof klart === 'string' ? klart : panel.feil ?? '', vinkel: Vinkel = v.status ? skilt.vinkel : valg === 'Flat' ? 'flat' : 'skra';
+  const settSkilt = (s: Statusskilt) => { setSkilt(s); setLagt(false); setVist(bilder.length); };
   /** Har utgaven sitt eget bilde, vises det. Går kunden tilbake, vises det første bildet igjen. */
   const velg = (navn: string) => { const b = still(v.valg.find((x) => x.navn === navn)?.bilde ?? ''); setValg(navn); setLagt(false); if (b && bilder.includes(b)) setVist(bilder.indexOf(b)); else if (utgave?.bilde && navn !== valg) setVist(0); };
   // Lignende varer: samme kategori først. Brukt utstyr vises bare sammen med brukt utstyr.
@@ -343,7 +352,8 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const notat = String(new FormData(e.currentTarget).get('notat') ?? '').trim();
-    leggI({ id: v.id, antall, ...(valg && { valg }), ...(farge && { farge }), ...(notat && { notat }) });
+    if (klart && (typeof klart === 'string' || panel.feil !== '')) return;
+    leggI({ id: v.id, antall, ...(klart && typeof klart !== 'string' && { skilt: klart }), ...(valg && { valg }), ...(farge && !v.status && { farge }), ...(notat && { notat }) });
     setLagt(true);
   };
   return (
@@ -355,10 +365,10 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
           <li className="flex gap-2 max-sm:hidden" aria-current="page"><span aria-hidden="true" className="py-1.5">/</span><span className="py-1.5">{v.tittel}</span></li>
         </ol>
       </nav>
-      {egen(v) && venter(v.apner) && <p className="mt-4 rounded-md bg-[#33372f] px-5 py-3.5 text-white">Kan bestilles fra {apningsdag(v.apner)}. Du kan prøve deg fram nå, og det du legger i handlekurven, ligger klart i denne nettleseren.</p>}
-      {egen(v) ? (
+      {egen(v) && !v.status && venter(v.apner) && <p className="mt-4 rounded-md bg-[#33372f] px-5 py-3.5 text-white">Kan bestilles fra {apningsdag(v.apner)}. Du kan prøve deg fram nå, og det du legger i handlekurven, ligger klart i denne nettleseren.</p>}
+      {egen(v) && !v.status ? (
         <Suspense fallback={<p className="mt-10 min-h-[60vh]">Åpner {v.kart ? 'kartet' : v.modell ? 'opplastingen' : 'skiltbyggeren'} …</p>}>
-          {v.modell ? <Modellbygger v={v} leggI={leggI} kurv={kurv} /> : v.kart ? <Kartvelger v={v} leggI={leggI} /> : v.fare ? <Farebygger v={v} leggI={leggI} /> : v.status ? <Statusbygger v={v} leggI={leggI} utgaver={<Utgaver v={v} />} /> : <Skiltbygger v={v} leggI={leggI} />}
+          {v.modell ? <Modellbygger v={v} leggI={leggI} kurv={kurv} /> : v.kart ? <Kartvelger v={v} leggI={leggI} /> : v.fare ? <Farebygger v={v} leggI={leggI} /> : <Skiltbygger v={v} leggI={leggI} />}
           {v.bilder.length > 1 && (
             <section aria-label="Bilder av ferdige skilt" className="mt-10">
               <h2 className="text-white text-2xl">Ferdig printet</h2>
@@ -370,8 +380,14 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
           )}
           <div className="mt-10 grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-6"><Tekst html={v.html} /><Fakta v={v} /></div>
         </Suspense>
-      ) : <div className="mt-4 grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-[auto_1fr] gap-x-16 gap-y-8 items-start">
-        <div className="min-w-0">
+      ) : <div className={`mt-4 ${figur ? 'flex flex-col lg:grid' : 'grid grid-cols-1 items-start gap-y-8'} lg:grid-cols-[1.35fr_1fr] ${figur ? 'lg:items-start lg:gap-y-8' : 'lg:grid-rows-[auto_1fr]'} gap-x-16`}>
+        <div className={figur ? 'min-w-0 max-lg:contents lg:sticky lg:top-24' : 'min-w-0'}>
+          {figur && vist === bilder.length && (
+            <>
+              <div className={v.status ? 'max-lg:sticky max-lg:top-16 max-lg:-mt-2 z-10 max-lg:-mx-5 max-lg:bg-[#1b1d1a] max-lg:px-5 max-lg:py-2' : ''}><Suspense fallback={<div className="w-full aspect-[4/3] rounded-md bg-[#dcdbd7]" />}><Statusfigur v={v} s={v.status ? skilt : undefined} vinkel={vinkel} side={side} sett={setSide} tekster={v.status ? skilt.tekst : ['Vask pågår', 'Skittent']} meld={(feil, hoyde) => setPanel({ feil, hoyde })} /></Suspense></div>
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 text-[15px]"><button type="button" onClick={() => setSide(side ? 0 : 1)} className="min-h-10 cursor-pointer rounded-full border border-[#777b73] px-4 text-white hover:border-white">Skyv til den andre siden</button><span>10,4 × 3,4 cm</span></div>
+            </>
+          )}
           {vist === bilder.length && v.modell3d && <Suspense fallback={<div className="w-full aspect-[4/3] rounded-md bg-[#282b26]" />}><Modell3D key={v.id} fil={bilde(v.modell3d)} tittel={v.tittel} /></Suspense>}
           {bilder[vist] && (
             <button type="button" onClick={() => setStort(true)} aria-label={`Vis bildet av ${v.tittel} større`} className="relative block w-full cursor-zoom-in">
@@ -382,6 +398,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
           <Bildevisning visning={stort ? { bilder: bilder.map(bilde), nr: vist, tittel: v.tittel } : null} sett={(n) => { setStort(!!n); if (n) setVist(n.nr); }} />
           {(bilder.length > 1 || v.modell3d) && (
             <div className="mt-3 flex flex-wrap gap-3">
+              {figur && <button onClick={() => setVist(bilder.length)} aria-label="Vis skiltet med skyver" aria-pressed={vist === bilder.length} className={`w-24 aspect-[4/3] overflow-hidden rounded cursor-pointer border-2 ${vist === bilder.length ? 'border-white' : 'border-transparent'}`}><Suspense fallback={null}><Statusmini v={v} s={v.status ? skilt : undefined} vinkel={vinkel} /></Suspense></button>}
               {bilder.map((b, i) => (
                 <button key={b} onClick={() => setVist(i)} aria-label={`Vis bilde ${i + 1}`} aria-pressed={i === vist} className={`w-24 aspect-[4/3] overflow-hidden rounded cursor-pointer border-2 ${i === vist ? 'border-white' : 'border-transparent'}`}>
                   <img src={bilde(b)} alt="" className="size-full object-cover" />
@@ -391,7 +408,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
             </div>
           )}
         </div>
-        <form onSubmit={send} className="min-w-0 lg:row-span-2 lg:sticky lg:top-24">
+        <form onSubmit={send} className={figur ? 'min-w-0 max-lg:mt-8' : 'min-w-0 lg:row-span-2 lg:sticky lg:top-24'}>
           <h1 className="text-white text-[32px] md:text-[40px]">{v.tittel}</h1>
           <p className="mt-3 text-lg leading-snug">{v.kort}</p>
           <p className="mt-4 text-[28px] font-semibold text-white" aria-live="polite">{pris ? kr(stykkpris(v, pris, antall)) : 'Pris etter avtale'}{rabattFor(v, antall) > 0 && <span className="text-lg font-normal"> per stk., {rabattFor(v, antall)} % rabatt</span>}</p>
@@ -401,7 +418,9 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
             </ul>
           )}
           <Utgaver v={v} />
-          {v.valg.length > 0 && (
+          {v.status && <Suspense fallback={<p className="mt-6 min-h-96" />}><Statusvalg v={v} s={skilt} sett={settSkilt} vis={setSide} feil={skiltfeil} hoyde={panel.hoyde} /></Suspense>}
+          {figur && <Vinkelvalg vinkel={vinkel} sett={(x) => { if (v.status) settSkilt({ ...skilt, vinkel: x }); else { setValg(x === 'flat' ? 'Flat' : 'Skrå'); setLagt(false); setVist(bilder.length); } }} />}
+          {!figur && v.valg.length > 0 && (
             <fieldset className="mt-6">
               <legend className="font-semibold text-white">{v.valgNavn}</legend>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -415,7 +434,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
           )}
           {utgave?.om && <p className="mt-3 rounded-md bg-[#33372f] px-4 py-3 text-white" aria-live="polite">{utgave.om}</p>}
           {v.omkrets && <Omkrets v={v} sett={velg} />}
-          {v.farger.length > 0 && (
+          {!v.status && v.farger.length > 0 && (
             <fieldset className="mt-6">
               <legend className="font-semibold text-white">{v.fargeNavn}</legend>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -433,7 +452,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
               <textarea name="notat" required maxLength={500} rows={3} onChange={() => setLagt(false)} className={`${felt} mt-2 font-normal`} />
             </label>
           )}
-          {paa === null && kanKjopes(v) && v.valg.some((x) => x.lager !== undefined) && <p className="mt-6 text-white" aria-live="polite">Lages på bestilling</p>}
+          {paa === null && kanKjopes(v) && (figur || v.valg.some((x) => x.lager !== undefined)) && <p className="mt-6 text-white" aria-live="polite">Lages på bestilling</p>}
           {paa !== null && kanKjopes(v) && <p className="mt-6 text-white" aria-live="polite">{lagertekst(paa, antall)}</p>}
           {kanKjopes(v) && venter(v.apner) ? <p className="mt-6 rounded-md bg-[#33372f] px-5 py-3.5 text-white">Kan bestilles fra {apningsdag(v.apner)}.</p> : kanKjopes(v) ? (
             <div className="mt-5 flex flex-wrap items-center gap-4">
@@ -441,18 +460,19 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
               {antall > 1 && pris > 0 && <span className="text-lg text-white" aria-live="polite">{kr(stykkpris(v, pris, antall) * antall)}</span>}
               {lagt
                 ? <a href="#kurv" className="knapp fylt">Gå til handlekurven</a>
-                : <button className="knapp fylt">Legg i handlekurven</button>}
+                : <button disabled={v.status && (!!skiltfeil || panel.feil === null)} className="knapp fylt disabled:opacity-50 disabled:cursor-default">Legg i handlekurven</button>}
             </div>
           ) : !pris && !v.utsolgt ? (
             <a href={`mailto:${kontakt.epost}?subject=${encodeURIComponent(v.tittel)}`} className="knapp mt-7 fylt">Spør om pris</a>
           ) : <p className="mt-7 font-semibold text-white">{v.utsolgt ? (v.brukt ? 'Solgt' : 'Utsolgt') : 'Kan ikke kjøpes nå'}</p>}
           <p role="status" className="mt-3 min-h-7">{lagt && 'Lagt i handlekurven.'}</p>
-          <Fakta v={v} />
+          {!figur && <Fakta v={v} />}
         </form>
-        <section aria-labelledby="om-varen" className="min-w-0 lg:mt-2">
+        <section aria-labelledby="om-varen" className={`min-w-0 lg:mt-2 ${figur ? 'max-lg:mt-8' : ''}`}>
           <h2 id="om-varen" className="text-2xl text-white">Om varen</h2>
           <div className="mt-4 max-w-[42em]"><Tekst html={v.html} /></div>
         </section>
+        {figur && <Fakta v={v} />}
       </div>}
       {andre.length > 0 && (
         <section aria-labelledby="lignende" className={`mt-16 pt-10 ${strek}`}>

@@ -15,22 +15,16 @@ filament:
 kategorier:
   - Nyttige ting
   - Skilt
-animasjon: bilder/butikk/oppvaskskilt-film-skra.webp
 bilder:
   - bilder/butikk/oppvaskskilt-vask.jpg
   - bilder/butikk/oppvaskskilt-skittent.jpg
   - bilder/butikk/oppvaskskilt-skra.jpg
   - bilder/butikk/oppvaskskilt-side.jpg
-  - bilder/butikk/oppvaskskilt-film-flat.webp
 valg_navn: Skrått eller flatt
 valg:
   - navn: Skrå
     lager: 10
-    bilde: bilder/butikk/oppvaskskilt-film-skra.webp
-    om: Heller 15 grader, så teksten peker opp mot deg. Passer når skiltet sitter lavt, som på oppvaskmaskinen.
   - navn: Flat
-    bilde: bilder/butikk/oppvaskskilt-film-flat.webp
-    om: Ligger helt inntil. Passer når skiltet sitter i øyehøyde.
 pakke_lengde: 14
 pakke_bredde: 7
 pakke_hoyde: 4
@@ -48,4 +42,4 @@ Her er en enkel løsning på et evig spørsmål. Skyv til «Skittent» når mask
 - Dobbeltsidig tape er ferdig montert på baksiden. Trekk av beskyttelsen og trykk skiltet på plass.
 - Printet i PLA. Fest det unna dampen fra døra, siden varme kan gjøre plasten myk.
 
-Fotografiene viser det skrå skiltet. Animasjonene er laget fra 3D-tegningen.
+Fotografiene viser det skrå skiltet. Figuren med skyver er laget fra 3D-tegningen.
