@@ -3,7 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { RotateCcw, RotateCw, Search } from 'lucide-react';
 import { finnValg, kr, portoFor, prisdeler, regnUt, type Bestilt, type Vare } from '../../delt/butikk';
-import { brikkevalg, dekker, dreietekst, FASONGER, flatemaal, geojson, gyldigKart, halv, hjorner, hoydeFor, kartring, KARTSTILER, kartmaal, lengde, lesUtsnitt, MAKS_NAVN, malestokk, MIN_KART, PLATE, plater, rundKm, type Fasong, type Flate, type Stil } from '../../delt/kart';
+import { brikkevalg, dekker, dreietekst, FASONGER, flatemaal, geojson, gyldigKart, halv, hjorner, hoydeFor, kartring, KARTSTILER, kartmaal, lengde, lesUtsnitt, MAKS_NAVN, MAKS_UNDER, malestokk, MIN_KART, PLASSER, PLATE, plater, rundKm, TEKSTSTR, type Fasong, type Flate, type Plass, type Stil, type Tekststr } from '../../delt/kart';
 import { lesMaal } from '../../delt/skilt';
 import { butikk } from '../innhold';
 import { Prisboks } from '../Prisboks';
@@ -11,6 +11,7 @@ import { Valg } from '../skilt/Valg';
 import { Vis3D } from '../vis3d';
 import { FLIS, tegnKart } from './bilde';
 import { MINSTE_BYGG } from './by';
+import { MINSTE_BOKSTAV, tittelfelt } from './tittel';
 import { fargenavn, hentTerreng, PALETT, rammebredde, tegnRamme, terrengDeler, type Ramme, type Terreng } from './terreng';
 
 /** Lite kart av utsnittet, til handlekurven */
@@ -30,7 +31,7 @@ export async function lagFiler(v: Vare, b: Bestilt) {
     bilde = document.createElement('canvas'); bilde.width = 1620; bilde.height = 800; const c = bilde.getContext('2d')!;
     c.fillStyle = '#ffffff'; c.fillRect(0, 0, 1620, 800); c.fillStyle = '#cbc8c0'; c.fillRect(0, 0, 800, 800); c.drawImage(l, 0, 0); c.drawImage(kart, 820 + (800 - kart.width) / 2, (800 - kart.height) / 2); vis.slutt();
   } catch { bilde = kart; }
-  return { fil: btoa(String.fromCharCode(...new TextEncoder().encode(geojson(u)))), bilde: bilde.toDataURL('image/jpeg', 0.8).split(',')[1] };
+  return { fil: btoa(String.fromCharCode(...new TextEncoder().encode(geojson(u, u.brikker ? tittelfelt(u.b * 10, u.navn, u) ?? undefined : undefined)))), bilde: bilde.toDataURL('image/jpeg', 0.8).split(',')[1] };
 }
 
 const passer = (km: number) => (km <= 0.7 ? 'Noen få kvartaler, med tydelige bygg.' : km <= 1.2 ? 'Passer til et sentrum eller en bydel.' : km < 3 ? 'Passer til en hel by eller tettsted. De minste husene blir borte.' : km <= 4 ? 'Passer til et nabolag, en bygd eller et hyttefelt.' : km <= 8 ? 'Passer til et tettsted eller en fjelltopp.' : km <= 15 ? 'Passer til en bymark eller et fjellområde.' : 'Passer til et større turområde. Små detaljer blir borte.');
@@ -63,14 +64,16 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
   const riktig = gyldigKart({ b: mal.b, h: hoydeFor(fasong, mal.b, mal.h) }, v.maksMaal || PLATE), sisteMal = useRef(mal); if (riktig) sisteMal.current = mal;
   const [nord, setNord] = useState(true), [skala, setSkala] = useState(true), [rot, setRot] = useState(0);
   const [relieff, setRelieff] = useState(false), pusle = v.puslespill, [onsket, setOnsket] = useState(5), mulige = brikkevalg(sisteMal.current), brikker = pusle ? (mulige.includes(onsket) ? onsket : mulige.at(-1)) : undefined;
-  const [under, over] = [PLATE, PLATE + 1].map((x) => finnValg(v, kartmaal(x, x))?.ore), hopp = under && over ? [under, over] : null;
-  const f: Flate & Ramme = { b: sisteMal.current.b, h: hoydeFor(fasong, sisteMal.current.b, sisteMal.current.h), fasong, nord, skala, rot, brikker, relieff }, valg = kartmaal(f.b, f.h), antPlater = plater(f), form = f.b / f.h;
+  const [innen, over] = [PLATE, PLATE + 1].map((x) => finnValg(v, kartmaal(x, x))?.ore), hopp = innen && over ? [innen, over] : null;
+  const [under, setUnder] = useState(''), [plass, setPlass] = useState<Plass>('s'), [tekst, setTekst] = useState<Tekststr>('vanlig');
+  const f: Flate & Ramme = { b: sisteMal.current.b, h: hoydeFor(fasong, sisteMal.current.b, sisteMal.current.h), fasong, nord, skala, rot, brikker, relieff, ...(pusle && { under, plass, tekst }) }, valg = kartmaal(f.b, f.h), antPlater = plater(f), form = f.b / f.h;
   const [km, setKm] = useState([12, 1].find((x) => v.utsnitt.includes(x)) ?? v.utsnitt[0]);
   const by = v.karttype === 'by', stiler = KARTSTILER[v.karttype];
   const [midt, setMidt] = useState(by ? { lat: 63.4298, lon: 10.3947 } : { lat: 63.4115, lon: 10.262 });
   const [sted, setSted] = useState('');
   const [navn, setNavn] = useState('');
   const [stil, setStil] = useState<Stil>(stiler[0][0]);
+  const felt = pusle ? tittelfelt(f.b * 10, navn, f) : null;
   const [bygg, setBygg] = useState(true);
   const [antall, setAntall] = useState<{ med: number; alle: number; tak?: boolean }>();
   const [terreng, setTerreng] = useState<Terreng>();
@@ -147,7 +150,7 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
   useEffect(() => { if (kart.current && !dra.current) { const c = kart.current.getCenter(); tilpass(kart.current, c.lat, c.lng); kart.current.fire('move'); } setLagt(false); }, [km, valg, fasong, !rot]);
   useEffect(() => { kart.current?.fire('move'); setLagt(false); }, [rot]);
 
-  useEffect(() => { document.fonts?.load('600 20px "Hanken Grotesk Variable"').finally(() => { const l = rammelerret.current; if (!l) return; const t = tegnRamme(1100, navn.trim(), { ...f, km }); l.width = t.width; l.height = t.height; l.getContext('2d')!.drawImage(t, 0, 0); }); }, [navn, km, valg, fasong, nord, skala, rot, brikker]);
+  useEffect(() => { document.fonts?.load('600 20px "Hanken Grotesk Variable"').finally(() => { const l = rammelerret.current; if (!l) return; const t = tegnRamme(1100, navn.trim(), { ...f, km, stil }); l.width = t.width; l.height = t.height; l.getContext('2d')!.drawImage(t, 0, 0); }); }, [navn, km, valg, fasong, nord, skala, rot, brikker, under, plass, tekst, stil]);
 
   // Forhåndsvisningen hentes når kartet har ligget stille litt
   useEffect(() => {
@@ -160,7 +163,7 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
     const t = setTimeout(() => hentTerreng({ ...midt, ...f, km, navn: '', sted: '', stil, bygg }, a.signal).then((x) => { if (!a.signal.aborted) { setTerreng(x); setLager('klar'); } }).catch(() => { if (!a.signal.aborted) setLager('feil'); }), rot && sisteRot.current !== rot ? 300 : 900); sisteRot.current = rot;
     return () => { clearTimeout(t); a.abort(); };
   }, [midt, km, stil, bygg, form, rot]);
-  useEffect(() => { if (terreng && vis.current) { const l = lerret3d.current!; l.width = 1300; l.height = 1000; const m = terrengDeler(terreng, navn.trim(), f); vis.current.sett(m.deler, pusle ? 1.15 : 1.5); setAntall(m.alle === undefined ? undefined : { med: m.med!, alle: m.alle, tak: m.tak }); } }, [terreng, navn, valg, fasong, nord, skala, brikker, relieff]);
+  useEffect(() => { if (terreng && vis.current) { const l = lerret3d.current!; l.width = 1300; l.height = 1000; const m = terrengDeler(terreng, navn.trim(), f); vis.current.sett(m.deler, pusle ? 1.15 : 1.5); setAntall(m.alle === undefined ? undefined : { med: m.med!, alle: m.alle, tak: m.tak }); } }, [terreng, navn, valg, fasong, nord, skala, brikker, relieff, under, plass, tekst]);
 
   // Kommunen viser kunden hvor utsnittet er, og stopper utsnitt utenfor Norge
   useEffect(() => {
@@ -186,7 +189,7 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
   const ga = (t: Treff) => { if (kart.current) tilpass(kart.current, t.lat, t.lon); setQ(''); setTreff(null); };
   const send = (e: FormEvent) => {
     e.preventDefault();
-    const u = lesUtsnitt({ ...midt, km, navn, sted, stil, bygg, fasong, nord, skala, rot, brikker, relieff }, v.utsnitt, v.karttype, f, pusle);
+    const u = lesUtsnitt({ ...midt, km, navn, sted, stil, bygg, fasong, nord, skala, rot, brikker, relieff, under, plass, tekst }, v.utsnitt, v.karttype, f, pusle);
     if (typeof u === 'string') return setFeil(u);
     leggI({ id: v.id, valg, antall: 1, utsnitt: u }); setLagt(true);
   };
@@ -269,6 +272,18 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
         {by && bygg && antall && lager === 'klar' && (
           <p className="mt-3 text-[15px]" aria-live="polite"><span className="text-white">{antall.med.toLocaleString('nb-NO')} av {antall.alle.toLocaleString('nb-NO')} bygg er store nok til å printes.</span>{antall.tak && ' Takene er formet etter Kartverkets laserdata.'} Et bygg må være minst {String(MINSTE_BYGG).replace('.', ',')} mm bredt på modellen, det vil si {((MINSTE_BYGG / (Math.max(f.b, f.h) * 10)) * km * 1000).toLocaleString('nb-NO', { maximumFractionDigits: 1 })} meter i virkeligheten.{antall.med < antall.alle * 0.8 && ' Velg et mindre område eller en større modell for å få med flere.'}</p>
         )}
+        {pusle && <>
+          {([['Tittel', navn, setNavn, MAKS_NAVN, 'For eksempel Bymarka'], ['Liten tekst under', under, setUnder, MAKS_UNDER, 'For eksempel Til pappa 2027']] as const).map(([n, x, sett, maks, eks]) => (
+            <label key={n} className="mt-6 block font-semibold text-white">{n} <span className="font-normal text-tekst">(valgfritt)</span>
+              <input value={x} maxLength={maks} onChange={(e) => { sett(e.target.value); setLagt(false); }} placeholder={eks} className="mt-2 block w-full rounded-md border border-[#777b73] bg-[#262924] px-4 min-h-12 font-normal text-white" />
+            </label>
+          ))}
+          {felt && <>
+            <Valg navn="plass" tittel="Hvor teksten skal stå" valg={PLASSER} verdi={plass} sett={(x) => { setPlass(x); setLagt(false); }} />
+            {navn.trim() && <Valg navn="tekst" tittel="Størrelse på tittelen" valg={TEKSTSTR} verdi={tekst} sett={(x) => { setTekst(x); setLagt(false); }} />}
+            <p role="status" className={`mt-2 text-[15px] ${felt.passer ? '' : 'text-[#ff8a7d]'}`}>{felt.passer ? `${navn.trim() ? 'Tittelen' : 'Teksten'} får ${String(Math.round(felt.linjer[0].mm * 10) / 10).replace('.', ',')} mm høye bokstaver. Minste høyde er ${MINSTE_BOKSTAV} mm, så teksten blir tydelig i printen.` : `Teksten er for lang til å bli tydelig i printen. Bruk færre tegn${f.b < 24 ? ', eller velg et større puslespill' : ''}.`}</p>
+          </>}
+        </>}
         {!pusle && <><label className="mt-7 block font-semibold text-white">Navn på kartet <span className="font-normal text-tekst">(valgfritt)</span>
           <input value={navn} maxLength={MAKS_NAVN} onChange={(e) => { setNavn(e.target.value); setLagt(false); }} placeholder={by ? 'For eksempel Trondheim' : 'For eksempel Bymarka'} className="mt-2 block w-full rounded-md border border-[#777b73] bg-[#262924] px-4 min-h-12 font-normal text-white" />
         </label>
@@ -282,7 +297,7 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
         </fieldset></>}
         <Prisboks deler={prisdeler(v, { valg, utsnitt: { stil, bygg, fasong, relieff } })} frakt={portoFor(v, butikk, valg, prisdeler(v, { valg, utsnitt: { stil, bygg, fasong, relieff } }).reduce((s, [, o]) => s + o, 0)).ore} til={[v.etter, v.garanti].filter(Boolean)} />
         <div className="mt-6">
-          {lagt ? <a href="#kurv" className="knapp fylt">Gå til handlekurven</a> : <button disabled={!!feil || !riktig} className="knapp fylt disabled:opacity-50 disabled:cursor-default">Legg i handlekurven</button>}
+          {lagt ? <a href="#kurv" className="knapp fylt">Gå til handlekurven</a> : <button disabled={!!feil || !riktig || felt?.passer === false} className="knapp fylt disabled:opacity-50 disabled:cursor-default">Legg i handlekurven</button>}
           <p role="status" className="mt-3 min-h-7">{lagt && 'Lagt i handlekurven.'}</p>
         </div>
       </form>

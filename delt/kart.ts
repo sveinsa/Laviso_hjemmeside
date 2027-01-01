@@ -1,6 +1,10 @@
 // Reglene for kartutsnitt. Brukes av kartvelgeren og av serveren.
 import { lesMaal, TILLATT } from './skilt';
-export interface Utsnitt { lat: number; lon: number; km: number; navn: string; sted: string; stil: Stil; /** Målene på modellen i cm */ b: number; h: number; fasong: Fasong; /** Bare for bykart */ bygg?: boolean; /** Nordpil og målestokk på rammen. De er med hvis ikke annet er valgt. */ nord?: boolean; skala?: boolean; /** Hele grader utsnittet er dreid med klokka, fra -180 til 180. Mangler når nord er rett opp. */ rot?: number; /** Bare for puslespill: antall brikker langs hver side */ brikker?: number; /** Puslespill med terrenget i 3D. Ellers er det flatt. */ relieff?: boolean }
+export interface Utsnitt { lat: number; lon: number; km: number; navn: string; sted: string; stil: Stil; /** Målene på modellen i cm */ b: number; h: number; fasong: Fasong; /** Bare for bykart */ bygg?: boolean; /** Nordpil og målestokk på rammen. De er med hvis ikke annet er valgt. */ nord?: boolean; skala?: boolean; /** Hele grader utsnittet er dreid med klokka, fra -180 til 180. Mangler når nord er rett opp. */ rot?: number; /** Bare for puslespill: antall brikker langs hver side */ brikker?: number; /** Puslespill med terrenget i 3D. Ellers er det flatt. */ relieff?: boolean; /** Bare for puslespill: liten tekst under tittelen, hvor feltet står og hvor store bokstavene er. Tittelen ligger i navn. */ under?: string; plass?: Plass; tekst?: Tekststr }
+export type Plass = 'nv' | 'n' | 'no' | 'sv' | 's' | 'so';
+export type Tekststr = 'liten' | 'vanlig' | 'stor';
+export const PLASSER: [Plass, string][] = [['nv', 'Oppe til venstre'], ['n', 'Oppe i midten'], ['no', 'Oppe til høyre'], ['sv', 'Nede til venstre'], ['s', 'Nede i midten'], ['so', 'Nede til høyre']];
+export const TEKSTSTR: [Tekststr, string][] = [['liten', 'Liten'], ['vanlig', 'Vanlig'], ['stor', 'Stor']];
 export type Fasong = 'firkant' | 'rund' | 'sekskant';
 export const FASONGER: [Fasong, string][] = [['firkant', 'Firkant'], ['rund', 'Rund'], ['sekskant', 'Sekskant']];
 export type Karttype = 'terreng' | 'by';
@@ -48,7 +52,7 @@ export const dreid = (rot = 0) => { const v = (rot * Math.PI) / 180, c = Math.co
 export const dreietekst = (rot = 0) => (rot ? `dreid ${Math.abs(rot)}° ${rot > 0 ? 'med' : 'mot'} klokka` : '');
 /** Kvadratet rett nord-sør som dekker utsnittet uansett hvor mye det er dreid */
 export const dekker = <U extends { km: number; b: number; h: number }>(u: U) => ({ ...u, km: u.km * Math.hypot(...halv(u)), b: 10, h: 10, rot: undefined });
-export const MAKS_NAVN = 24;
+export const MAKS_NAVN = 24, MAKS_UNDER = 30;
 /** Puslespill: brikker langs hver side. En brikke må være minst 3 cm. */
 const BRIKKER = [4, 5, 6, 8], MIN_BRIKKE = 3;
 export const brikkevalg = ({ b, h }: { b: number; h: number }) => BRIKKER.filter((n) => Math.min(b, h) / n >= MIN_BRIKKE);
@@ -85,7 +89,10 @@ export function lesUtsnitt(r: any, tillatt: number[], type: Karttype, maal: { b:
   if (navn.length > MAKS_NAVN || !TILLATT.test(navn)) return `Navnet på kartet kan ha ${MAKS_NAVN} vanlige bokstaver og tall.`;
   if (!/^[\p{L} .,\-–/()]{0,60}$/u.test(sted)) return 'Stedet kunne ikke leses.';
   if (pusle && (fasong !== 'firkant' || !brikkevalg(maal).includes(r.brikker))) return 'Velg hvor mange brikker puslespillet skal ha.';
-  if (pusle) return { lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, km, navn: '', sted, stil: r.stil, b: maal.b, h: maal.h, fasong, brikker: r.brikker, relieff: r.relieff === true, ...(rot && { rot }) };
+  const under = String(r.under ?? '').trim().replace(/ +/g, ' '), plass = r.plass ?? 's', tekst = r.tekst ?? 'vanlig';
+  if (pusle && (under.length > MAKS_UNDER || !TILLATT.test(under))) return `Teksten under tittelen kan ha ${MAKS_UNDER} vanlige bokstaver og tall.`;
+  if (pusle && (!PLASSER.some(([p]) => p === plass) || !TEKSTSTR.some(([p]) => p === tekst))) return 'Velg hvor tittelen skal stå.';
+  if (pusle) return { lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, km, navn, sted, stil: r.stil, b: maal.b, h: maal.h, fasong, brikker: r.brikker, relieff: r.relieff === true, ...(under && { under }), ...((navn || under) && { plass, tekst }), ...(rot && { rot }) };
   return { lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, km, navn, sted, stil: r.stil, b: maal.b, h: maal.h, fasong, nord: r.nord !== false, skala: r.skala !== false, ...(rot && { rot }), ...(type === 'by' && { bygg: r.bygg === true }) };
 }
 export function hjorner({ lat, lon, km, b, h }: { lat: number; lon: number; km: number; b: number; h: number }) {
@@ -103,9 +110,9 @@ export const malestokk = (valg: string, km: number) => {
   const t = (km * 100_000) / Math.max(m.b, m.h);
   return `1:${String(t >= 10_000 ? Math.round(t / 1000) * 1000 : Math.round(t / 100) * 100).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}`;
 };
-export const beskrivUtsnitt = (u: Utsnitt) => [stilnavn[u.stil], u.brikker && `${u.brikker ** 2} brikker, ${u.relieff ? 'terreng i 3D' : 'flatt'}`, u.bygg !== undefined && (u.bygg ? 'med bygg' : 'uten bygg'), flatemaal(u.km, u), u.fasong === 'rund' ? 'rundt' : u.fasong === 'sekskant' && 'sekskantet', u.nord === false && 'uten nordpil', u.skala === false && 'uten målestokk', dreietekst(u.rot), plater(u) > 1 && `printes i ${plater(u)} plater`, u.sted, `midtpunkt ${u.lat.toFixed(5)}, ${u.lon.toFixed(5)}`, u.navn && `navn på kartet: «${u.navn}»`].filter(Boolean).join(', ');
+export const beskrivUtsnitt = (u: Utsnitt) => [stilnavn[u.stil], u.brikker && `${u.brikker ** 2} brikker, ${u.relieff ? 'terreng i 3D' : 'flatt'}`, u.bygg !== undefined && (u.bygg ? 'med bygg' : 'uten bygg'), flatemaal(u.km, u), u.fasong === 'rund' ? 'rundt' : u.fasong === 'sekskant' && 'sekskantet', u.nord === false && 'uten nordpil', u.skala === false && 'uten målestokk', dreietekst(u.rot), plater(u) > 1 && `printes i ${plater(u)} plater`, u.sted, `midtpunkt ${u.lat.toFixed(5)}, ${u.lon.toFixed(5)}`, u.navn && `${u.brikker ? 'tittel' : 'navn på kartet'}: «${u.navn}»`, u.under && `tekst${u.navn ? ' under' : ''}: «${u.under}»`, u.plass && `tekstfelt ${PLASSER.find(([p]) => p === u.plass)![1].toLowerCase()}, ${u.tekst === 'vanlig' ? 'vanlige' : u.tekst === 'liten' ? 'små' : 'store'} bokstaver`].filter(Boolean).join(', ');
 /** Utsnittet som GeoJSON, til å lage modellen fra */
-export const geojson = (u: Utsnitt) => {
+export const geojson = (u: Utsnitt, felt?: object) => {
   const r = (x: number) => Math.round(x * 1e6) / 1e6, ring = kartring(u);
-  return JSON.stringify({ type: 'Feature', properties: { navn: u.navn, stil: u.stil, ...(u.bygg !== undefined && { bygg: u.bygg }), sted: u.sted, km: u.km, storrelse: kartmaal(u.b, u.h), fasong: u.fasong, rotasjon: u.rot ?? 0, ...(u.brikker && { puslespill: true, relieff: !!u.relieff, brikker: u.brikker ** 2, rutenett: `${u.brikker} x ${u.brikker}` }), plater: plater(u), midtpunkt: [u.lon, u.lat] }, geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]].map((p) => p.map(r))] } });
+  return JSON.stringify({ type: 'Feature', properties: { navn: u.navn, stil: u.stil, ...(u.bygg !== undefined && { bygg: u.bygg }), sted: u.sted, km: u.km, storrelse: kartmaal(u.b, u.h), fasong: u.fasong, rotasjon: u.rot ?? 0, ...(u.brikker && { puslespill: true, relieff: !!u.relieff, brikker: u.brikker ** 2, rutenett: `${u.brikker} x ${u.brikker}`, ...(felt && { tittelfelt_mm: felt }) }), plater: plater(u), midtpunkt: [u.lon, u.lat] }, geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]].map((p) => p.map(r))] } });
 };

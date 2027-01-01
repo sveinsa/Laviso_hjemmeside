@@ -1,7 +1,6 @@
 ---
 tittel: Ditt eget kart terreng
 pris: 690
-tillegg_sommer: 200
 tillegg_fasong: 200
 maks_mal: 48
 pris_start: 210

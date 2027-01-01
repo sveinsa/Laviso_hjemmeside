@@ -1,5 +1,6 @@
 // Setter sammen kartbildet som vises i handlekurven og sendes i ordrebekreftelsen.
 import { tegnBrikker } from './terreng';
+import { tegnTittel, tittelfelt } from './tittel';
 import { dekker, halv, hjorner, omriss, type Utsnitt } from '../../delt/kart';
 export const FLIS = 'https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png';
 
@@ -23,7 +24,8 @@ export async function tegnKart(u: Utsnitt, str: number) {
     jobb.push(hent(z, x, y).then((i) => { c.drawImage(i, (x * 256 - x0) * kx, (y * 256 - y0) * ky, 256 * kx + 0.5, 256 * ky + 0.5); }));
   await Promise.all(jobb); c.restore();
   if (!u.brikker) { c.strokeStyle = '#1b1d1a'; c.lineWidth = 3 * s; kant(); c.stroke(); } c.restore();
-  if (u.brikker) tegnBrikker(c, str, u.brikker, '#ffffff');
-  if (str > 400) { c.font = `${2.4 * s}px sans-serif`; const t = '© Kartverket', b = c.measureText(t).width; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(B - b - 5 * s, H - 5.4 * s, b + 2.5 * s, 3.6 * s); c.fillStyle = '#222'; c.fillText(t, B - b - 3.8 * s, H - 2.8 * s); }
+  if (u.brikker) tegnTittel(c, str, u.b * 10, u.navn, u, u.stil !== 'sommer');
+  if (u.brikker) tegnBrikker(c, str, u.brikker, '#ffffff', 1, tittelfelt(u.b * 10, u.navn, u), u.b * 10);
+  if (str > 400) { c.font = `${2.4 * s}px sans-serif`; const t = '© Kartverket', b = c.measureText(t).width; if (u.plass === 'so') c.translate(b + 7.5 * s - B, 0); c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(B - b - 5 * s, H - 5.4 * s, b + 2.5 * s, 3.6 * s); c.fillStyle = '#222'; c.fillText(t, B - b - 3.8 * s, H - 2.8 * s); }
   return l;
 }
