@@ -68,9 +68,12 @@ kategorier:
   - Bilder til veggen
 bilder:
   - bilder/butikk/astro-andromeda.jpg
+  - bilder/butikk/astro-samling.jpg
+  - bilder/butikk/astro-teleskop.jpg
   - bilder/butikk/astro-tre.jpg
   - bilder/butikk/astro-storrelser.jpg
   - bilder/butikk/astro-kant.jpg
+  - bilder/butikk/astro-melkeveien.jpg
 valg_navn: Størrelse
 valg:
   - navn: 30 x 20 cm
@@ -90,10 +93,14 @@ Ekte bilder av verdensrommet, tatt med eget utstyr og trykket rett på en alumin
 
 **Slik er bildene tatt**
 
+Fotonene fra galaksene og tåkene har reist i hundrevis, tusenvis eller millioner av år før de treffer bildebrikken i kameraet.
+
 Bildene er tatt på steder i Midt-Norge med lite lysforurensning. Kameraet er montert på et motorisert teleskop som følger stjernehimmelen.
 
 - **Galakser og tåker** lyser svakt, og trenger lang eksponering. Noen av bildene har opptil 12 timer samlet lukkertid.
 - **Månen** er satt sammen av flere tusen enkeltbilder, for å få fram farger og detaljer.
+
+Enkeltbildene blir stablet i et dataprogram, slik at støyen blir borte og detaljene kommer fram. Så redigeres de til det ferdige bildet.
 
 **Platen**
 
@@ -108,4 +115,4 @@ Velg en størrelse med veggfeste, så får du med aluminiumsskinner til baksiden
 
 Uten veggfeste får du bare platen, uten hull og oppheng.
 
-Bildene på vegg er illustrasjoner. Motivet kan bli litt beskåret for å passe til platen, og fargene kan avvike litt fra skjermen.
+Bildene på vegg er illustrasjoner. Bildet av Melkeveien og samlingen med fire motiver viser eksempler på astrofoto, og kan ikke velges som motiv. Motivet kan bli litt beskåret for å passe til platen, og fargene kan avvike litt fra skjermen.
