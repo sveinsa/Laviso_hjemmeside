@@ -48,6 +48,7 @@ content:
     path: content/tjenester.json
     format: json
     fields:
+      - { name: overskrift, label: Overskrift, type: string, required: true }
       - { name: bilde, label: Bilde, type: image }
       - { name: bildetekst, label: Beskrivelse av bildet, type: string }
       - name: tjenester

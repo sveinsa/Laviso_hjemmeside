@@ -213,8 +213,8 @@ export function Printer() {
         <canvas ref={ferdig} className="absolute left-0 top-0 transition-opacity duration-1000" />
         <canvas ref={aktiv} className="absolute left-0 top-0" />
       </div>
-      <button onClick={() => setGar(!gar)} className="absolute right-4 bottom-4 z-10 inline-flex items-center gap-2 rounded-full bg-black/60 px-3.5 min-h-10 text-[14px] text-tekst hover:text-white cursor-pointer">
-        {gar ? <Pause size={15} /> : <Play size={15} />} {gar ? 'Stopp printeren' : 'Start printeren'}
+      <button onClick={() => setGar(!gar)} aria-label={gar ? 'Stopp animasjonen' : 'Start animasjonen'} title={gar ? 'Stopp animasjonen' : 'Start animasjonen'} className="absolute right-3 top-3 z-10 grid size-10 place-items-center rounded-full bg-black/60 text-tekst hover:text-white cursor-pointer">
+        {gar ? <Pause size={15} /> : <Play size={15} />}
       </button>
     </>
   );

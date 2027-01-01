@@ -1,4 +1,5 @@
 {
+  "overskrift": "Foto/film av",
   "bilde": "bilder/studio.jpg",
   "bildetekst": "Katt på hvit bakgrunn i fotostudio",
   "tjenester": [
@@ -11,16 +12,16 @@
       "tekst": "Konfirmant, familie, foto av kidsa, lagfoto"
     },
     {
-      "navn": "Drone*",
-      "tekst": "Idrettsarrangementer, boliger, byggeplasser"
+      "navn": "Arrangement",
+      "tekst": "Stevner, feiringer og andre arrangementer"
     },
     {
       "navn": "Prosjekt",
       "tekst": "Bygg, samferdsel og infrastruktur"
     },
     {
-      "navn": "Film",
-      "tekst": "Arrangementer og prosjekter"
+      "navn": "Med drone*",
+      "tekst": "Idrettsarrangementer, boliger, byggeplasser"
     }
   ],
   "merknad": "*Dronefoto utføres inntil videre gjennom [Asplan Viak AS](https://www.asplanviak.no/tjenester/landskapsarkitekt/dronetjenester/)",

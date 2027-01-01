@@ -12,7 +12,8 @@ writeFileSync('worker/data.json', JSON.stringify({ varer, butikk: les('butikk'),
 // Varene som vises på forsiden
 const utvalg = Object.entries(varer).filter(([, v]) => v.pa_forsiden && !v.skjult && !v.utsolgt).sort(([, a], [, b]) => (a.rekkefolge ?? 100) - (b.rekkefolge ?? 100)).map(([id, v]) => {
   const priser = (v.valg ?? []).map((x) => Number(x.pris) || Number(v.pris)).filter(Boolean), lavest = priser.length ? Math.min(...priser) : Number(v.pris);
-  return { id, tittel: v.tittel, bilde: [].concat(v.bilder ?? [])[0] ?? '', pris: lavest ? `${v.verktoy || new Set(priser).size > 1 ? 'fra ' : ''}${lavest} kr` : '' };
+  // Lange navn kortes ned, så alle får plass på én linje: «Klokkefeste til sykkelstyre» blir «Klokkefeste»
+  return { id, tittel: v.tittel.length > 22 ? v.tittel.replace(/ (til|og) .*/, '') : v.tittel, bilde: [].concat(v.bilder ?? [])[0] ?? '', pris: lavest ? `${v.verktoy || new Set(priser).size > 1 ? 'fra ' : ''}${lavest} kr` : '' };
 });
 writeFileSync('src/utvalg.json', JSON.stringify(utvalg));
 // Skjemaene på laviso.no/admin følger samme oppsett som Pages CMS
