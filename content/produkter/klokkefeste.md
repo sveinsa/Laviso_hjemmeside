@@ -32,7 +32,6 @@ kategorier:
 bilder:
   - bilder/butikk/klokkefeste-solnedgang-naer.jpg
   - bilder/butikk/klokkefeste-vinter.jpg
-  - bilder/butikk/klokkefeste-solnedgang.jpg
   - bilder/butikk/klokkefeste-strips.jpg
   - bilder/butikk/klokkefeste-feste.jpg
   - bilder/butikk/klokkefeste-side.jpg
