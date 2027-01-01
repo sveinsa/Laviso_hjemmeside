@@ -489,7 +489,7 @@ async function admin(env: Env, req: Request, deler: string[]) {
     sendt = await epost(env, kunde.epost, `Ordre ${o.ref} er klar til henting`, `Hei ${kunde.navn}!\n\nBestillingen er klar til henting. Svar på denne e-posten for å avtale tid.${hilsen()}`, `${o.ref}-klar`);
   } else if (k.handling === 'fullfor' && o.status === 'RESERVERT' && medFaktura(o)) {
     const kontonr = await konto(env);
-    if (!kontonr) throw new Feil(400, 'Lagre kontonummeret øverst på siden først.');
+    if (!kontonr) throw new Feil(400, 'Lagre kontonummeret lenger ned på siden først.');
     // Fortløpende nummer, satt i samme setning som status, så to fakturaer aldri får samme
     const u = await env.DB.prepare("UPDATE ordre SET status = 'FULLFORT', fakturadato = ?, fakturanr = (SELECT COALESCE(MAX(fakturanr), 1000) + 1 FROM ordre) WHERE ref = ? AND status = 'RESERVERT'").bind(na(), o.ref).run();
     if (!u.meta.changes) throw new Feil(409, 'Fakturaen er allerede laget.');

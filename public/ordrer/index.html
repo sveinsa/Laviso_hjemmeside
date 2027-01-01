@@ -25,6 +25,7 @@ const navn={RESERVERT:'Ny',FULLFORT:'Fullført',KANSELLERT:'Kansellert',REFUNDER
 async function api(sti,kropp){const s=await fetch('../api/admin/'+sti,{method:kropp?'POST':'GET',headers:{Authorization:'Bearer '+nokkel,'Content-Type':'application/json'},body:kropp&&JSON.stringify(kropp)});
   const d=await s.json().catch(()=>null);if(!s.ok||!d)throw Error(d?.feil||'Butikkserveren svarer ikke her.');return d}
 const el=(t,tekst,k)=>{const e=document.createElement(t);if(tekst!=null)e.textContent=tekst;if(k)e.className=k;return e};
+const boks=(id)=>{const b=el('div',null,'o');b.id=id;return b};
 function knapp(tekst,gjor,p){const b=el('button',tekst,p?'p':'');b.onclick=async()=>{b.disabled=true;$('m').textContent='';try{const r=await gjor();if(r){await last();$('m').textContent='Utført.'+(r.sendt===false?' Kunden fikk ikke e-post, så gi beskjed selv.':'')}}catch(e){$('m').textContent=e.message;scrollTo(0,0)}b.disabled=false};return b}
 const norm=s=>s.normalize('NFC').toLowerCase().replace(/æ/g,'ae').replace(/ø/g,'o').replace(/å/g,'a').replace(/\.3mf$/,'').replace(/ \(\d+\)$/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 async function lastOpp(id,f){if(f.size>8e6)throw Error('Filen er for stor. Den kan være på inntil 8 MB.');const d=new Uint8Array(await f.arrayBuffer()),B=1047000,n=Math.ceil(d.length/B)||1;
@@ -34,19 +35,8 @@ async function last(){const d=await api('ordrer');$('inn').hidden=true;const ut=
   if(d.mangler.length)ut.append(el('p','Nettbutikken er stengt. Dette mangler: '+d.mangler.join(', ')+'.','obs'));
   for(const a of d.angre.filter(a=>!a.ferdig)){const b=el('div',null,'o');b.append(el('h2','Angrer kjøp: '+a.ref),el('p',`${a.navn}, ${a.epost}, mottatt ${new Date(a.mottatt).toLocaleString('nb-NO')}`),el('p',a.melding));
     if(!a.treff)b.append(el('p','Ordrenummer og e-post passer ikke sammen. Sjekk med kunden.','s'));const v=el('div',null,'v');v.append(knapp('Merk som behandlet',()=>api('angre/'+a.id,{})));b.append(v);ut.append(b)}
-  {const b=el('div',null,'o'),r=el('div',null,'l'),i=el('input');i.value=d.konto;i.inputMode='numeric';i.placeholder='11 siffer';i.setAttribute('aria-label','Kontonummer til faktura');r.style='grid-template-columns:1fr auto';r.append(i,knapp('Lagre',()=>api('konto',{konto:i.value})));b.append(el('h2','Kontonummer til faktura'),r);if(!d.konto)b.append(el('p','Må fylles ut før du kan sende faktura.','s'));ut.append(b)}
-  if(d.lager.length){const b=el('div',null,'o');b.append(el('h2','Lager'));for(const x of d.lager){const r=el('div',null,'l'),i=el('input');i.type='number';i.step=1;i.value=x.antall;i.setAttribute('aria-label','Antall på lager, '+x.tittel);
-    const t=el('span',x.tittel);if(x.antall<0)t.append(el('div',`${-x.antall} må lages`,'s'));r.append(t,i,knapp('Lagre',()=>{if(!/^-?\d+$/.test(i.value))throw Error('Skriv antallet som et helt tall.');return api('lager/'+x.id,{antall:+i.value,fra:x.antall})}));b.append(r)}
-    b.append(el('p','Tallet går ned når noen bestiller, og opp igjen når du kansellerer. Skriv nytt tall når du har printet flere.'));ut.append(b)}
-  {const b=el('div',null,'o'),alle=el('input'),hint=el('p','Filene følger med i e-posten når noen bestiller. Velg gjerne alle filene samtidig: Har filen samme navn som under, havner den på rett vare.');alle.type='file';alle.multiple=true;alle.accept='.3mf';alle.style='padding:9px';alle.setAttribute('aria-label','Velg 3MF-filer');
-    const liste=el('div');b.append(el('h2','3MF-filer til print'),hint,alle,liste);
-    alle.onchange=async()=>{const feil=[],lagt=[];$('m').textContent='Laster opp …';for(const f of alle.files){const x=d.filer.find(x=>norm(x.id)===norm(f.name));if(!x){feil.push(f.name);continue}try{await lastOpp(x.id,f);lagt.push(x.tittel)}catch(e){feil.push(f.name+' ('+e.message+')')}}
-      await last();$('m').textContent=(lagt.length?'Lastet opp: '+lagt.join(', ')+'. ':'')+(feil.length?'Ikke lastet opp: '+feil.join(', ')+'. Velg filen ved rett vare i stedet.':'');scrollTo(0,0)};
-    for(const x of d.filer){const r=el('div',null,'f'),t=el('div'),i=el('input');t.append(el('strong',x.tittel),el('div',x.navn?`${x.navn}, ${new Date(x.opprettet).toLocaleDateString('nb-NO')}`:`Ingen fil. Navn: ${norm(x.id)}.3mf`));i.type='file';i.accept='.3mf';i.hidden=true;i.onchange=async()=>{if(!i.files[0])return;$('m').textContent='Laster opp …';try{await lastOpp(x.id,i.files[0]);await last();$('m').textContent='Lastet opp: '+x.tittel}catch(e){$('m').textContent=e.message;scrollTo(0,0)}};
-      const v=el('div',null,'v');v.style.marginTop=0;const velg=el('button',x.navn?'Bytt fil':'Velg fil');velg.onclick=()=>i.click();v.append(velg);
-      if(x.navn)v.append(knapp('Last ned',async()=>{const f=await api('printfil/'+x.id),a=el('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(f.data),c=>c.charCodeAt(0))],{type:'model/3mf'}));a.download=f.navn;a.click()}),knapp('Fjern',()=>confirm('Fjerne filen til '+x.tittel+'?')&&api(`printfil/${x.id}/0`,{slett:true})));
-      r.append(t,v,i);liste.append(r)}
-    ut.append(b)}
+  // Snarveier, siden ordrelisten kan bli lang
+  {const v=el('p');for(const [id,n] of [d.lager.length&&['lager','Lager'],['konto','Kontonummer'],['filer','3MF-filer']].filter(Boolean)){const a=el('button',n);a.onclick=()=>$(id).scrollIntoView();v.append(a)}v.className='v';v.style.margin='0 0 16px';ut.append(v)}
   const kans=d.ordrer.filter(o=>o.status==='KANSELLERT'&&!o.fakturanr&&!o.trukket);
   if(kans.length){const v=el('div',null,'v'),n=kans.length===1?'1 kansellert ordre':kans.length+' kansellerte ordrer';v.style.margin='0 0 16px';v.append(knapp('Slett '+n,()=>confirm(`Slette ${n} for godt? Det kan ikke angres.`)&&api('slett-kansellerte',{refs:kans.map(o=>o.ref)})));ut.append(v)}
   if(!d.ordrer.length)ut.append(el('p','Ingen ordrer ennå.'));
@@ -70,7 +60,21 @@ async function last(){const d=await api('ordrer');$('inn').hidden=true;const ut=
       a.href=`sms:${nr}?body=`+encodeURIComponent(`Hei! Her er faktura ${o.fakturanr} fra laviso.no på ${kr(o.varesum+o.frakt)}. Forfall ${f}. Konto ${d.konto}, merk med ${o.fakturanr}. Se fakturaen: https://laviso.no/shop/?ordre=${o.ref}`);a.className='sms';
       v.append(a,knapp('Fakturaen er betalt',()=>confirm(`Har du fått ${kr(o.varesum+o.frakt)} på konto?`)&&gjor('betalt')),knapp('Krediter fakturaen',()=>confirm('Skal kunden slippe å betale, for eksempel fordi varen er sendt tilbake?')&&gjor('krediter')))}
     if(o.trukket>o.refundert)v.append(knapp(uten?'Registrer tilbakebetaling':'Betal tilbake',()=>{const s=prompt('Hvor mange kroner skal betales tilbake?',(o.trukket-o.refundert)/100);if(!s)return;const t=s.replace(/\s/g,'').replace(',','.');if(!/^\d+(\.\d{1,2})?$/.test(t))throw Error('Skriv beløpet som et tall.');const ore=Math.round(+t*100);return confirm(uten?`Har du selv betalt tilbake ${kr(ore)} til ${o.kunde.navn}? Her blir det bare registrert.`:`Betale tilbake ${kr(ore)} til ${o.kunde.navn}?`)&&gjor('refunder',{ore})}));
-    b.append(v);ut.append(b)}}
+    b.append(v);ut.append(b)}
+  if(d.lager.length){const b=boks('lager');b.append(el('h2','Lager'));for(const x of d.lager){const r=el('div',null,'l'),i=el('input');i.type='number';i.step=1;i.value=x.antall;i.setAttribute('aria-label','Antall på lager, '+x.tittel);
+    const t=el('span',x.tittel);if(x.antall<0)t.append(el('div',`${-x.antall} må lages`,'s'));r.append(t,i,knapp('Lagre',()=>{if(!/^-?\d+$/.test(i.value))throw Error('Skriv antallet som et helt tall.');return api('lager/'+x.id,{antall:+i.value,fra:x.antall})}));b.append(r)}
+    b.append(el('p','Tallet går ned når noen bestiller, og opp igjen når du kansellerer. Skriv nytt tall når du har printet flere.'));ut.append(b)}
+  {const b=boks('konto'),r=el('div',null,'l'),i=el('input');i.value=d.konto;i.inputMode='numeric';i.placeholder='11 siffer';i.setAttribute('aria-label','Kontonummer til faktura');r.style='grid-template-columns:1fr auto';r.append(i,knapp('Lagre',()=>api('konto',{konto:i.value})));b.append(el('h2','Kontonummer til faktura'),r);if(!d.konto)b.append(el('p','Må fylles ut før du kan sende faktura.','s'));ut.append(b)}
+  {const b=boks('filer'),alle=el('input'),hint=el('p','Filene følger med i e-posten når noen bestiller. Velg gjerne alle filene samtidig: Har filen samme navn som under, havner den på rett vare.');alle.type='file';alle.multiple=true;alle.accept='.3mf';alle.style='padding:9px';alle.setAttribute('aria-label','Velg 3MF-filer');
+    const liste=el('div');b.append(el('h2','3MF-filer til print'),hint,alle,liste);
+    alle.onchange=async()=>{const feil=[],lagt=[];$('m').textContent='Laster opp …';for(const f of alle.files){const x=d.filer.find(x=>norm(x.id)===norm(f.name));if(!x){feil.push(f.name);continue}try{await lastOpp(x.id,f);lagt.push(x.tittel)}catch(e){feil.push(f.name+' ('+e.message+')')}}
+      await last();$('m').textContent=(lagt.length?'Lastet opp: '+lagt.join(', ')+'. ':'')+(feil.length?'Ikke lastet opp: '+feil.join(', ')+'. Velg filen ved rett vare i stedet.':'');scrollTo(0,0)};
+    for(const x of d.filer){const r=el('div',null,'f'),t=el('div'),i=el('input');t.append(el('strong',x.tittel),el('div',x.navn?`${x.navn}, ${new Date(x.opprettet).toLocaleDateString('nb-NO')}`:`Ingen fil. Navn: ${norm(x.id)}.3mf`));i.type='file';i.accept='.3mf';i.hidden=true;i.onchange=async()=>{if(!i.files[0])return;$('m').textContent='Laster opp …';try{await lastOpp(x.id,i.files[0]);await last();$('m').textContent='Lastet opp: '+x.tittel}catch(e){$('m').textContent=e.message;scrollTo(0,0)}};
+      const v=el('div',null,'v');v.style.marginTop=0;const velg=el('button',x.navn?'Bytt fil':'Velg fil');velg.onclick=()=>i.click();v.append(velg);
+      if(x.navn)v.append(knapp('Last ned',async()=>{const f=await api('printfil/'+x.id),a=el('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(f.data),c=>c.charCodeAt(0))],{type:'model/3mf'}));a.download=f.navn;a.click()}),knapp('Fjern',()=>confirm('Fjerne filen til '+x.tittel+'?')&&api(`printfil/${x.id}/0`,{slett:true})));
+      r.append(t,v,i);liste.append(r)}
+    ut.append(b)}
+}
 $('inn').onsubmit=async(e)=>{e.preventDefault();nokkel=$('n').value.trim();$('m').textContent='';try{await last();try{sessionStorage.setItem('nokkel',nokkel)}catch{}}catch(x){$('m').textContent=x.message}};
 // Allerede logget inn på administratorsiden
 try{nokkel=sessionStorage.getItem('nokkel')||localStorage.getItem('nokkel')||'';if(nokkel)last().catch(x=>{$('m').textContent=x.message})}catch{}
