@@ -179,7 +179,9 @@ content:
           - { name: prosent, label: Rabatt i prosent, type: number, required: true }
       - { name: sporsmal, label: Spørsmål kunden må svare på, type: string, description: "For eksempel: Hvilket område vil du ha?" }
       - { name: tilpasses, label: Lages spesielt til kunden (ingen angrerett), type: boolean, default: false }
-      - { name: verktoy, label: Byggeverktøy, type: select, options: { values: [skilt, kart, fareskilt, modell] }, description: "Skilt åpner skiltbyggeren, og kart åpner kartvelgeren. Utgavene må da hete bredde × høyde, for eksempel 160 × 70 mm eller 24 × 24 cm. Fareskilt åpner fareskiltgeneratoren, og utgavene heter da bare bredden, for eksempel 15 cm." }
+      - { name: utgave_av, label: Utgave av en annen vare, type: string, description: "Filnavnet til den andre varen, for eksempel oppvaskskilt. Varen står da ikke i lista, men velges på siden til den andre." }
+      - { name: utgave_navn, label: Navn på utgaven, type: string, description: Teksten på knappen kunden velger utgave med. }
+      - { name: verktoy, label: Byggeverktøy, type: select, options: { values: [skilt, kart, fareskilt, statusskilt, modell] }, description: "Skilt åpner skiltbyggeren, og kart åpner kartvelgeren. Utgavene må da hete bredde × høyde, for eksempel 160 × 70 mm eller 24 × 24 cm. Fareskilt åpner fareskiltgeneratoren, og utgavene heter da bare bredden, for eksempel 15 cm." }
       - { name: pris_cm2, label: Pris per cm² (skilt og kart med egne mål), type: number, description: Skiltprisen rundes av så den ender på 9, og kartprisen så den ender på 90. }
       - { name: tillegg_bilde, label: Skilt - tillegg for eget bilde, type: number }
       - { name: tillegg_underskilt, label: Fareskilt - tillegg for underskilt, type: number }

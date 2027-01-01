@@ -26,6 +26,8 @@ const Skiltbygger = lazy(() => import('./skilt/Skiltbygger'));
 const Skiltbilde = lazy(() => import('./skilt/Skiltbygger').then((m) => ({ default: m.Skiltbilde })));
 
 const Farebygger = lazy(() => import('./skilt/Farebygger'));
+const Statusbygger = lazy(() => import('./skilt/Statusbygger'));
+const Statusbilde = lazy(() => import('./skilt/Statusbygger').then((m) => ({ default: m.Statusbilde })));
 const Farebilde = lazy(() => import('./skilt/Farebygger').then((m) => ({ default: m.Farebilde })));
 
 const Kartvelger = lazy(() => import('./kart/Kartvelger'));
@@ -67,6 +69,19 @@ const Tilbake = ({ til = '#', children = 'Alle varer' }: { til?: string; childre
 
 const Merke = ({ children, lys = false }: { children: ReactNode; lys?: boolean }) => <span className={`rounded px-2 py-0.5 text-[13px] sm:text-sm font-medium ${lys ? 'bg-white text-black' : 'bg-black/80 text-white'}`}>{children}</span>;
 
+/** Varer som også finnes i andre utgaver, for eksempel med egen tekst. Kunden bytter mellom dem på varesiden. */
+const utgaverAv = (v: Vare) => { const id = v.utgaveAv || v.id, l = varer.filter((x) => x.id === id || x.utgaveAv === id); return l.length > 1 ? l.sort((a, b) => Number(!!a.utgaveAv) - Number(!!b.utgaveAv)) : []; };
+const harUtgaver = (v: Vare) => !v.utgaveAv && utgaverAv(v).length > 0;
+function Utgaver({ v }: { v: Vare }) {
+  const l = utgaverAv(v); if (!l.length) return null;
+  return (
+    <nav aria-label="Velg utgave" className="mt-6">
+      <p className="font-semibold text-white">Velg utgave</p>
+      <ul className="mt-2 flex flex-wrap gap-2">{l.map((x) => <li key={x.id}><a href={`#vare/${x.id}`} aria-current={x.id === v.id ? 'true' : undefined} className={`block rounded-md border px-4 py-2 ${x.id === v.id ? 'border-white bg-white text-black' : 'border-[#777b73] text-white hover:border-white'}`}>{x.utgaveNavn || x.tittel}<span className="block text-[15px] leading-snug">{kr(fraPris(x))}</span></a></li>)}</ul>
+    </nav>
+  );
+}
+
 /** bred: bildet til venstre og teksten til høyre, når varen er alene på en rad på mobil */
 function Varekort({ v, bred = false }: { v: Vare; bred?: boolean }) {
   const pris = fraPris(v);
@@ -79,7 +94,7 @@ function Varekort({ v, bred = false }: { v: Vare; bred?: boolean }) {
           <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
             {v.utsolgt ? <Merke lys>{v.brukt ? 'Solgt' : 'Utsolgt'}</Merke> : v.eksempel && <Merke lys>Eksempel</Merke>}
             {v.brukt && !v.utsolgt && <Merke>Brukt</Merke>}
-            {egen(v) && <Merke>Lag din egen</Merke>}
+            {egen(v) ? <Merke>Lag din egen</Merke> : harUtgaver(v) && <Merke>Egen tekst mulig</Merke>}
             {v.rabatt.length > 0 && <Merke>Mengderabatt</Merke>}
           </div>
         </div>
@@ -127,13 +142,13 @@ const PRISER: [string, number, number][] = [['Under 200 kr', 0, 200], ['200 til 
 const FILTRE: [string, (v: Vare) => boolean][] = [
   ['Kan bestilles nå', (v) => kanKjopes(v) && !venter(v.apner)],
   ['På lager', (v) => kanKjopes(v) && (v.lager !== null ? v.lager > 0 : v.brukt)],
-  ['Lag din egen', egen],
+  ['Lag din egen', (v) => egen(v) || harUtgaver(v)],
   ...PRISER.map(([navn, fra, til]): [string, (v: Vare) => boolean] => [navn, (v) => fraPris(v) > 0 && fraPris(v) >= fra * 100 && fraPris(v) < til * 100]),
 ];
 interface Utvalg { sok: string; sorter: Sortering; filtre: string[] }
 /** Alle ordene må finnes i tittel, kategori eller beskrivelse. Treff i tittelen kommer først. */
 const sokeord = (s: string) => s.toLowerCase().split(/\s+/).filter(Boolean);
-const soketekst = new Map(varer.map((v) => [v.id, `${v.tittel} ${v.kort} ${v.kategorier.join(' ')} ${v.html.replace(/<[^>]+>/g, ' ')}`.toLowerCase()]));
+const soketekst = new Map(varer.map((v) => [v.id, `${harUtgaver(v) ? 'egen tekst ' : ''}${v.tittel} ${v.kort} ${v.kategorier.join(' ')} ${v.html.replace(/<[^>]+>/g, ' ')}`.toLowerCase()]));
 const treff = (v: Vare, sok: string) => sokeord(sok).every((o) => soketekst.get(v.id)!.includes(o));
 const iTittel = (v: Vare, sok: string) => sokeord(sok).every((o) => v.tittel.toLowerCase().includes(o));
 /** Filtre på pris utvider hverandre. De andre snevrer inn. */
@@ -173,7 +188,7 @@ const Fordeler = ({ className, vipps }: { className: string; vipps?: boolean }) 
 function Vareliste({ liste, kategori, valg, sett }: { liste: Vare[]; kategori?: string; valg: Utvalg; sett: (u: Partial<Utvalg>) => void }) {
   const [apent, setApent] = useState(false), smal = useMobil();
   const { sok, sorter, filtre } = valg;
-  const funnet = liste.filter((v) => treff(v, sok)), iKategori = funnet.filter((v) => !kategori || v.kategorier.includes(kategori));
+  const funnet = liste.filter((v) => !v.utgaveAv && treff(v, sok)), iKategori = funnet.filter((v) => !kategori || v.kategorier.includes(kategori));
   const vises = sortert(filtrer(iKategori, filtre), valg);
   const bytt = (n: string) => sett({ filtre: filtre.includes(n) ? filtre.filter((x) => x !== n) : [...filtre, n] });
   // Antallet bak et filter er det kunden får ved å krysse av, med de andre filtrene på
@@ -318,7 +333,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
   const utgave = v.valg.find((x) => x.navn === valg), pris = utgave?.ore ?? v.ore, paa = v.valg.some((x) => x.lager !== undefined) ? utgave?.lager ?? null : v.lager;
   // Lignende varer: samme kategori først. Brukt utstyr vises bare sammen med brukt utstyr.
   const lik = (x: Vare) => Number(x.kategorier.some((k) => v.kategorier.includes(k)));
-  const andre = liste.filter((x) => x.id !== v.id && x.brukt === v.brukt && !x.utsolgt).sort((a, b) => lik(b) - lik(a)).slice(0, 4);
+  const andre = liste.filter((x) => x.id !== v.id && !x.utgaveAv && x.id !== v.utgaveAv && x.brukt === v.brukt && !x.utsolgt).sort((a, b) => lik(b) - lik(a)).slice(0, 4);
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const notat = String(new FormData(e.currentTarget).get('notat') ?? '').trim();
@@ -337,7 +352,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
       {egen(v) && venter(v.apner) && <p className="mt-4 rounded-md bg-[#33372f] px-5 py-3.5 text-white">Kan bestilles fra {apningsdag(v.apner)}. Du kan prøve deg fram nå, og det du legger i handlekurven, ligger klart i denne nettleseren.</p>}
       {egen(v) ? (
         <Suspense fallback={<p className="mt-10 min-h-[60vh]">Åpner {v.kart ? 'kartet' : v.modell ? 'opplastingen' : 'skiltbyggeren'} …</p>}>
-          {v.modell ? <Modellbygger v={v} leggI={leggI} kurv={kurv} /> : v.kart ? <Kartvelger v={v} leggI={leggI} /> : v.fare ? <Farebygger v={v} leggI={leggI} /> : <Skiltbygger v={v} leggI={leggI} />}
+          {v.modell ? <Modellbygger v={v} leggI={leggI} kurv={kurv} /> : v.kart ? <Kartvelger v={v} leggI={leggI} /> : v.fare ? <Farebygger v={v} leggI={leggI} /> : v.status ? <Statusbygger v={v} leggI={leggI} utgaver={<Utgaver v={v} />} /> : <Skiltbygger v={v} leggI={leggI} />}
           {v.bilder.length > 1 && (
             <section aria-label="Bilder av ferdige skilt" className="mt-10">
               <h2 className="text-white text-2xl">Ferdig printet</h2>
@@ -377,6 +392,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
               {v.rabatt.map((r, i) => <li key={r.fra} className={rabattFor(v, antall) === r.prosent ? 'font-semibold' : ''}>{v.rabatt[i + 1] ? `${r.fra}–${v.rabatt[i + 1].fra - 1} stk.` : `${r.fra} stk. eller flere`}: {r.prosent} % rabatt, {kr(stykkpris(v, pris, r.fra))} per stk.</li>)}
             </ul>
           )}
+          <Utgaver v={v} />
           {v.valg.length > 0 && (
             <fieldset className="mt-6">
               <legend className="font-semibold text-white">{v.valgNavn}</legend>
@@ -484,7 +500,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
         const v = varer.find((x) => x.id === b.id)!;
         if (!egen(v)) { linjer.push(b); continue; }
         if (v.modell) { linjer.push({ id: b.id, antall: 1, skiltId: await (await import('./modell/Modellbygger')).sendModell(b, api) }); continue; }
-        const filer = await (v.kart ? await import('./kart/Kartvelger') : v.fare ? await import('./skilt/Farebygger') : await import('./skilt/Skiltbygger')).lagFiler(v, b);
+        const filer = await (v.kart ? await import('./kart/Kartvelger') : v.fare ? await import('./skilt/Farebygger') : v.status ? await import('./skilt/Statusbygger') : await import('./skilt/Skiltbygger')).lagFiler(v, b);
         linjer.push({ id: b.id, valg: b.valg, antall: b.antall, skiltId: (await api('skilt', { id: b.id, valg: b.valg, skilt: b.skilt, utsnitt: b.utsnitt, ...filer })).id });
       }
       location.href = (await api('ordre', { linjer, levering, godtatt, sum: u.sum, betaling, ...(selv && { kunde }), ...(betaling === 'faktura' && { over18 }) })).url;
@@ -502,7 +518,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
             const l = regnUt([b], levering, varer, butikk);
             return (
               <li key={i} className={`py-5 ${strek} grid grid-cols-[88px_1fr] sm:grid-cols-[120px_1fr] gap-x-5`}>
-                {egen(v) ? <Suspense fallback={<span />}>{v.modell ? <Modellbilde v={v} b={b} /> : v.kart ? <Kartbilde v={v} b={b} /> : v.fare ? <Farebilde v={v} b={b} /> : <Skiltbilde v={v} b={b} />}</Suspense> : <img src={bilde(l.linjer[0]?.bilde ?? v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#282b26]" />}
+                {egen(v) ? <Suspense fallback={<span />}>{v.modell ? <Modellbilde v={v} b={b} /> : v.kart ? <Kartbilde v={v} b={b} /> : v.fare ? <Farebilde v={v} b={b} /> : v.status ? <Statusbilde v={v} b={b} /> : <Skiltbilde v={v} b={b} />}</Suspense> : <img src={bilde(l.linjer[0]?.bilde ?? v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#282b26]" />}
                 <div>
                   <div className="flex items-start justify-between gap-3 text-white">
                     <a href={`#vare/${v.id}`} className="font-semibold text-lg leading-snug hover:underline underline-offset-4">{v.tittel}</a>

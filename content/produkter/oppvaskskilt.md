@@ -27,6 +27,7 @@ pakke_bredde: 7
 pakke_hoyde: 4
 pakke_vekt: 0.1
 design: Eget design
+utgave_navn: Vask pågår og Skittent
 rekkefolge: 0.5
 ---
 Du er på kontoret og skal sette koppen i oppvaskmaskinen. Er det rent eller skittent der inne?

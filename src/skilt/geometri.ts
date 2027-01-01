@@ -17,13 +17,13 @@ export interface Skrift { tegn: Record<string, { b: number; p: number[][][] }>; 
 export const TYKKELSE = 3, RELIEFF = 1, /** Dybden på innfelte farger. Fire lag dekker, og gir færrest mulig fargeskift. */ INNFELT = 0.8, LOMME = 0.8, /** Høyden der skjøten til et fast underskilt ligger */ TUNGE = [1, 2] as const, SKRUE = 2.1, HODE = 4.2;
 const MINSTE = 0.7; // tynneste strek som blir pen
 const S = 1000;
-const inn = (p: P[]) => p.map(([X, Y]) => ({ X: Math.round(X * S), Y: Math.round(Y * S) }));
+export const inn = (p: P[]) => p.map(([X, Y]) => ({ X: Math.round(X * S), Y: Math.round(Y * S) }));
 const ut = (p: any[]): P[] => p.map((q) => [q.X / S, q.Y / S]);
 
 export function ellipse(cx: number, cy: number, rx: number, ry: number, n = 72): P[] {
   return Array.from({ length: n }, (_, i) => { const v = (i / n) * 2 * Math.PI; return [cx + rx * Math.cos(v), cy + ry * Math.sin(v)] as P; });
 }
-function avrundet(b: number, h: number, r: number, inn = 0): P[] {
+export function avrundet(b: number, h: number, r: number, inn = 0): P[] {
   const x0 = -b / 2 + inn, y0 = -h / 2 + inn, x1 = -x0, y1 = -y0, R = Math.max(0.5, r - inn), p: P[] = [];
   for (const [cx, cy, fra] of [[x1 - R, y1 - R, 0], [x0 + R, y1 - R, 1], [x0 + R, y0 + R, 2], [x1 - R, y0 + R, 3]])
     for (let i = 0; i <= 14; i++) { const v = ((fra + i / 14) * Math.PI) / 2; p.push([cx + R * Math.cos(v), cy + R * Math.sin(v)]); }
@@ -32,24 +32,24 @@ function avrundet(b: number, h: number, r: number, inn = 0): P[] {
 const omriss = (b: number, h: number, form: Utforming['form'], d = 0) =>
   form === 'oval' ? ellipse(0, 0, b / 2 - d, h / 2 - d, 160) : avrundet(b, h, form === 'pille' ? Math.min(b, h) / 2 : Math.min(8, h / 6, b / 6), d);
 
-function slaSammen(stier: P[][], partall = false) {
+export function slaSammen(stier: P[][], partall = false) {
   const c = new ClipperLib.Clipper(), tre: any[] = [];
   c.AddPaths(stier.map(inn), ClipperLib.PolyType.ptSubject, true);
   const f = partall ? ClipperLib.PolyFillType.pftEvenOdd : ClipperLib.PolyFillType.pftNonZero;
   c.Execute(ClipperLib.ClipType.ctUnion, tre, f, f);
   return tre;
 }
-function flytt(stier: any[], mm: number) {
+export function flytt(stier: any[], mm: number) {
   const o = new ClipperLib.ClipperOffset(2, 0.02 * S), r: any[] = [];
   o.AddPaths(stier, ClipperLib.JoinType.jtRound, ClipperLib.EndType.etClosedPolygon);
   o.Execute(r, mm * S);
   return r;
 }
-const areal = (s: any[]) => Math.abs(ClipperLib.JS.AreaOfPolygons(s)) / S / S;
+export const areal = (s: any[]) => Math.abs(ClipperLib.JS.AreaOfPolygons(s)) / S / S;
 /** Tar bort alt som er tynnere enn det printeren klarer */
-const aapne = (s: any[], mm: number) => flytt(flytt(s, -mm / 2), mm / 2);
+export const aapne = (s: any[], mm: number) => flytt(flytt(s, -mm / 2), mm / 2);
 
-const boks = (p: P[][]) => {
+export const boks = (p: P[][]) => {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const s of p) for (const [x, y] of s) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   return { x0, y0, x1, y1, b: x1 - x0, h: y1 - y0 };
@@ -69,7 +69,7 @@ function utenRette(p: any[]): any[] {
 }
 const vask = (p: any[]): P[] => ut(utenRette(ClipperLib.Clipper.CleanPolygon(p, 15)));
 
-const tilFlater = (sti: any[], bort: any[] = []): Flate[] => {
+export const tilFlater = (sti: any[], bort: any[] = []): Flate[] => {
   const c = new ClipperLib.Clipper(), tre = new ClipperLib.PolyTree(), nz = ClipperLib.PolyFillType.pftNonZero;
   c.StrictlySimple = true;
   c.AddPaths(sti, ClipperLib.PolyType.ptSubject, true); if (bort.length) c.AddPaths(bort, ClipperLib.PolyType.ptClip, true);

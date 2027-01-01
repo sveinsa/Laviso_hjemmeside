@@ -130,6 +130,7 @@ async function ordreEpost(env: Env, o: Ordre) {
   // Skilt ligger ved som 3MF, kartutsnitt som GeoJSON. Begge med bilde.
   const kart = skilt.filter((s) => s.bilde.startsWith('/9j/'));
   const modeller = skilt.filter(erModell), andre = skilt.filter((s) => !erModell(s));
+  const erStatus = (s: { vare: string }) => !!varer.find((v) => v.id === s.vare)?.status;
   const filer = andre.flatMap((s, i) => { const k = kart.includes(s), n = `${o.ref}-${k ? 'kart' : 'skilt'}-${i + 1}`; return [{ filename: `${n}.${k ? 'geojson' : '3mf'}`, content: s.fil }, { filename: `${n}.${k ? 'jpg' : 'png'}`, content: s.bilde }]; });
   // Små modellfiler ligger ved. Større hentes på ordresiden.
   let store = 0;
@@ -139,7 +140,7 @@ async function ordreEpost(env: Env, o: Ordre) {
     else if (m.biter) store++;
   }
   const omModell = modeller.length ? `\n\nMODELL FRA KUNDEN\nSjekk før print: at modellen er lov å printe mot betaling, at den ikke er et våpen eller en våpendel, og at vekten stemmer omtrent med beregningen. Krever lisensen at designeren krediteres, legger du ved navn, lenke og lisens.${store ? '\nFilen er for stor til e-post. Last den ned på laviso.no/ordrer.' : ''}` : '';
-  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}${vedHenting(o) ? ', betales ved henting' : medFaktura(o) ? ', faktura' : ''}`, `${varetekst(o)}\n${linjer.some(produksjon) ? `\nTIL PRODUKSJON\n${linjer.filter(produksjon).map((l) => ({ ...l, tittel: l.lagerId?.includes('.') ? `${l.tittel}, ${l.valg}` : l.tittel })).map((l) => (l.lages === 0 ? `${l.antall} x ${l.tittel}: tas fra lager` : `${l.lages ?? l.antall} x ${l.tittel}: ${produksjon(l)}${l.lages && l.lages < l.antall ? `. ${l.antall - l.lages} tas fra lager` : ''}`)).join('\n')}\n` : ''}${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${omModell}${andre.length > kart.length ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og motiv, og filament 3 er aksentfargen hvis motivet har en. På fareskilt og forbudsskilt er 1 rød, 2 bunnfargen og 3 svart. Underskilt ligger som eget objekt, og er hvitt i filament 4 når bunnen er blå.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
+  const meg = await epost(env, butikk.epost, `Ny ordre ${o.ref}${vedHenting(o) ? ', betales ved henting' : medFaktura(o) ? ', faktura' : ''}`, `${varetekst(o)}\n${linjer.some(produksjon) ? `\nTIL PRODUKSJON\n${linjer.filter(produksjon).map((l) => ({ ...l, tittel: l.lagerId?.includes('.') ? `${l.tittel}, ${l.valg}` : l.tittel })).map((l) => (l.lages === 0 ? `${l.antall} x ${l.tittel}: tas fra lager` : `${l.lages ?? l.antall} x ${l.tittel}: ${produksjon(l)}${l.lages && l.lages < l.antall ? `. ${l.antall - l.lages} tas fra lager` : ''}`)).join('\n')}\n` : ''}${adresse}\n${k.navn}\n${k.epost}\n${k.telefon}${o.merknad ? `\n\nMERK: ${o.merknad}` : ''}${kart.length ? '\n\nKartutsnittet ligger ved som GeoJSON og bilde.' : ''}${omModell}${andre.some(erStatus) ? '\n\n3MF-filen til statusskiltet er panelet med tekst, som legges i de vanlige grå delene. Det ligger med teksten ned, klart til print. Filament 1 er hvit, og resten står med navn på delene.' : ''}${andre.some((s) => !kart.includes(s) && !erStatus(s)) ? '\n\n3MF-filen til skiltet ligger ved. Filament 1 er platen, filament 2 er tekst og motiv, og filament 3 er aksentfargen hvis motivet har en. På fareskilt og forbudsskilt er 1 rød, 2 bunnfargen og 3 svart. Underskilt ligger som eget objekt, og er hvitt i filament 4 når bunnen er blå.' : ''}`, `${o.ref}-meg`, filer.length ? { attachments: filer } : {});
   if (kunde && meg) await env.DB.prepare('UPDATE ordre SET epost_sendt = 1 WHERE ref = ?').bind(o.ref).run();
 }
 
@@ -212,7 +213,7 @@ const nyId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.
 /** Tar imot et skilt eller et kartutsnitt rett før betaling: valgene, filen og bildet */
 async function nyttSkilt(env: Env, k: any) {
   if (mangler(env).length) throw new Feil(503, 'Nettbutikken er ikke åpen ennå.');
-  const vare = varer.find((v) => v.id === k.id && egen(v)), valg = vare && (vare.modell ? '' : finnValg(vare, k.valg)?.navn);
+  const vare = varer.find((v) => v.id === k.id && egen(v)), valg = vare && (vare.modell || vare.status ? '' : finnValg(vare, k.valg)?.navn);
   if (!vare || valg === undefined) throw new Feil(400, 'Velg størrelse.');
   const u = lesEget(vare, { ...k, valg });
   if (typeof u === 'string') throw new Feil(400, u);

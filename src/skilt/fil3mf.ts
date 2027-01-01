@@ -2,6 +2,8 @@
 import earcut from 'earcut';
 import { strToU8, zipSync } from 'fflate';
 import { GLIPE } from '../../delt/fareskilt';
+import { panelfarger, statusblekk, type Statusskilt } from '../../delt/status';
+import { PANEL, type Panel } from './status';
 import { ellipse, HODE, INNFELT, LOMME, RELIEFF, SKRUE, TUNGE, TYKKELSE, type Flate, type P, type Skilt } from './geometri';
 
 class Nett {
@@ -146,6 +148,30 @@ export function pakk3mf(tittel: string, skilt: { s: Skilt; tittel: string; deler
     const midt = y - h(g) / 2; y -= h(g) + 8;
     return { id: nr * 100 + 99, tittel: g[0].tittel, deler, sted: samlet ? `128 ${Math.round(midt * 100) / 100}` : `${128 + nr * 270} 128` };
   });
+  return skriv3mf(tittel, obj);
+}
+/** Panelet til statusskiltet, med teksten ned mot platen slik det skal printes. Filamentene følger rekkefølgen i farger. */
+export function panel3mf(p: Panel, s: Statusskilt): Uint8Array {
+  const farger = panelfarger(s), nr = (f: string) => farger.indexOf(f) + 1, { bak, felt } = PANEL;
+  const prisme = (flater: Flate[], z0: number, z1: number) => {
+    for (let fro = 0; ; fro++) {
+      const n = new Nett(); let i = fro * 977;
+      const rist = (q: P[]) => q.map(([x, y]) => { i++; const d = fro ? 0.001 + 0.0005 * fro : 0; return [x + d * Math.sin(i * 12.9898), y + d * Math.sin(i * 78.233)] as P; });
+      for (const f of flater.map((x) => ({ ytre: rist(x.ytre), hull: x.hull.map(rist) }))) { n.lokk(f, z0, false); n.lokk(f, z1, true); n.vegg(f.ytre, z0, f.ytre, z1, true); for (const h of f.hull) n.vegg(h, z0, h, z1, false); }
+      if (!tett(n)) lapp(n);
+      if (!tett(n) && fro < 12) continue;
+      n.v = n.v.map(([x, y, z]) => [x, -y + 0, Math.round((bak + felt - z) * 1e4) / 1e4]); // snus rundt, ikke speilvendt
+      return n;
+    }
+  };
+  const sider = ['venstre', 'høyre'], deler = [
+    { n: prisme([{ ytre: p.bak, hull: [] }], 0, bak), navn: 'Bakplate, Hvit', f: 1 },
+    ...p.felt.map((x, i) => ({ n: prisme(x, bak, bak + felt), navn: `Bakgrunn ${sider[i]}, ${s.bakgrunn[i]}`, f: nr(s.bakgrunn[i]) })),
+    ...p.tekst.map((x, i) => ({ n: prisme(x, bak, bak + felt), navn: `Tekst ${sider[i]}, ${statusblekk(s.bakgrunn[i])}`, f: nr(statusblekk(s.bakgrunn[i])) })),
+  ].map((d, i) => ({ ...d, dy: 0, id: i + 1 }));
+  return skriv3mf('Panel til statusskilt', [{ id: 99, tittel: 'Panel til statusskilt', deler, sted: '128 128' }]);
+}
+function skriv3mf(tittel: string, obj: { id: number; tittel: string; deler: { n: Nett; dy: number; navn: string; f: number; id: number }[]; sted: string }[]): Uint8Array {
   const hode = '<?xml version="1.0" encoding="UTF-8"?>\n';
   const filer = {
     '[Content_Types].xml': `${hode}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`,
