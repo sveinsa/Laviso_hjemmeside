@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent as Peker } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { RotateCcw, RotateCw, Search } from 'lucide-react';
 import { finnValg, kr, portoFor, prisdeler, regnUt, type Bestilt, type Vare } from '../../delt/butikk';
-import { brikkevalg, dekker, dreietekst, FASONGER, flatemaal, geojson, gyldigKart, halv, hjorner, hoydeFor, kartring, KARTSTILER, kartmaal, lengde, lesUtsnitt, MAKS_NAVN, malestokk, MIN_KART, PLATE, plater, type Fasong, type Flate, type Stil } from '../../delt/kart';
+import { brikkevalg, dekker, dreietekst, FASONGER, flatemaal, geojson, gyldigKart, halv, hjorner, hoydeFor, kartring, KARTSTILER, kartmaal, lengde, lesUtsnitt, MAKS_NAVN, malestokk, MIN_KART, PLATE, plater, rundKm, type Fasong, type Flate, type Stil } from '../../delt/kart';
 import { lesMaal } from '../../delt/skilt';
 import { butikk } from '../innhold';
 import { Prisboks } from '../Prisboks';
@@ -52,6 +52,9 @@ async function sok(q: string, signal: AbortSignal): Promise<Treff[]> {
   ].filter((t) => t.navn && t.lat && t.lon);
 }
 
+/** Musepekeren følger retningen på kanten, også når rammen er dreid */
+const pil = (x: number, y: number, rot: number) => ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'][Math.round((((Math.atan2(y, x) * 180) / Math.PI + rot + 720) % 180) / 45) % 4];
+
 export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) => void }) {
   const faste = v.valg.map((x) => lesMaal(x.navn)).filter((x) => x !== null);
   const [fasong, setFasong] = useState<Fasong>('firkant');
@@ -81,6 +84,46 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
   const sisteRot = useRef(0), snu = (g: number) => setRot(((g + 540) % 360) - 180 || 0);
   const boks = useRef<HTMLDivElement>(null), kart = useRef<L.Map>(null), na = useRef({ ...f, km }); na.current = { ...f, km };
 
+  // Mens kunden drar i rammen står kartet stille, og midten av rammen ligger her
+  const dra = useRef<{ lat: number; lng: number } | null>(null), [drar, setDrar] = useState(false), slipp = useRef<() => void>(undefined);
+  const kanter = [[0, -1], [1, 0], [0, 1], [-1, 0]], hjorne = [[-1, -1], [1, -1], [1, 1], [-1, 1]], fri = fasong === 'firkant' && v.maksMaal > 0;
+  const punkter = fasong !== 'firkant' ? kanter : fri ? [...hjorne, ...kanter] : hjorne;
+  /** Kunden drar i et punkt på rammen. Motsatt side står i ro. Hjørnene beholder formen, kantene endrer den. Lengste side på modellen er den samme hele tiden. */
+  const ta = (e: Peker<HTMLSpanElement>, sx: number, sy: number) => {
+    const m = kart.current; if (!m || e.button || dra.current) return;
+    e.preventDefault();
+    const el = e.currentTarget, id = e.pointerId, start = na.current, storst = Math.max(start.b, start.h), c0 = m.getCenter(), v0 = ((start.rot ?? 0) * Math.PI) / 180, cs = Math.cos(v0), sn = Math.sin(v0);
+    const ut = (x: number, y: number) => L.point(x * cs - y * sn, x * sn + y * cs), inn = (p: L.Point) => L.point(p.x * cs + p.y * sn, p.y * cs - p.x * sn);
+    const perKm = () => { const h = hjorner({ lat: c0.lat, lon: c0.lng, km: 1, b: 1, h: 1 }); return m.latLngToContainerPoint([c0.lat, h.o]).x - m.latLngToContainerPoint([c0.lat, h.v]).x; };
+    const mus = (x: number, y: number) => { const r = boks.current!.getBoundingClientRect(); return L.point(x - r.left, y - r.top); };
+    const [hx, hy] = halv(start), k0 = (perKm() * start.km) / 2, fast = m.containerPointToLatLng(m.latLngToContainerPoint(c0).add(ut(-sx * hx * k0, -sy * hy * k0)));
+    let sist = mus(e.clientX, e.clientY); const ytre = rammebredde(start) / 2, skjev = sist.subtract(m.latLngToContainerPoint(c0).add(ut(sx * (hx + ytre * 2) * k0, sy * (hy + ytre * 2) * k0))); // punktene sitter på ytterkanten av rammen
+    const [minst, mest] = [Math.min(...v.utsnitt), Math.max(...v.utsnitt)], klem = (x: number) => rundKm(Math.min(mest, Math.max(minst, x)));
+    const regn = () => {
+      const a = m.latLngToContainerPoint(fast), p = inn(sist.subtract(skjev).subtract(a)), pk = perKm(), w0 = start.km * hx, h0 = start.km * hy, wy = w0 + start.km * ytre, hy0 = h0 + start.km * ytre; let { b, h } = start, km = start.km;
+      if (sx && sy) km = klem((start.km * ((p.x * sx * wy + p.y * sy * hy0) / pk)) / (wy * wy + hy0 * hy0));
+      else if (!fri) km = klem((start.km * (sx ? p.x * sx : p.y * sy)) / pk / (sx ? wy : hy0));
+      else {
+        const ny = Math.max(0.01, (sx ? p.x * sx : p.y * sy) / pk - ytre * na.current.km), holdt = sx ? h0 : w0, hel = (x: number) => Math.min(storst, Math.max(Math.min(MIN_KART, storst), Math.round(x)));
+        // Siden som står i ro beholder lengden, så modellen går i hele centimeter på den andre
+        const kort = ny > holdt ? hel((storst * holdt) / Math.min(ny, mest)) : hel((storst * ny) / holdt), lang = ny > holdt;
+        km = klem(lang ? (holdt * storst) / kort : holdt); [b, h] = (sx ? lang : !lang) ? [storst, kort] : [kort, storst];
+      }
+      const [nx, nyy] = halv({ b, h }), c = m.containerPointToLatLng(a.add(ut((sx * nx * km * pk) / 2, (sy * nyy * km * pk) / 2)));
+      dra.current = { lat: c.lat, lng: c.lng }; na.current = { ...na.current, b, h, km }; m.fire('move');
+      setKm(km); if (b !== start.b || h !== start.h || fri) { setMal({ b, h }); setEgne(!faste.some((x) => x.b === b && x.h === h)); }
+    };
+    // Når pekeren når kanten av kartet, zoomer kartet ut så rammen kan bli større
+    const ur = setInterval(() => { const s = m.getSize(), g = 14; if ((sist.x < g || sist.y < g || sist.x > s.x - g || sist.y > s.y - g) && na.current.km < mest && m.getZoom() > m.getMinZoom()) { m.setZoomAround(fast, m.getZoom() - 0.25, { animate: false }); regn(); } }, 110);
+    const flytt = (x: PointerEvent) => { if (x.pointerId === id) { sist = mus(x.clientX, x.clientY); regn(); } };
+    const ferdig = (x?: PointerEvent) => {
+      if (x && x.pointerId !== id) return;
+      clearInterval(ur); el.removeEventListener('pointermove', flytt); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) el.removeEventListener(t, ferdig); slipp.current = undefined;
+      const c = dra.current; dra.current = null; setDrar(false); if (c && kart.current) { tilpass(m, c.lat, c.lng); m.fire('move'); }
+    };
+    dra.current = { lat: c0.lat, lng: c0.lng }; setDrar(true); slipp.current = ferdig;
+    el.setPointerCapture(id); el.addEventListener('pointermove', flytt); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) el.addEventListener(t, ferdig);
+  };
   // Plass til rammen rundt utsnittet
   const luft = () => Math.round((boks.current?.clientWidth ?? 400) * 0.14);
   const tilpass = (m: L.Map, lat: number, lon: number) => { const n = na.current, h = hjorner({ lat, lon, ...(n.rot && n.fasong === 'firkant' ? dekker(n) : n) }); m.fitBounds([[h.s, h.v], [h.n, h.o]], { padding: [luft(), luft()], animate: false }); };
@@ -92,16 +135,16 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
     L.tileLayer(FLIS, { maxZoom: 18, attribution: '© <a href="https://www.kartverket.no" target="_blank" rel="noopener">Kartverket</a>' }).addTo(m);
     const verden: L.LatLngTuple[] = [[40, -60], [85, -60], [85, 90], [40, 90]];
     const skygge = L.polygon([], { stroke: false, fillColor: '#10120f', fillOpacity: 0.5, interactive: false }).addTo(m);
-    const tegn = () => { const c = m.getCenter(), h = hjorner({ lat: c.lat, lon: c.lng, ...na.current }), [hx, hy] = halv(na.current), e = rammebredde(na.current); const hull = kartring({ ...na.current, lat: c.lat, lon: c.lng }).map(([o, n]) => [n, o] as L.LatLngTuple); skygge.setLatLngs([verden, hull]); const p = m.latLngToContainerPoint([h.n, h.v]), q = m.latLngToContainerPoint([h.s, h.o]), b = (q.x - p.x) * (1 + e / hx), d = (q.y - p.y) * (1 + e / hy), s = rammeboks.current; if (s) { s.style.width = `${b}px`; s.style.height = `${d}px`; s.style.left = `${(p.x + q.x - b) / 2}px`; s.style.top = `${(p.y + q.y - d) / 2}px`; s.style.transform = `rotate(${na.current.rot ?? 0}deg)`; } };
+    const tegn = () => { const c = dra.current ?? m.getCenter(), h = hjorner({ lat: c.lat, lon: c.lng, ...na.current }), [hx, hy] = halv(na.current), e = rammebredde(na.current); const hull = kartring({ ...na.current, lat: c.lat, lon: c.lng }).map(([o, n]) => [n, o] as L.LatLngTuple); skygge.setLatLngs([verden, hull]); const p = m.latLngToContainerPoint([h.n, h.v]), q = m.latLngToContainerPoint([h.s, h.o]), b = (q.x - p.x) * (1 + e / hx), d = (q.y - p.y) * (1 + e / hy), s = rammeboks.current; if (s) { s.style.width = `${b}px`; s.style.height = `${d}px`; s.style.left = `${(p.x + q.x - b) / 2}px`; s.style.top = `${(p.y + q.y - d) / 2}px`; s.style.transform = `rotate(${na.current.rot ?? 0}deg)`; } };
     m.on('move zoom', tegn);
-    m.on('moveend', () => { const c = m.getCenter(); setMidt((f) => (Math.abs(f.lat - c.lat) < 1e-5 && Math.abs(f.lon - c.lng) < 1e-5 ? f : { lat: c.lat, lon: c.lng })); });
+    m.on('moveend', () => { if (dra.current) return; const c = m.getCenter(); setMidt((f) => (Math.abs(f.lat - c.lat) < 1e-5 && Math.abs(f.lon - c.lng) < 1e-5 ? f : { lat: c.lat, lon: c.lng })); });
     m.on('click', (e) => m.panTo(e.latlng));
     tilpass(m, midt.lat, midt.lon); tegn();
     kart.current = m;
-    return () => { m.remove(); kart.current = null; };
+    return () => { slipp.current?.(); m.remove(); kart.current = null; };
   }, []);
 
-  useEffect(() => { if (kart.current) { const c = kart.current.getCenter(); tilpass(kart.current, c.lat, c.lng); kart.current.fire('move'); } setLagt(false); }, [km, valg, fasong, !rot]);
+  useEffect(() => { if (kart.current && !dra.current) { const c = kart.current.getCenter(); tilpass(kart.current, c.lat, c.lng); kart.current.fire('move'); } setLagt(false); }, [km, valg, fasong, !rot]);
   useEffect(() => { kart.current?.fire('move'); setLagt(false); }, [rot]);
 
   useEffect(() => { document.fonts?.load('600 20px "Hanken Grotesk Variable"').finally(() => { const l = rammelerret.current; if (!l) return; const t = tegnRamme(1100, navn.trim(), { ...f, km }); l.width = t.width; l.height = t.height; l.getContext('2d')!.drawImage(t, 0, 0); }); }, [navn, km, valg, fasong, nord, skala, rot, brikker]);
@@ -166,10 +209,12 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
           {sokefeil && <p className="mt-2 text-[#ff8a7d]">{sokefeil}</p>}
         </div>
         <div className="relative mt-4 w-full aspect-square lg:max-h-[calc(100svh-250px)] overflow-hidden rounded-md">
-          <div ref={boks} role="application" aria-label="Kart. Flytt kartet så området du vil ha ligger i rammen. Piltastene virker også." className="isolate size-full bg-[#282b26]" />
-          <div ref={rammeboks} aria-hidden="true" className="absolute pointer-events-none drop-shadow-[0_6px_14px_rgba(0,0,0,.5)]"><canvas ref={rammelerret} className="block size-full" /></div>
+          <div ref={boks} role="application" aria-label="Kart. Flytt kartet så området du vil ha ligger i rammen. Piltastene virker også." className="isolate size-full bg-[#282b26] max-sm:[&_.leaflet-control-zoom]:m-0!" />
+          <div ref={rammeboks} aria-hidden="true" className="absolute pointer-events-none drop-shadow-[0_6px_14px_rgba(0,0,0,.5)]"><canvas ref={rammelerret} className="block size-full" />
+            {drar && <span className="absolute left-1/2 top-1/2 whitespace-nowrap rounded-md bg-[#171816] px-3 py-1.5 font-semibold text-white" style={{ transform: `translate(-50%, -50%) rotate(${-rot}deg)` }}>{fasong === 'rund' ? lengde(km) : flatemaal(km, f)}</span>}
+            {punkter.map(([x, y]) => <span key={`${x}${y}`} data-dra={`${x},${y}`} onPointerDown={(e) => ta(e, x, y)} className="group pointer-events-auto absolute grid size-11 -translate-1/2 touch-none select-none place-items-center" style={{ left: `${(x + 1) * 50}%`, top: `${(y + 1) * 50}%`, cursor: pil(x, y, rot) }}><span className={`block border-2 border-[#171816] bg-white shadow group-hover:bg-gronn ${x && y ? 'size-5 rounded-full' : x ? 'h-7 w-3 rounded-full' : 'h-3 w-7 rounded-full'}`} /></span>)}</div>
         </div>
-        <p className="mt-2.5 text-[15px]" aria-live="polite">Flytt kartet til området ditt ligger i rammen.{sted && <span className="text-white"> Nå: {sted}.</span>}</p>
+        <p className="mt-2.5 text-[15px]" aria-live="polite">Flytt kartet til området ditt ligger i rammen. Dra i {fri ? 'hjørnene og kantene' : 'de hvite punktene'} på rammen for å endre størrelsen.{sted && <span className="text-white"> Nå: {sted}.</span>}</p>
         <p role="status" className={feil ? 'mt-1 text-[#ff8a7d]' : 'sr-only'}>{feil}</p>
         <div className="mt-4">
           <div className="flex items-baseline justify-between gap-4"><label htmlFor="kartrot" className="font-semibold text-white">Drei kartet</label><output htmlFor="kartrot" className="text-[15px]">{rot ? `${dreietekst(rot).replace('dreid ', '')}` : 'Nord er rett opp'}</output></div>
@@ -201,7 +246,7 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
           <p className="mt-2 text-[15px]">{relieff ? 'Fjell og daler er formet i brikkene, med litt overdrevne høyder.' : 'Jevn overflate, der høydekurver viser terrenget.'}</p></>}
         {by && <Valg navn="bygg" tittel="Bygninger" valg={[['ja', 'Med bygninger i 3D'], ['nei', 'Uten bygninger']]} verdi={bygg ? 'ja' : 'nei'} sett={(x) => { setBygg(x === 'ja'); setLagt(false); }} />}
         {v.maksMaal > 0 && <Valg navn="fasong" tittel="Fasong" valg={FASONGER} verdi={fasong} sett={(x) => setFasong(x)} />}
-        <Valg navn="km" tittel="Hvor stort område" valg={v.utsnitt.map((x) => [String(x), fasong === 'rund' ? lengde(x) : flatemaal(x, f)])} verdi={String(km)} sett={(x) => setKm(Number(x))} />
+        <Valg navn="km" tittel="Hvor stort område" valg={[...v.utsnitt, ...(v.utsnitt.includes(km) ? [] : [km])].map((x) => [String(x), `${v.utsnitt.includes(x) ? '' : 'Ditt utsnitt: '}${fasong === 'rund' ? lengde(x) : flatemaal(x, f)}`])} verdi={String(km)} sett={(x) => setKm(Number(x))} />
         <p className="mt-2 text-[15px]">{fasong === 'rund' && 'Målt tvers over kartet. '}{passer(km)}</p>
         <Valg navn="str" tittel={pusle ? 'Størrelse på puslespillet' : 'Størrelse på modellen, uten ramme'} valg={[...faste.map((x) => [`${x.b}`, fasong === 'rund' ? `${x.b} cm` : kartmaal(x.b, hoydeFor(fasong, x.b, x.h))] as [string, string]), ...(v.maksMaal ? [['egne', 'Egne mål'] as [string, string]] : [])]} verdi={egne ? 'egne' : `${mal.b}`} sett={(x) => { setEgne(x === 'egne'); if (x !== 'egne') setMal(faste.find((m) => `${m.b}` === x)!); }} />
         {egne && (

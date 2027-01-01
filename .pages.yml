@@ -196,7 +196,7 @@ content:
       - { name: puslespill, label: Kart - lages som puslespill uten ramme, type: boolean, default: false }
       - { name: etter_bestilling, label: Beskjed etter bestilling, type: string, description: Står i prisberegningen og i ordrebekreftelsen. }
       - { name: garanti, label: Garanti, type: string, description: Står på varesiden og i ordrebekreftelsen. Vilkårene må si det samme. }
-      - { name: utsnitt, label: Områdestørrelser i kartvelgeren (km), type: number, list: true }
+      - { name: utsnitt, label: "Områdestørrelser i kartvelgeren (km). Kunden kan også dra til alt mellom den minste og den største.", type: number, list: true }
       - { name: farge_navn, label: Overskrift over fargevalget, type: string, description: "Tomt felt gir Farge. For bilder brukes Motiv." }
       - { name: omkrets, label: Kunden kan måle omkretsen, type: boolean, default: false, description: "Viser et felt som regner omkrets om til diameter og finner størrelsen. Størrelsene må skrives slik: 31,8 mm" }
       - { name: design, label: Om designet, type: string, description: "For eksempel Eget design. Vises øverst i listen ved varen. Tomt felt skjuler linjen." }

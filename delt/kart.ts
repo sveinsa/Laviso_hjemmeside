@@ -12,6 +12,8 @@ export const KARTSTILER: Record<Karttype, [Stil, string][]> = { terreng: [['vint
 const stilnavn: Record<Stil, string> = { vinter: 'vinterkart', sommer: 'sommerkart', lys: 'bykart, klassisk', farger: 'bykart i farger' };
 /** 0,5 km skrives som 500 m */
 export const lengde = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${String(km).replace('.', ',')} km`);
+/** Kunden kan dra utsnittet til en hvilken som helst størrelse mellom den minste og den største. Hele 10 meter under 3 km, ellers hele 100. */
+export const rundKm = (km: number) => (km < 3 ? Math.round(km * 100) / 100 : Math.round(km * 10) / 10);
 export type Flate = Pick<Utsnitt, 'b' | 'h' | 'fasong'>;
 /** Halve bredden og høyden når den lengste siden er 2 */
 export const halv = ({ b, h }: { b: number; h: number }) => { const m = Math.max(b, h); return [b / m, h / m] as const; };
@@ -74,7 +76,7 @@ export function lesUtsnitt(r: any, tillatt: number[], type: Karttype, maal: { b:
   const { lat, lon, km } = r, fasong: Fasong = r.fasong ?? 'firkant';
   if (!maal) return 'Velg størrelse på kartet.';
   if (!FASONGER.some(([f]) => f === fasong) || hoydeFor(fasong, maal.b, maal.h) !== maal.h) return 'Velg fasong på kartet.';
-  if (!tillatt.includes(km)) return 'Velg hvor stort område kartet skal vise.';
+  if (typeof km !== 'number' || !(km >= Math.min(...tillatt) && km <= Math.max(...tillatt)) || rundKm(km) !== km) return 'Velg hvor stort område kartet skal vise.';
   // Grov ramme rundt Norge med Svalbard. Kartvelgeren sjekker mot kommunegrensene.
   if (typeof lat !== 'number' || typeof lon !== 'number' || !(lat > 57.5 && lat < 81.5 && lon > 4 && lon < 34)) return 'Utsnittet må ligge i Norge.';
   if (!KARTSTILER[type].some(([s]) => s === r.stil)) return 'Velg hvordan kartet skal se ut.';
