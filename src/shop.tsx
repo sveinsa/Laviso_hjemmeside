@@ -140,11 +140,11 @@ function Sokefelt({ verdi, sett, id }: { verdi: string; sett: (s: string) => voi
   );
 }
 
-const Fordeler = ({ className }: { className: string }) => (
+const Fordeler = ({ className, vipps }: { className: string; vipps?: boolean }) => (
   <ul className={`${className} grid grid-cols-2 lg:grid-cols-4 rounded-lg border border-[#3a3d38] bg-[#1b1d1a] text-[14px] sm:text-[15px] leading-snug [&>li]:flex [&>li]:gap-3 [&>li]:p-3.5 sm:[&>li]:p-4 [&_svg]:shrink-0 [&_svg]:text-gronn [&_strong]:block [&_strong]:font-semibold [&_strong]:text-white`}>
     <li><Package size={22} aria-hidden="true" /><span><strong>Frakt fra {kr(Number(butikk.frakt_liten) * 100)}</strong>Sendes etter ca. 7 dager</span></li>
     <li><MapPin size={22} aria-hidden="true" /><span><strong>Hent gratis</strong>På Byåsen i Trondheim</span></li>
-    <li><CreditCard size={22} aria-hidden="true" /><span><strong>Faktura på SMS</strong>Eller betal når du henter</span></li>
+    <li><CreditCard size={22} aria-hidden="true" /><span><strong>Betal og sjekk ut med Vipps</strong>{vipps ? 'Eller faktura på SMS' : 'Kommer om få dager. Nå: faktura på SMS'}</span></li>
     <li><Undo2 size={22} aria-hidden="true" /><span><strong>14 dagers angrerett</strong>Unntatt varer laget til deg</span></li>
   </ul>
 );
@@ -713,9 +713,9 @@ function Butikk() {
       <h1 className="text-white text-[32px] md:text-[44px]">{kategori ?? butikk.overskrift}</h1>
       {!kategori && <p className="mt-3 max-w-[36em] sm:text-lg leading-snug">{butikk.ingress}</p>}
       <div className="mt-5 md:hidden"><Sokefelt id="sok-mobil" verdi={valg.sok} sett={settSok} /></div>
-      {!kategori && <Fordeler className="mt-7 max-md:hidden" />}
+      {!kategori && <Fordeler vipps={status?.vipps} className="mt-7 max-md:hidden" />}
       <Vareliste liste={liste} kategori={kategori} valg={valg} sett={settValg} />
-      <Fordeler className="mt-10 md:hidden" />
+      <Fordeler vipps={status?.vipps} className="mt-10 md:hidden" />
       {!kategori && !valg.sok.trim() && <Bestilling />}
     </>
   );
