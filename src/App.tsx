@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mail, Menu, Phone, ShoppingBag, X } from 'lucide-react';
+import { Lock, Mail, Menu, Phone, ShoppingBag, X } from 'lucide-react';
 import { avsnitt, bilde, forside, galleri, kontakt, om, omtaleliste, omtaler, oppdatert, poster, priser, prislinjer, tjenester, tjenesteliste } from './innhold';
 import { InstagramIkon } from './InstagramIkon';
 import { Innlegg } from './Innlegg';
@@ -249,9 +249,9 @@ export function App() {
 
       <Bildevisning visning={visning} sett={setVisning} />
 
-      <footer className="bredde py-10 text-[15px] flex flex-wrap justify-between gap-4">
+      <footer className="bredde py-10 text-[15px] flex flex-wrap items-center justify-between gap-4">
         <p>SÆTERBØ FOTO &amp; PRINT, org. nr. 933 287 343</p>
-        <p>Oppdatert {oppdatert}</p>
+        <p className="flex items-center gap-6"><span>Oppdatert {oppdatert}</span><a href={'./admin/'} rel="nofollow" className="inline-flex items-center gap-1.5 py-1 hover:text-white"><Lock size={14} aria-hidden="true" /> Admin</a></p>
       </footer>
 
       {/* Fast kontaktlinje på mobil */}

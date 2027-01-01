@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowLeft, ChevronDown, CreditCard, MapPin, Minus, Package, Plus, Search, ShoppingBag, SlidersHorizontal, Undo2, X } from 'lucide-react';
+import { Lock, ArrowLeft, ChevronDown, CreditCard, MapPin, Minus, Package, Plus, Search, ShoppingBag, SlidersHorizontal, Undo2, X } from 'lucide-react';
 import '@fontsource-variable/hanken-grotesk';
 import './index.css';
 import vilkarFil from '../content/vilkar.json';
@@ -753,6 +753,7 @@ function Butikk() {
           </ul></nav>
           <div className="max-lg:col-span-2"><h2>{butikk.selger}</h2><address className="mt-3 not-italic whitespace-pre-line">{selgerLinjer(butikk).slice(1).join('\n')}</address><p className="mt-3">{butikk.hobby}</p></div>
         </div>
+        <div className="bredde mt-10"><a href={`${rot}admin/`} rel="nofollow" className="inline-flex items-center gap-1.5 py-1 hover:text-white"><Lock size={14} aria-hidden="true" /> Admin</a></div>
       </footer>
     </div>
   );
