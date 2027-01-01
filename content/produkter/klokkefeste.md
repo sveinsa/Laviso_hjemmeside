@@ -1,0 +1,57 @@
+---
+tittel: Klokkefeste til sykkelstyre
+pris: 129
+rabatt:
+  - fra: 4
+    prosent: 10
+kort: Klips det på styret, og ha kart, fart og puls rett foran deg
+filament:
+  - Rød
+kategorier:
+  - Nyttige ting
+bilder:
+  - bilder/butikk/klokkefeste.jpg
+  - bilder/butikk/klokkefeste-feste.jpg
+  - bilder/butikk/klokkefeste-side.jpg
+  - bilder/butikk/klokkefeste-storrelser.jpg
+  - bilder/butikk/klokkefeste-i-bruk.jpg
+  - bilder/butikk/klokkefeste-pa-tur.jpg
+valg_navn: Diameter på styret
+valg:
+  - navn: 31,8 mm
+  - navn: 35 mm
+  - navn: 25,4 mm
+  - navn: 22,2 mm
+pakke_lengde: 10
+pakke_bredde: 8
+pakke_hoyde: 4
+pakke_vekt: 0.06
+rekkefolge: 5.75
+---
+Slipp å vri på håndleddet for å se kartet, farten eller pulsen. Klips festet på styret og spenn klokka rundt, så har du skjermen foran deg hele turen.
+
+**Slik virker det**
+
+- De buede leppene fjærer og leder styret inn. Du trykker festet på, uten skruer og verktøy.
+- Klokkereima går rundt både festet og styret, og holder klipsen lukket.
+- Vri festet på styret til du får riktig vinkel på skjermen.
+- Flaten er svakt buet innover, så det er plass til sensoren under klokka.
+
+**Hvilken størrelse trenger du?**
+
+Mål diameteren der klokka skal sitte. Er du usikker, måler du med skyvelære.
+
+- **31,8 mm:** vanligst nær stemmet på nyere sykler
+- **35 mm:** nær stemmet på en del nyere terrengsykler
+- **25,4 mm:** nær stemmet på mange eldre sykler og bysykler
+- **22,2 mm:** lenger ut på rette styrer, ved håndtakene
+
+**Klokka di**
+
+Passer til klokker med vanlig reim. Reima må nå rundt 16 til 18 cm, avhengig av størrelsen på festet.
+
+**Materiale**
+
+Printet i rød PLA, i ett stykke. Kontroller at reima er stram før du sykler. Ikke la festet ligge i en varm bil, for varme gjør plasten myk.
+
+Eget design. Bildene av det røde festet er tegninger. De to turbildene viser klokke på styret med et annet feste.
