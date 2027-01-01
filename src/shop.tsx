@@ -693,7 +693,7 @@ function Butikk() {
       </header>
       {ute && <p className="bg-[#262924] text-white text-center px-5 py-2.5 text-[15px]">{status?.apen ? 'Testmodus. Ingen kjøp her er ekte.' : `${butikk.apning}${varer.some((v) => v.eksempel) ? ' Varer merket «Eksempel» kan ikke kjøpes.' : ''}`}</p>}
       <div className="relative grow">
-        {forsiden && <PrintStille />}
+        {forsiden && !kategori && <PrintStille />}
         <main className={`bredde relative ${forsiden || vare ? 'py-7 md:py-10' : 'py-10 md:py-16'}`}>{innhold}</main>
       </div>
       <footer className={`${strek} bg-black py-12 text-[15px] [&_h2]:text-base [&_h2]:font-semibold [&_h2]:leading-normal [&_h2]:tracking-normal [&_h2]:text-white [&_li>a]:inline-block [&_li>a]:py-1 [&_li>a]:underline-offset-4 hover:[&_li>a]:underline`}>
