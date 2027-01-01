@@ -5,7 +5,7 @@ import '@fontsource-variable/hanken-grotesk';
 import './index.css';
 import vilkarFil from '../content/vilkar.json';
 import { Bildevisning } from './Bildevisning';
-import { bilde, butikk, kontakt, rot } from './innhold';
+import { bilde, butikk, kontakt, print3d, printliste, rot } from './innhold';
 import { PrintStille } from './Printer';
 import { apningsdag, betalingsvalg, BRUKT, egen, fraPris, kanKjopes, KATEGORIER, kapitler, kr, lagVare, maksAntall, portoFor, rabattFor, regnUt, stykkpris, selgerLinjer, venter, type Bestilt, type Betaling, type Levering, type Vare } from '../delt/butikk';
 
@@ -244,6 +244,23 @@ function Omkrets({ v, sett }: { v: Vare; sett: (navn: string) => void }) {
       </label>
       <p className="mt-2.5" aria-live="polite">{r && <>{r.mm !== Number(t.replace(',', '.')) && `${tall(r.mm)} mm rundt. `}Diameter: <strong className="text-white">{tall(r.d)} mm</strong>. {r.passer ? `Størrelsen ${r.passer} passer, og er valgt.` : 'Ingen av størrelsene passer. Mål en gang til, eller ta kontakt.'}</>}</p>
     </div>
+  );
+}
+
+/** Oppdrag som ikke er en ferdig vare. Teksten ligger under 3D-print i Pages CMS. */
+function Bestilling() {
+  return (
+    <section className="mt-16 grid gap-x-16 gap-y-8 border-t border-[#3a3d38] pt-12 lg:grid-cols-2">
+      <div>
+        <h2 className="text-[28px] text-white md:text-[36px]">{print3d.overskrift}</h2>
+        <p className="mt-4">{print3d.ingress}</p>
+        <a href={`${rot}#kontakt`} className="knapp ramme mt-6">Spør om 3D-print</a>
+      </div>
+      <div>
+        <ul>{printliste.map((t) => <li key={t} className="border-b border-[#3a3d38] py-2 leading-snug text-white">{t}</li>)}</ul>
+        <p className="mt-4">{print3d.pris}</p>
+      </div>
+    </section>
   );
 }
 
@@ -698,6 +715,7 @@ function Butikk() {
       {!kategori && <Fordeler className="mt-7 max-md:hidden" />}
       <Vareliste liste={liste} kategori={kategori} valg={valg} sett={settValg} />
       <Fordeler className="mt-10 md:hidden" />
+      {!kategori && !valg.sok.trim() && <Bestilling />}
     </>
   );
 

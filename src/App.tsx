@@ -1,22 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mail, Menu, Phone, ShoppingBag, X } from 'lucide-react';
-import { avsnitt, bilde, forside, galleri, kontakt, om, omtaleliste, omtaler, oppdatert, poster, print3d, printbilder, printliste, priser, prislinjer, tjenester, tjenesteliste } from './innhold';
+import { avsnitt, bilde, forside, galleri, kontakt, om, omtaleliste, omtaler, oppdatert, poster, priser, prislinjer, tjenester, tjenesteliste } from './innhold';
 import { InstagramIkon } from './InstagramIkon';
 import { Innlegg } from './Innlegg';
 import { Kontaktskjema } from './Kontaktskjema';
 import { Printer } from './Printer';
+import utvalgFil from './utvalg.json';
 import { Bildevisning, type Visning } from './Bildevisning';
 
 const lenker = [
   ['bilder', 'Bilder'],
   ['tjenester', 'Tjenester'],
   ['priser', 'Priser'],
-  ['3d-print', '3D-print'],
-  ['shop', 'Nettbutikk'],
   ['aktuelt', 'Aktuelt'],
   ['om', 'Om'],
+  ['shop', 'Nettbutikk'],
 ];
 
+const utvalg = utvalgFil as { id: string; tittel: string; bilde: string; pris: string }[];
 const adresse = (id: string) => (id === 'shop' ? './shop/' : `#${id}`);
 
 const Navn = ({ id, navn }: { id: string; navn: string }) => (
@@ -86,36 +87,48 @@ export function App() {
     <div id="topp" className="pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0">
       <Topp />
 
-      {/* Åpning: bildet toner ut i det sorte, og teksten står i mørket ved siden av */}
-      <section ref={apning} className="relative overflow-hidden">
-        <img src={bilde(forside.bilde)} alt={forside.bildetekst} width="1130" height="715"
-          className="w-[128%] max-w-none -ml-[14%] mt-2 lg:mt-0 lg:ml-0 lg:absolute lg:right-[max(-60px,calc(50%-760px))] lg:top-1/2 lg:-translate-y-1/2 lg:w-[min(66%,960px)]" />
-        <div className="bredde relative pt-2 pb-16 lg:py-0 lg:min-h-[min(680px,calc(100svh-64px))] flex flex-col justify-center">
-          <h1 className="text-white text-[42px] sm:text-6xl lg:text-[62px] xl:text-[76px] lg:max-w-[8.5em]">{String(forside.overskrift).replace(/3D-/g, '3D\u2011')}</h1>
-          <p className="mt-5 text-lg md:text-xl max-w-[24em]">{String(forside.ingress).replace(/3D-/g, '3D\u2011')}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <a href="#kontakt" className="knapp fylt">Avtal fotografering</a>
-            <a href={adresse('shop')} className="knapp ramme bg-black/60">Se 3D-print</a>
+      {/* Delt åpning: foto i mørket til venstre, nettbutikken på byggeplaten til høyre */}
+      <div className="grid lg:grid-cols-2 lg:min-h-[min(760px,calc(100svh-64px))]">
+        <section ref={apning} aria-label="Fotograf" className="relative flex flex-col overflow-hidden">
+          <img src={bilde(forside.bilde)} alt={forside.bildetekst} width="1130" height="715" fetchPriority="high"
+            className="w-[124%] max-w-none -ml-[12%] mt-1 lg:w-full lg:ml-0 lg:mt-0 lg:flex-1 lg:min-h-0 lg:h-0 lg:object-cover lg:object-[55%_50%]" />
+          <div className="relative -mt-6 px-5 md:px-12 lg:pl-[max(48px,calc(50vw-620px))] pb-12 lg:pb-14">
+            <h1 className="text-white text-[40px] sm:text-5xl xl:text-[56px]">{forside.overskrift}</h1>
+            <p className="mt-4 text-lg max-w-[24em]">{forside.ingress}</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a href="#kontakt" className="knapp fylt">Avtal fotografering</a>
+              <a href="#bilder" className="knapp ramme">Se bilder</a>
+            </div>
           </div>
-          {forside.kart_bilde && forside.kart_tekst && (
-            <a href={`${adresse('shop')}#vare/ditt-eget-kart`} className="group mt-8 w-fit flex items-center gap-4 pr-5 rounded-xl overflow-hidden border border-strek bg-black/80 hover:border-white transition-colors lg:absolute lg:right-0 lg:bottom-8 lg:mt-0">
-              <img src={bilde(forside.kart_bilde)} alt="Kart over Bymarka i relieff, i svart ramme" width="480" height="488" className="size-24 lg:size-32 object-cover" />
-              <span>
-                <span className="block text-white font-semibold text-lg leading-snug group-hover:underline underline-offset-4">{forside.kart_tekst}</span>
-                <span className="block mt-1">{forside.kart_pris}</span>
-              </span>
-            </a>
-          )}
-        </div>
-      </section>
+        </section>
+        <section id="3d-print" aria-label={forside.butikk_overskrift} className="relative flex flex-col justify-end overflow-hidden">
+          <Printer />
+          <div className="relative flex flex-col pt-10 pb-14 lg:pb-14 px-5 md:px-12 lg:pr-[max(48px,calc(50vw-620px))]">
+            <ul className="max-lg:order-last max-lg:mt-8 flex gap-3 overflow-x-auto -mx-5 px-5 md:-mx-12 md:px-12 pb-1 [scrollbar-width:none] lg:mx-0 lg:px-0 lg:pb-0 lg:grid lg:grid-cols-3 lg:gap-x-4 lg:gap-y-5">
+              {utvalg.slice(0, 6).map((v) => (
+                <li key={v.id} className="w-[41vw] max-w-[220px] shrink-0 lg:w-auto lg:max-w-none lg:[@media(max-height:720px)]:nth-[n+4]:hidden">
+                  <a href={`./shop/#vare/${v.id}`} className="group block">
+                    <img src={bilde(v.bilde)} alt="" width="400" height="300" className="w-full aspect-[4/3] object-cover rounded-md bg-[#282b26]" />
+                    <span className="mt-2 block leading-snug text-white font-semibold group-hover:underline underline-offset-4">{v.tittel}</span>
+                    <span className="block text-[15px]">{v.pris}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <h2 className="lg:mt-8 text-white text-[40px] sm:text-5xl xl:text-[56px]">{forside.butikk_overskrift}</h2>
+            <p className="mt-4 text-lg max-w-[24em]">{String(forside.butikk_ingress).replace(/3D-/g, '3D\u2011')}</p>
+            <a href="./shop/" className="knapp fylt mt-7 self-start">Se alle varene</a>
+          </div>
+        </section>
+      </div>
 
-      <section id="bilder" className="border-t border-strek pt-14 md:pt-20">
+      <section id="bilder" className="border-t border-strek pt-9 md:pt-12">
         <div className="bredde flex flex-wrap items-end justify-between gap-5">
           <h2 className="stor">Utvalgte bilder</h2>
           <button className="knapp ramme" onClick={() => { setVisGalleri(true); dialog.current?.showModal(); }}>Åpne hele galleriet</button>
         </div>
-        <div className="mt-8 mx-auto max-w-[1240px] h-[78vw] max-h-[78svh]">
-          <iframe src={galleri.forside} title="Utvalgte bilder" loading="lazy" className="block size-full border-0" />
+        <div className="mt-6 mx-auto max-w-[1240px] h-[78vw] max-h-[78svh]">
+          <iframe src={galleri.forside} title="Utvalgte bilder" className="block size-full border-0" />
         </div>
       </section>
 
@@ -190,36 +203,6 @@ export function App() {
               </tbody>
             </table>
             <p className="mt-3">{priser.levering}</p>
-          </div>
-        </div>
-      </section>
-
-      <section id="3d-print" className="relative mt-20 md:mt-32 pt-24 pb-20 md:pt-40 md:pb-32">
-        <Printer />
-        <div className="bredde relative grid lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-10 items-center">
-          {printbilder[0] && <img src={bilde(printbilder[0].bilde)} alt={printbilder[0].bildetekst} loading="lazy" className="w-full h-auto rounded-md" />}
-          <div>
-            <h2 className="stor">{print3d.overskrift}</h2>
-            <p className="mt-5 text-lg">{print3d.ingress}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <a href="./shop/" className="knapp fylt">Gå til nettbutikken</a>
-              <a href="#kontakt" className="knapp ramme bg-black/60">Spør om 3D-print</a>
-            </div>
-          </div>
-          <div className="lg:col-span-2 grid grid-cols-3 gap-x-3 sm:gap-x-8 gap-y-8 lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
-            <div className="order-last col-span-3 lg:col-span-1 lg:order-none self-start">
-              <h3 className="text-white text-xl font-semibold">Dette kan lages</h3>
-              <ul className="mt-3">
-                {printliste.map((t) => <li key={t} className="py-1.5 leading-snug border-t border-[#454941]">{t}</li>)}
-              </ul>
-              <p className="pt-3 border-t border-[#454941]">{print3d.pris}</p>
-            </div>
-            {printbilder.slice(1).map((b) => {
-              const img = <img src={bilde(b.bilde)} alt={b.bildetekst} loading="lazy" className="w-full aspect-square sm:aspect-[4/3] object-cover rounded-md" />;
-              return b.lenke
-                ? <a key={b.bilde} href={`./${String(b.lenke).replace(/^\.?\//, '')}`} className="group block">{img}<span className="mt-2 sm:mt-3 inline-block text-[15px] sm:text-base leading-snug text-white underline underline-offset-4 decoration-gronn group-hover:text-gronn">{b.lenketekst || 'Se mer'}</span></a>
-                : <div key={b.bilde}>{img}</div>;
-            })}
           </div>
         </div>
       </section>

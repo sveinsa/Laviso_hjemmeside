@@ -33,7 +33,6 @@ export const omtaler = les(omtalerFil);
 export const omtaleliste = liste(omtaler.omtaler).map(les).filter((o) => o.sitat);
 export const avsnitt = liste(tjenester.avsnitt).map(les);
 export const prislinjer = liste(priser.linjer).map(les);
-export const printbilder = liste(print3d.bilder).map(les).filter((b) => b.bilde);
 export const printliste = liste(print3d.liste).map(String);
 
 export const galleri = {

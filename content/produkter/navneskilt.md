@@ -30,6 +30,7 @@ farger:
   - navn: Gul
     hex: "#f0c81d"
 tilpasses: true
+pa_forsiden: true
 rekkefolge: 5
 ---
 Utform skiltet selv, og se det i 3D mens du velger. Motivene er tegnet for denne nettbutikken, og du kan også bruke din egen tegning.

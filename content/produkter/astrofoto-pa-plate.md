@@ -87,6 +87,7 @@ valg:
 bildeplate: true
 leveringstid: Sendes innen 3 uker.
 apner: "2027-01-15"
+pa_forsiden: true
 rekkefolge: 4.5
 ---
 Ekte bilder av verdensrommet, trykket rett på en aluminiumsplate.

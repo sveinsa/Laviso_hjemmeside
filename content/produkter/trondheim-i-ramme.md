@@ -19,6 +19,7 @@ pakke_lengde: 25
 pakke_bredde: 25
 pakke_hoyde: 6
 pakke_vekt: 1.2
+pa_forsiden: true
 rekkefolge: 2
 eksempel: false
 apner: "2027-01-08"

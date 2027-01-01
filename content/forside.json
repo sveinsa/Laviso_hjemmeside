@@ -1,9 +1,8 @@
 {
-  "overskrift": "Sportsfoto og 3D-print på Byåsen",
-  "ingress": "Sport, portrett, konfirmant, eller kanskje sporty konfirmant? Du kan også få favorittfjellet ditt som 3D-kart på veggen.",
+  "overskrift": "Sportsfotograf på Byåsen",
+  "ingress": "Sport, portrett, konfirmant, eller kanskje sporty konfirmant?",
   "bilde": "bilder/hopp.jpg",
   "bildetekst": "Konfirmant i dress svever på terrengsykkel",
-  "kart_bilde": "bilder/forside-kart.jpg",
-  "kart_tekst": "Lag ditt eget kart",
-  "kart_pris": "Fra 690 kr"
+  "butikk_overskrift": "Nettbutikk",
+  "butikk_ingress": "Kart, skilt og nyttige ting, 3D-printet på Byåsen. Også astrofoto til veggen."
 }

@@ -39,9 +39,8 @@ content:
       - { name: ingress, label: Tekst under overskriften, type: text }
       - { name: bilde, label: Stort bilde, type: image, required: true, description: Bilder som toner ut i svart ser best ut her. }
       - { name: bildetekst, label: Beskrivelse av bildet, type: string, description: Leses opp for blinde og brukes av Google. }
-      - { name: kart_bilde, label: Lite kartbilde, type: image, description: Lenker til «Ditt eget kart terreng» i nettbutikken. Tomt felt skjuler det. }
-      - { name: kart_tekst, label: Tekst ved kartbildet, type: string }
-      - { name: kart_pris, label: Pris ved kartbildet, type: string }
+      - { name: butikk_overskrift, label: Nettbutikk - overskrift, type: string, required: true }
+      - { name: butikk_ingress, label: Nettbutikk - tekst, type: string, description: "Varene ved siden av velges med «Vis på forsiden» på hver vare." }
 
   - name: tjenester
     label: Tjenester
@@ -105,23 +104,13 @@ content:
       - { name: levering, label: Hva kunden får, type: text }
 
   - name: print
-    label: 3D-print
+    label: 3D-print på bestilling
     type: file
     path: content/print.json
     format: json
     fields:
       - { name: overskrift, label: Overskrift, type: string, required: true }
       - { name: ingress, label: Innledning, type: text }
-      - name: bilder
-        label: Bilder
-        description: Det første bildet vises størst.
-        type: object
-        list: { collapsible: { summary: "{fields.bildetekst}" } }
-        fields:
-          - { name: bilde, label: Bilde, type: image, required: true }
-          - { name: bildetekst, label: Beskrivelse av bildet, type: string }
-          - { name: lenke, label: Lenke fra bildet, type: string, description: "For eksempel shop/#vare/fareskilt. Tomt felt gir bilde uten lenke." }
-          - { name: lenketekst, label: Tekst på lenken, type: string }
       - { name: liste, label: Dette kan jeg lage, type: string, list: true }
       - { name: pris, label: Om pris, type: text }
 
@@ -230,6 +219,7 @@ content:
       - { name: pakke_bredde, label: Ferdig pakket - bredde i cm, type: number }
       - { name: pakke_hoyde, label: Ferdig pakket - høyde i cm, type: number }
       - { name: pakke_vekt, label: Ferdig pakket - vekt i kg, type: number }
+      - { name: pa_forsiden, label: Vis på forsiden, type: boolean, default: false, description: "Seks varer passer best." }
       - { name: rekkefolge, label: Plassering, type: number, description: Lave tall vises først. }
       - { name: eksempel, label: Eksempelvare (kan ikke kjøpes på ordentlig), type: boolean, default: false }
 

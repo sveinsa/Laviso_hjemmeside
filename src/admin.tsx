@@ -12,7 +12,7 @@ interface Skjema { name: string; label: string; type: 'collection' | 'file'; pat
 interface Fil { sti: string; sha: string | null; data: Record<string, any>; tekst: string }
 const SKJEMA = skjemaData as unknown as Skjema[];
 /** Feltene som brukes mest. Resten ligger under «Flere innstillinger». */
-const VIKTIGE: Record<string, string[]> = { produkter: ['tittel', 'pris', 'kort', 'bilder', 'body', 'valg_navn', 'valg', 'farge_navn', 'farger', 'kategorier', 'lager', 'apner', 'utsolgt', 'skjult'] };
+const VIKTIGE: Record<string, string[]> = { produkter: ['tittel', 'pris', 'kort', 'bilder', 'body', 'valg_navn', 'valg', 'farge_navn', 'farger', 'kategorier', 'lager', 'apner', 'utsolgt', 'skjult', 'pa_forsiden'] };
 const fra = (f: Fil) => SKJEMA.find((s) => (s.type === 'file' ? f.sti === s.path : f.sti.startsWith(`${s.path}/`)))!;
 const bildeadresse = (b: string) => `../${b.replace(/^\//, '').split('/').map(encodeURIComponent).join('/')}`;
 const slug = (t: string) => t.toLowerCase().replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a').normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);

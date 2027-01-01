@@ -37,6 +37,7 @@ farger:
   - navn: Svart
     hex: "#1e1f1e"
 tilpasses: true
+pa_forsiden: true
 rekkefolge: 5.5
 ---
 Velg blant fareskilt og forbudsskilt, og se skiltet i 3D med en gang. Du kan også legge til et underskilt med din egen tekst, slik som på skiltene langs veien. Underskiltet kan sitte fast i skiltet eller være en egen del. Skiltet passer til hytta, garasjen, barnerommet eller som gave.
