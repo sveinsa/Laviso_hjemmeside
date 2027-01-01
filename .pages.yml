@@ -163,7 +163,7 @@ content:
       - { name: tittel, label: Navn på varen, type: string, required: true }
       - { name: pris, label: Pris i kroner, type: number, description: Totalpris uten frakt. Tomt felt viser «Pris etter avtale» og en knapp for å spørre. }
       - { name: kort, label: Kort beskrivelse, type: string, description: Vises under navnet i nettbutikken. }
-      - { name: kategorier, label: Kategorier, type: select, options: { multiple: true, values: [3D-kart, Puslespill, Spill, Premier og medaljer, Skilt, Print på bestilling, Gadgets, Nyttige ting, Unyttige ting, Brukt fotoutstyr] }, description: En kategori vises i nettbutikken når den har minst én vare. Varer i Brukt fotoutstyr finnes i ett eksemplar og merkes «Selges uten garanti». }
+      - { name: kategorier, label: Kategorier, type: select, options: { multiple: true, values: [3D-kart, Bilder til veggen, Puslespill, Spill, Premier og medaljer, Skilt, Print på bestilling, Gadgets, Nyttige ting, Unyttige ting, Brukt fotoutstyr] }, description: En kategori vises i nettbutikken når den har minst én vare. Varer i Brukt fotoutstyr finnes i ett eksemplar og merkes «Selges uten garanti». }
       - { name: bilder, label: Bilder, type: image, options: { multiple: true }, description: Det første bildet vises i nettbutikken. Liggende bilder passer best. }
       - { name: animasjon, label: Animasjon (GIF), type: image, description: Vises først på varesiden. Kortet i nettbutikken viser fortsatt det første stillbildet. }
       - { name: body, label: Beskrivelse, type: rich-text }
@@ -207,6 +207,8 @@ content:
       - { name: etter_bestilling, label: Beskjed etter bestilling, type: string, description: Står i prisberegningen og i ordrebekreftelsen. }
       - { name: garanti, label: Garanti, type: string, description: Står på varesiden og i ordrebekreftelsen. Vilkårene må si det samme. }
       - { name: utsnitt, label: Områdestørrelser i kartvelgeren (km), type: number, list: true }
+      - { name: farge_navn, label: Overskrift over fargevalget, type: string, description: "Tomt felt gir Farge. For bilder brukes Motiv." }
+      - { name: bildeplate, label: Bilde på plate, type: boolean, default: false, description: "Portoen regnes ut fra størrelsen, som skrives slik: 45 x 30 cm" }
       - name: farger
         label: Farger kunden kan velge
         type: object
@@ -215,6 +217,8 @@ content:
           - { name: navn, label: Navn, type: string, required: true }
           - { name: hex, label: Fargekode, type: string, required: true, description: "For eksempel #1c1c1c" }
           - { name: bilde, label: Bilde av varen i denne fargen, type: image, description: "Vises når kunden velger fargen. Brukes ikke for skilt." }
+          - { name: mini, label: Lite bilde på knappen, type: image, description: "Brukes i stedet for fargeprikken, for eksempel når kunden velger motiv." }
+          - { name: om, label: Kort om valget, type: text, description: "Vises under knappene når kunden velger dette." }
       - { name: lager, label: Lager - antall ved oppstart, type: number, description: Brukes bare første gang varen legges ut. Etterpå telles lageret ned av ordrene, og du retter tallet på laviso.no/ordrer. Tomt felt når varen lages på bestilling. }
       - { name: apner, label: Kan bestilles fra dato, type: date, description: "Varen vises, men kan ikke bestilles før denne dagen. Den åpner av seg selv. Tomt felt når varen er åpen." }
       - { name: apner_farger, label: Egen modell - flere farger fra dato, type: date }

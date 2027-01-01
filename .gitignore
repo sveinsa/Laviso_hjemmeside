@@ -9,3 +9,5 @@ coverage/
 .wrangler/
 .dev.vars*
 worker/data.json
+worker/pdf.json
+public/dokumenter/

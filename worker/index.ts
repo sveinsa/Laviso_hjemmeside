@@ -1,6 +1,7 @@
 // Butikkserver for laviso.no. Kjører på Cloudflare og svarer på /api/*.
 // Kunden velger varer på nettsiden, men pris og frakt regnes alltid ut her.
 import data from './data.json';
+import pdf from './pdf.json';
 import { betalingsvalg, egen, FAKTURAFRIST, finnValg, kapitler, kr, lagVare, lesEget, regnUt, selgerLinjer, type Betaling, type Levering, type Linje, tilOre, produksjon } from '../delt/butikk';
 import { BIT, type Modell } from '../delt/modell';
 import * as vipps from './vipps';
@@ -82,7 +83,8 @@ async function epost(env: Env, til: string, emne: string, tekst: string, nokkel:
 }
 
 const selger = () => selgerLinjer(butikk).join('\n');
-const vilkarstekst = () => kapitler.map(([id, navn]) => `${navn.toUpperCase()}\n${vilkar[id]}`).join('\n\n');
+/** Salgsvilkår og angreskjema, laget av scripts/lag-pdf.mjs når nettsiden bygges */
+const papirer = [{ filename: 'Salgsvilkår.pdf', content: pdf.salgsvilkar }, { filename: 'Angreskjema.pdf', content: pdf.angreskjema }];
 const varetekst = (o: Ordre) => [
   ...(JSON.parse(o.linjer) as Linje[]).map((l) => `${l.antall} x ${l.tittel}${l.valg ? `, ${l.valg}` : ''}: ${kr(l.sum)}${l.rabatt ? `\n    ${kr(l.ore)} per stk. etter ${l.rabatt} % mengderabatt` : ''}${l.notat ? `\n    ${l.notat}` : ''}${l.tilpasses ? '\n    Lages etter dine ønsker, uten angrerett' : ''}${l.info ? `\n    ${l.info}` : ''}`),
   summer(o),
@@ -108,7 +110,9 @@ async function ordreEpost(env: Env, o: Ordre) {
   const { results: skilt } = await env.DB.prepare('SELECT id, vare, utforming, fil, bilde FROM skilt WHERE ref = ?').bind(o.ref).all<{ id: string; vare: string; utforming: string; fil: string; bilde: string }>();
   const erModell = (s: { vare: string }) => !!varer.find((v) => v.id === s.vare)?.modell;
   const hei = `Hei ${k.navn}!\n\nTakk for bestillingen. ${vedHenting(o) ? `Du betaler ${kr(o.varesum)} når du henter.` : medFaktura(o) ? 'Du får faktura på SMS og e-post når varen sendes eller hentes.' : 'Beløpet er reservert i Vipps og trekkes når varen er sendt eller hentet.'}\n\nOrdre ${o.ref}`;
-  const slutt = `${adresse}\nHilsen\n${selger()}\n\nSALGSVILKÅR\n\nPARTER\nSelger er oppført over. Kjøper er den som har bestilt.\n\n${vilkarstekst()}`;
+  const uten = linjer.filter((l) => l.tilpasses).length;
+  const angre = uten === linjer.length ? 'Varene lages spesielt til deg, og har derfor ikke angrerett.' : `Du kan angre kjøpet i 14 dager fra dagen etter at du fikk varen.${uten ? ' Det gjelder ikke varene som lages spesielt til deg.' : ''} Send angreskjemaet, bruk «Angre et kjøp» i nettbutikken, eller svar på denne e-posten.`;
+  const slutt = `${adresse}\nAngrerett\n${angre}\n\nVedlagt\nSalgsvilkår, med informasjon om betaling, levering, angrerett, retur, reklamasjon og personvern\nAngreskjema, som du kan fylle ut på telefon eller pc\n\nTa vare på denne e-posten.\n\nHilsen\n${selger()}`;
   // Samme innhold som HTML, med bilde av hver vare. Skilt vises slik kunden utformet dem.
   const bilder: { filename: string; content: string; content_id: string }[] = [];
   const rader = linjer.map((l) => {
@@ -118,7 +122,7 @@ async function ordreEpost(env: Env, o: Ordre) {
     return `<tr><td style="padding:12px 16px 12px 0;vertical-align:top;border-top:1px solid #ddd">${src ? `<img src="${rens(src)}" width="${s ? 280 : 140}" alt="${rens(l.tittel)}" style="display:block;border-radius:6px;max-width:100%">` : ''}</td><td style="padding:12px 0;vertical-align:top;border-top:1px solid #ddd"><strong>${l.antall} × ${rens(l.tittel)}</strong>${l.valg ? `<br>${rens(l.valg)}` : ''}${l.rabatt ? `<br>${kr(l.ore)} per stk. etter ${l.rabatt} % mengderabatt` : ''}${l.notat ? `<br>${rens(l.notat)}` : ''}${l.tilpasses ? '<br>Lages etter dine ønsker, uten angrerett' : ''}${l.info ? `<br>${rens(l.info)}` : ''}<br>${kr(l.sum)}</td></tr>`;
   }).join('');
   const html = `<div style="font:16px/1.5 Arial,sans-serif;color:#222;max-width:640px">${avsnitt(hei)}<table style="border-collapse:collapse;width:100%">${rader}</table>${avsnitt(summer(o))}${avsnitt(slutt)}</div>`;
-  const kunde = await epost(env, k.epost, `Ordrebekreftelse ${o.ref}`, `${hei}\n${varetekst(o)}\n${slutt}`, `${o.ref}-kunde`, { html, ...(bilder.length && { attachments: bilder }) });
+  const kunde = await epost(env, k.epost, `Ordrebekreftelse ${o.ref}`, `${hei}\n${varetekst(o)}\n${slutt}`, `${o.ref}-kunde`, { html, attachments: [...bilder, ...papirer] });
   // Skilt ligger ved som 3MF, kartutsnitt som GeoJSON. Begge med bilde.
   const kart = skilt.filter((s) => s.bilde.startsWith('/9j/'));
   const modeller = skilt.filter(erModell), andre = skilt.filter((s) => !erModell(s));

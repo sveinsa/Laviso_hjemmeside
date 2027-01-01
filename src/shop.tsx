@@ -326,14 +326,15 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
           )}
           {v.farger.length > 0 && (
             <fieldset className="mt-6">
-              <legend className="font-semibold text-white">Farge</legend>
+              <legend className="font-semibold text-white">{v.fargeNavn}</legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {v.farger.map((f) => (
                   <label key={f.navn} className={`inline-flex items-center gap-2.5 rounded-md border px-3.5 py-2.5 cursor-pointer has-focus-visible:outline-2 outline-offset-2 outline-white ${f.navn === farge ? 'bg-white text-black border-white' : 'border-[#777b73] text-white'}`}>
-                    <input type="radio" name="farge" className="sr-only" checked={f.navn === farge} onChange={() => { setFarge(f.navn); setVist(0); setLagt(false); }} /><span aria-hidden="true" className="size-4 rounded-full border border-[#8d8f88]" style={{ background: f.hex }} />{f.navn}
+                    <input type="radio" name="farge" className="sr-only" checked={f.navn === farge} onChange={() => { setFarge(f.navn); setVist(0); setLagt(false); }} />{f.mini ? <img src={bilde(f.mini)} alt="" width={44} height={44} className="-my-1 -ml-1.5 size-11 rounded object-cover" /> : <span aria-hidden="true" className="size-4 rounded-full border border-[#8d8f88]" style={{ background: f.hex }} />}{f.navn}
                   </label>
                 ))}
               </div>
+              {(() => { const om = v.farger.find((f) => f.navn === farge)?.om; return om && <p className="mt-3" aria-live="polite">{om}</p>; })()}
             </fieldset>
           )}
           {v.sporsmal && (
@@ -441,7 +442,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
                     <a href={`#vare/${v.id}`} className="font-semibold text-lg leading-snug hover:underline underline-offset-4">{v.tittel}</a>
                     <span className="shrink-0">{l.feil.length ? '' : kr(l.varesum)}</span>
                   </div>
-                  {(b.valg || b.farge) && <p>{[b.valg, b.farge?.toLowerCase()].filter(Boolean).join(', ')}</p>}
+                  {(b.valg || b.farge) && <p>{[b.valg, v?.bildeplate ? b.farge : b.farge?.toLowerCase()].filter(Boolean).join(', ')}</p>}
                   {!!l.linjer[0]?.rabatt && <p>{kr(l.linjer[0].ore)} per stk., {l.linjer[0].rabatt} % mengderabatt</p>}
                   {egen(v) && l.linjer[0] && <p className="break-words">{l.linjer[0].notat}</p>}
                   {b.notat && <p className="break-words">{b.notat}</p>}
@@ -567,6 +568,7 @@ function Vilkar() {
       <Tilbake til={shop}>Nettbutikken</Tilbake>
       <h1 className="stor mt-6">Salgsvilkår</h1>
       <p className="mt-4 text-lg">Gjelder når du som forbruker handler i nettbutikken på laviso.no.</p>
+      <p className="mt-3"><a href={`${rot}dokumenter/salgsvilkar.pdf`} className="text-white underline underline-offset-4">Åpne vilkårene som PDF</a></p>
       <section className="mt-10">
         <h2 id="parter" className="text-white text-2xl">1. Parter</h2>
         <p className="mt-3">Selger er:</p>
@@ -578,6 +580,7 @@ function Vilkar() {
           <h2 id={id} className="text-white text-2xl">{i + 2}. {navn}</h2>
           <div className="mt-3"><Tekst html={vilkar[`${id}_html`] ?? ''} /></div>
           {id === 'angrerett' && <a href={`${shop}#angre`} className="knapp mt-5 ramme">Angre et kjøp</a>}
+          {id === 'angreskjema' && <a href={`${rot}dokumenter/angreskjema.pdf`} className="knapp mt-5 ramme">Åpne angreskjema (PDF)</a>}
         </section>
       ))}
     </div>

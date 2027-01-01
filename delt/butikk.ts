@@ -16,7 +16,9 @@ export interface Vare {
   /** Brukt vare: finnes i ett eksemplar og selges uten garanti */
   brukt: boolean;
   /** Varen utformes i skiltbyggeren */
-  skilt: boolean; farger: Farge[];
+  skilt: boolean; farger: Farge[]; /** Overskriften over fargevalget, for eksempel Motiv */ fargeNavn: string;
+  /** Bilde på plate. Pakken regnes ut fra størrelsen, og motivet er ikke et filament. */
+  bildeplate: boolean;
   /** Varen velges i fareskiltgeneratoren */
   fare: boolean;
   /** Første dag varen kan bestilles, norsk tid. Tomt når den er åpen. */
@@ -83,16 +85,17 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), tilleggTosidig: tilOre(r.tillegg_tosidig), tilleggRelieff: tilOre(r.tillegg_relieff), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
     skilt, kart: r.verktoy === 'kart', puslespill: r.verktoy === 'kart' && !!r.puslespill, fare: r.verktoy === 'fareskilt', modell: r.verktoy === 'modell', gram: tilOre(r.pris_gram), tilleggFarger: tilOre(r.tillegg_farger),
     rabatt: (Array.isArray(r.rabatt) ? r.rabatt : []).map((x) => ({ fra: Number(x?.fra), prosent: Number(x?.prosent) })).filter((x) => Number.isInteger(x.fra) && x.fra > 1 && x.prosent > 0 && x.prosent < 100).sort((a, b) => a.fra - b.fra),
+    fargeNavn: tekst(r.farge_navn) || 'Farge', bildeplate: !!r.bildeplate,
     apner: tilDato(r.apner), apnerFarger: tilDato(r.apner_farger),
     filament: (Array.isArray(r.filament) ? r.filament : []).map(tekst).filter(Boolean), ramme: !!r.ramme || (r.verktoy === 'kart' && !r.puslespill),
     pakke: [Number(r.pakke_lengde) || 30, Number(r.pakke_bredde) || 20, Number(r.pakke_hoyde) || 10, Number(r.pakke_vekt) || 1],
     utsnitt: (Array.isArray(r.utsnitt) ? r.utsnitt : []).map(Number).filter((x) => x >= 0.3 && x <= 100),
-    farger: (Array.isArray(r.farger) ? r.farger : []).map((f) => ({ navn: tekst(f?.navn), hex: tekst(f?.hex), ...(tekst(f?.bilde) && { bilde: tekst(f.bilde).replace(/^\//, '') }) })).filter((f) => f.navn && /^#[0-9a-f]{6}$/i.test(f.hex)),
+    farger: (Array.isArray(r.farger) ? r.farger : []).map((f) => ({ navn: tekst(f?.navn), hex: tekst(f?.hex), ...(tekst(f?.bilde) && { bilde: tekst(f.bilde).replace(/^\//, '') }), ...(tekst(f?.mini) && { mini: tekst(f.mini).replace(/^\//, '') }), ...(tekst(f?.om) && { om: tekst(f.om) }) })).filter((f) => f.navn && /^#[0-9a-f]{6}$/i.test(f.hex)),
   };
 }
 
 /** Rekkefølgen kategoriene vises i. Samme liste står i .pages.yml. */
-export const KATEGORIER = ['3D-kart', 'Puslespill', 'Spill', 'Premier og medaljer', 'Skilt', 'Print på bestilling', 'Gadgets', 'Nyttige ting', 'Unyttige ting', BRUKT];
+export const KATEGORIER = ['3D-kart', 'Bilder til veggen', 'Puslespill', 'Spill', 'Premier og medaljer', 'Skilt', 'Print på bestilling', 'Gadgets', 'Nyttige ting', 'Unyttige ting', BRUKT];
 
 const tilDato = (x: unknown) => String(x instanceof Date ? x.toISOString() : x ?? '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? '';
 /** Er åpningsdatoen fortsatt fram i tid? Regnes i norsk tid, så varene åpner ved midnatt. */
@@ -168,6 +171,8 @@ export function pakkeFor(v: Vare, valg?: string, modell?: Modell): Pakke {
   if (v.modell) return modell ? modellPakke(modell) : v.pakke;
   const s = v.fare ? fareMaal(valg ?? v.valg[0]?.navn) : null;
   if (s) return [s / 10 + 3, s / 10 + 3, 3, 0.05 + s * s * 0.000004];
+  const plate = v.bildeplate && (valg ?? v.valg[0]?.navn ?? '').match(/^(\d+) x (\d+) cm/);
+  if (plate) { const b = +plate[1], h = +plate[2]; return [b + 5, h + 5, 3, 0.3 + b * h * 0.0004 + (/veggfeste/.test(valg ?? '') ? 0.2 : 0)]; }
   const m = egen(v) ? lesMaal(valg ?? v.valg[0]?.navn ?? '') : null;
   if (!m) return v.pakke;
   // Kart opp til 24 cm pakkes så de går i Norgespakke liten, som er 25 cm bred
@@ -214,12 +219,12 @@ export function regnUt(bestilt: Bestilt[], levering: Levering, varer: Vare[], bu
     }
     // Ferdige varer i flere farger. Skilt og kart har sine egne fargevalg.
     const farge = egen(v) ? undefined : v.farger.find((f) => f.navn === b.farge);
-    if (!egen(v) && v.farger.length && !farge) { feil.push(`Velg farge for ${v.tittel}.`); continue; }
-    if (farge) filament = [farge.navn];
+    if (!egen(v) && v.farger.length && !farge) { feil.push(`Velg ${v.fargeNavn.toLowerCase()} for ${v.tittel}.`); continue; }
+    if (farge && !v.bildeplate) filament = [farge.navn];
     if (v.sporsmal && !notat) { feil.push(`Svar på «${v.sporsmal}» for ${v.tittel}.`); continue; }
     const ore = stykkpris(v, prisdeler(v, modell ? { modell } : b).reduce((s, [, o]) => s + o, 0), b.antall), rabatt = rabattFor(v, b.antall);
     pakker.push({ p: pakkeFor(v, valgt?.navn, modell), antall: modell ? modellKolli(modell) : b.antall });
-    linjer.push({ id: v.id, tittel: v.tittel, valg: [valgt?.navn, farge?.navn.toLowerCase()].filter(Boolean).join(', '), antall: b.antall, ore, ...(farge?.bilde && { bilde: farge.bilde }), sum: ore * b.antall, ...(rabatt && { rabatt }), notat: v.sporsmal || egen(v) ? notat : '', tilpasses: v.tilpasses, ...(filament.length && { filament, ...(v.ramme && { ramme: true }) }), ...(egen(v) && b.skiltId && { skiltId: b.skiltId }), ...((v.etter || v.garanti) && { info: [v.etter, v.garanti].filter(Boolean).join(' ') }) });
+    linjer.push({ id: v.id, tittel: v.tittel, valg: [valgt?.navn, v.bildeplate ? farge?.navn : farge?.navn.toLowerCase()].filter(Boolean).join(', '), antall: b.antall, ore, ...(farge?.bilde && { bilde: farge.bilde }), sum: ore * b.antall, ...(rabatt && { rabatt }), notat: v.sporsmal || egen(v) ? notat : '', tilpasses: v.tilpasses, ...(filament.length && { filament, ...(v.ramme && { ramme: true }) }), ...(egen(v) && b.skiltId && { skiltId: b.skiltId }), ...((v.etter || v.garanti) && { info: [v.etter, v.garanti].filter(Boolean).join(' ') }) });
   }
   const varesum = linjer.reduce((s, l) => s + l.sum, 0);
   const gratisFra = tilOre(butikk.gratis_frakt_fra);

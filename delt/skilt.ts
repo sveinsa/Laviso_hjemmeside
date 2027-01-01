@@ -1,5 +1,5 @@
 // Reglene for navneskilt. Brukes av skiltbyggeren og av serveren.
-export interface Farge { navn: string; hex: string; /** Bilde av en ferdig vare i denne fargen */ bilde?: string }
+export interface Farge { navn: string; hex: string; /** Bilde av en ferdig vare i denne fargen */ bilde?: string; /** Lite bilde på knappen i stedet for fargeprikken */ mini?: string; /** Kort om valget */ om?: string }
 export const FORMER = { rektangel: 'Avrundet', pille: 'Pille', oval: 'Oval' } as const;
 export const SKRIFTER = { moderne: 'Moderne', klassisk: 'Klassisk', rund: 'Rund', skraskrift: 'Skråskrift' } as const;
 export const FESTER = { skruer: 'Skruehull', tape: 'Spor til tape', ring: 'Hull til nøkkelring', uten: 'Uten hull' } as const;

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000",
-    "build": "node scripts/lag-varer.mjs && tsc --noEmit && tsc --noEmit -p worker && vite build && node scripts/krymp-bilder.mjs && cp dist/index.html dist/404.html",
+    "build": "node scripts/lag-varer.mjs && node scripts/lag-pdf.mjs && tsc --noEmit && tsc --noEmit -p worker && vite build && node scripts/krymp-bilder.mjs && cp dist/index.html dist/404.html",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -34,6 +34,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "marked": "^18.4.5",
     "opentype.js": "^2.0.2",
+    "pdf-lib": "^1.17.1",
     "sharp": "^0.35.6",
     "svgpath": "^2.8.0",
     "tailwindcss": "^4.3.5",
