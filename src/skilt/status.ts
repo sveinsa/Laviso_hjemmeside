@@ -45,11 +45,25 @@ export function lagPanel(s: Statusskilt, skrift: Skrift): Panel {
   return { bak, felt: [deler[0].felt, deler[1].felt], tekst: [deler[0].tekst, deler[1].tekst], hoyde, feil };
 }
 const avr = (c: CanvasRenderingContext2D, x: number, y: number, b: number, h: number, r: number) => { c.beginPath(); c.roundRect(x - b / 2, y - h / 2, b, h, r); };
-/** Tegner skiltet forfra. plass er hvor skyveren står, fra -1 (dekker venstre) til 1 (dekker høyre). cx, cy og k: midten og punkter per mm. */
+/** Dybden i mm: så langt står forsiden ut fra veggen øverst og nederst */
+const DYBDE = { skra: [6.6, 15.5], flat: [6.6, 6.6] } as const, SKYV = [-0.36, -0.46]; // hvor mye hver mm ut fra veggen flytter seg i bildet
+/** Tegner skiltet på veggen, sett litt fra høyre og nedenfra, så det synes om det er skrått eller flatt. plass er hvor skyveren står, fra -1 (dekker venstre) til 1 (dekker høyre). cx, cy og k: midten og punkter per mm. */
 export function tegnStatusskilt(c: CanvasRenderingContext2D, p: Panel, s: Statusskilt, hex: (navn: string) => string, plass: number, cx: number, cy: number, k: number) {
+  const [topp, bunn] = DYBDE[s.vinkel ?? 'skra'], dybde = (y: number) => topp + ((bunn - topp) * (y + 17)) / 34, kant = avrundet(104, 34, 8);
+  const ut = ([x, y]: P, d: number): P => [cx + (x + SKYV[0] * d - (SKYV[0] * (topp + bunn)) / 4) * k, cy + (y + SKYV[1] * d - (SKYV[1] * (topp + bunn)) / 4) * k];
+  const sti = (q: P[]) => { c.beginPath(); q.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); };
+  // Skyggen på veggen
+  c.save(); c.shadowColor = 'rgba(0,0,0,.42)'; c.shadowBlur = (bunn * 0.7 + 1) * k; c.shadowOffsetX = bunn * 0.28 * k; c.shadowOffsetY = bunn * 0.4 * k; c.fillStyle = '#5d6165'; sti(kant.map((q) => ut(q, 0))); c.fill(); c.restore();
+  // Sidene, fra veggen og ut til forsiden. Lyset kommer ovenfra.
+  const sider = kant.map((a, i) => { const b = kant[(i + 1) % kant.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n: P = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; return { a, b, n, mot: -(n[0] * SKYV[0] + n[1] * SKYV[1]) }; }).filter((x) => x.mot > 0).sort((x, y) => x.mot - y.mot);
+  for (const { a, b, n } of sider) { const g = Math.round(118 - 34 * n[1] + 6 * n[0]); c.fillStyle = c.strokeStyle = `rgb(${g},${g + 4},${g + 8})`; c.lineWidth = 0.15 * k; sti([ut(a, 0), ut(b, 0), ut(b, dybde(b[1])), ut(a, dybde(a[1]))]); c.fill(); c.stroke(); }
+  // Forsiden heller, så den øvre og nedre kanten forskyves ulikt
+  const h = (bunn - topp) / 34, m = ut([0, 0], dybde(0));
+  c.save(); c.transform(1, 0, SKYV[0] * h, 1 + SKYV[1] * h, m[0], m[1]); forsiden(c, p, s, hex, plass, k); c.restore();
+}
+function forsiden(c: CanvasRenderingContext2D, p: Panel, s: Statusskilt, hex: (navn: string) => string, plass: number, k: number) {
   const flater = (f: Flate[], farge: string) => { c.fillStyle = farge; c.beginPath(); for (const x of f) for (const q of [x.ytre, ...x.hull]) { q.forEach(([a, b], i) => (i ? c.lineTo(a, b) : c.moveTo(a, b))); c.closePath(); } c.fill('evenodd'); };
-  c.save(); c.translate(cx, cy); c.scale(k, k);
-  c.save(); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 5 * k; c.shadowOffsetX = 1.2 * k; c.shadowOffsetY = 2.4 * k; c.fillStyle = '#7d8186'; avr(c, 0, 0, 104, 34, 8); c.fill(); c.restore();
+  c.save(); c.scale(k, k);
   const g = c.createLinearGradient(0, -17, 0, 17); g.addColorStop(0, '#b4b8bb'); g.addColorStop(0.5, '#7f8388'); g.addColorStop(1, '#5f6367');
   c.fillStyle = g; avr(c, 0, 0, 104, 34, 8); c.fill(); c.fillStyle = '#8d9196'; avr(c, 0, 0, 101.6, 31.6, 6.9); c.fill();
   c.save(); avr(c, 0, 0, 93.7, 25, 4); c.clip();

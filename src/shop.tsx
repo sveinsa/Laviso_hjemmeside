@@ -332,10 +332,11 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
   const [farge, setFarge] = useState(v.farger[0]?.navn ?? '');
   const valgtFarge = v.farger.find((f) => f.navn === farge), fargebilde = valgtFarge?.bilde;
   const grunn = fargebilde ? [fargebilde, ...(valgtFarge?.motiv ? [valgtFarge.motiv] : []), ...v.bilder.filter((b) => !v.farger.some((f) => f.bilde === b))] : v.bilder;
-  const bilder = v.animasjon && !matchMedia('(prefers-reduced-motion: reduce)').matches ? [v.animasjon, ...grunn] : grunn;
+  // Den som har bedt om mindre bevegelse, får stillbildet med samme navn
+  const rolig = matchMedia('(prefers-reduced-motion: reduce)').matches, still = (b: string) => (rolig ? b.replace(/(-film-.*)\.webp$/, '$1.jpg') : b), bilder = (v.animasjon ? [v.animasjon, ...grunn] : grunn).map(still);
   const utgave = v.valg.find((x) => x.navn === valg), pris = utgave?.ore ?? v.ore, paa = v.valg.some((x) => x.lager !== undefined) ? utgave?.lager ?? null : v.lager;
   /** Har utgaven sitt eget bilde, vises det. Går kunden tilbake, vises det første bildet igjen. */
-  const velg = (navn: string) => { const b = v.valg.find((x) => x.navn === navn)?.bilde; setValg(navn); setLagt(false); if (b && bilder.includes(b)) setVist(bilder.indexOf(b)); else if (utgave?.bilde && navn !== valg) setVist(0); };
+  const velg = (navn: string) => { const b = still(v.valg.find((x) => x.navn === navn)?.bilde ?? ''); setValg(navn); setLagt(false); if (b && bilder.includes(b)) setVist(bilder.indexOf(b)); else if (utgave?.bilde && navn !== valg) setVist(0); };
   // Lignende varer: samme kategori først. Brukt utstyr vises bare sammen med brukt utstyr.
   const lik = (x: Vare) => Number(x.kategorier.some((k) => v.kategorier.includes(k)));
   const andre = liste.filter((x) => x.id !== v.id && !x.utgaveAv && x.id !== v.utgaveAv && x.brukt === v.brukt && !x.utsolgt).sort((a, b) => lik(b) - lik(a)).slice(0, 4);
@@ -432,6 +433,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
               <textarea name="notat" required maxLength={500} rows={3} onChange={() => setLagt(false)} className={`${felt} mt-2 font-normal`} />
             </label>
           )}
+          {paa === null && kanKjopes(v) && v.valg.some((x) => x.lager !== undefined) && <p className="mt-6 text-white" aria-live="polite">Lages på bestilling</p>}
           {paa !== null && kanKjopes(v) && <p className="mt-6 text-white" aria-live="polite">{lagertekst(paa, antall)}</p>}
           {kanKjopes(v) && venter(v.apner) ? <p className="mt-6 rounded-md bg-[#33372f] px-5 py-3.5 text-white">Kan bestilles fra {apningsdag(v.apner)}.</p> : kanKjopes(v) ? (
             <div className="mt-5 flex flex-wrap items-center gap-4">

@@ -212,8 +212,8 @@ export function porto(varer: { p: Pakke; antall: number }[], verdi: number, buti
 /** Porto for én vare alene */
 export const portoFor = (v: Vare, butikk: Record<string, any>, valg?: string, ore = finnValg(v, valg)?.ore ?? fraPris(v), modell?: Modell) => porto([{ p: pakkeFor(v, valg, modell), antall: modell ? modellKolli(modell) : 1 }], ore, butikk);
 /** Navnet på lagerbeholdningen til en utgave. Har utgavene hvert sitt lager, står størrelsen i navnet: bymarka-i-ramme.16-16-cm */
-export const lagerId = (v: Vare, valg?: string) => (v.valg.some((x) => x.navn === valg && x.lager !== undefined) ? `${v.id}.${valg!.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : v.lager !== null ? v.id : '');
-const delnavn = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const lagerId = (v: Vare, valg?: string) => (v.valg.some((x) => x.navn === valg && x.lager !== undefined) ? `${v.id}.${delnavn(valg!)}` : v.lager !== null ? v.id : '');
+const delnavn = (s: string) => s.toLowerCase().replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 /** Filene som trengs for å printe en vare. Eieren laster dem opp på ordresiden, og de legges ved når noen bestiller. Nettsiden viser dem aldri. */
 export const printfiler = (v: Vare): { id: string; tittel: string }[] => (v.brukt || v.bildeplate || !kanKjopes(v) ? [] : v.status ? [{ id: `${v.id}.skra`, tittel: `${v.tittel}, grå deler, skrå` }, { id: `${v.id}.flat`, tittel: `${v.tittel}, grå deler, flat` }] : egen(v) ? [] : v.valg.length ? v.valg.map((x) => ({ id: `${v.id}.${delnavn(x.navn)}`, tittel: `${v.tittel}, ${x.navn}` })) : [{ id: v.id, tittel: v.tittel }]);
 /** Filen til den utgaven kunden valgte. valg kan ha farge bak seg: «31,8 mm, grå» */

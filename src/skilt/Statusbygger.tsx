@@ -10,8 +10,10 @@ import { lagPanel, MINSTE_BOKSTAV, tegnStatusskilt, type Panel } from './status'
 
 const hexFra = (v: Vare) => (n: string) => v.farger.find((f) => f.navn === n)?.hex ?? (n === 'Svart' ? '#1e1f1e' : '#f4f3ef');
 function bakgrunn(l: HTMLCanvasElement) { const c = l.getContext('2d')!, g = c.createLinearGradient(0, 0, l.width, l.height); g.addColorStop(0, '#eceae6'); g.addColorStop(1, '#cfccc5'); c.fillStyle = g; c.fillRect(0, 0, l.width, l.height); return c; }
+/** Skriver om skiltet er skrått eller flatt */
+function merkelapp(c: CanvasRenderingContext2D, s: Statusskilt, b: number) { c.save(); c.fillStyle = '#33362f'; c.font = `600 ${Math.max(15, b * 0.026)}px "Hanken Grotesk Variable", sans-serif`; c.textBaseline = 'top'; c.fillText(s.vinkel === 'flat' ? 'Flat' : 'Skrå, 15 grader', b * 0.022, b * 0.018); c.restore(); }
 /** Begge stillingene under hverandre */
-function tegnBegge(l: HTMLCanvasElement, v: Vare, p: Panel, s: Statusskilt) { const c = bakgrunn(l), k = Math.min(l.width / 118, l.height / 92); [1, -1].forEach((x, i) => tegnStatusskilt(c, p, s, hexFra(v), x, l.width / 2, l.height / 2 + (i ? 1 : -1) * 21.5 * k, k)); }
+function tegnBegge(l: HTMLCanvasElement, v: Vare, p: Panel, s: Statusskilt) { const c = bakgrunn(l), k = Math.min(l.width / 120, l.height / 96); [1, -1].forEach((x, i) => tegnStatusskilt(c, p, s, hexFra(v), x, l.width / 2, l.height / 2 + (i ? 1 : -1) * 22.5 * k, k)); merkelapp(c, s, l.width); }
 async function les(v: Vare, b: Bestilt) { const s = lesStatus(b.skilt, v.farger); if (typeof s === 'string') throw new Error(s); return { s, p: lagPanel(s, await lastSkrift('rund')) }; }
 
 export function Statusbilde({ v, b }: { v: Vare; b: Bestilt }) {
@@ -51,8 +53,8 @@ export default function Statusbygger({ v, leggI, utgaver }: { v: Vare; leggI: (b
   const sett = (i: 0 | 1, d: { tekst?: string; bakgrunn?: string }) => { const b = <T,>(l: [T, T], x: T | undefined): [T, T] => (x === undefined ? l : i ? [l[0], x] : [x, l[1]]); setS((x) => ({ ...x, tekst: b(x.tekst, d.tekst), bakgrunn: b(x.bakgrunn, d.bakgrunn) })); setViser(i); setLagt(false); };
 
   useEffect(() => { lastSkrift('rund').then(setSkrift).catch(() => {}); }, []);
-  tegn.current = () => { const l = lerret.current; if (!l || !panel) return; const c = bakgrunn(l); tegnStatusskilt(c, panel, s, hexFra(v), plass.current, l.width / 2, l.height / 2, l.width / 116); };
-  useEffect(() => { const l = lerret.current!; l.width = 1400; l.height = 620; tegn.current(); }, [panel]);
+  tegn.current = () => { const l = lerret.current; if (!l || !panel) return; const c = bakgrunn(l); tegnStatusskilt(c, panel, s, hexFra(v), plass.current, l.width / 2, l.height * 0.52, l.width / 122); merkelapp(c, s, l.width); };
+  useEffect(() => { const l = lerret.current!; l.width = 1400; l.height = 680; tegn.current(); }, [panel]);
   useEffect(() => {
     // Skyveren glir bort til den andre siden
     const til = viser ? -1 : 1, fra = plass.current, rolig = matchMedia('(prefers-reduced-motion: reduce)').matches; let id = 0, start = 0;
@@ -60,7 +62,7 @@ export default function Statusbygger({ v, leggI, utgaver }: { v: Vare; leggI: (b
     const steg = (t: number) => { start ||= t; const a = rolig ? 1 : Math.min(1, (t - start) / 320), m = 1 - (1 - a) ** 3; plass.current = fra + (til - fra) * m; tegn.current(); if (a < 1) id = requestAnimationFrame(steg); };
     id = requestAnimationFrame(steg); return () => cancelAnimationFrame(id);
   }, [viser]);
-  const perMm = () => (lerret.current!.getBoundingClientRect().width / 116) * 22.85;
+  const perMm = () => (lerret.current!.getBoundingClientRect().width / 122) * 22.85;
   const ned = (e: Peker<HTMLCanvasElement>) => { e.currentTarget.setPointerCapture(e.pointerId); drar.current = { x: e.clientX, fra: plass.current, flyttet: false }; };
   const flytt = (e: Peker) => { const d = drar.current; if (!d) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 4) d.flyttet = true; if (d.flyttet) { plass.current = Math.max(-1, Math.min(1, d.fra + dx / perMm())); tegn.current(); } };
   const opp = () => {
@@ -74,7 +76,7 @@ export default function Statusbygger({ v, leggI, utgaver }: { v: Vare; leggI: (b
   return (
     <div className="mt-6 grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-x-16 gap-y-6 items-start">
       <div className="min-w-0 sticky top-16 lg:top-24 z-10 -mx-5 md:mx-0 bg-[#1b1d1a] px-5 md:px-0 py-3 lg:py-0">
-        <canvas ref={lerret} onPointerDown={ned} onPointerMove={flytt} onPointerUp={opp} onPointerCancel={opp} role="img" aria-label={`Statusskiltet viser ${s.tekst[viser].replace(/\n/g, ' ') || 'ingen tekst'}`} className="block w-full aspect-[1400/620] touch-pan-y cursor-pointer select-none rounded-md bg-[#dddad4]" />
+        <canvas ref={lerret} onPointerDown={ned} onPointerMove={flytt} onPointerUp={opp} onPointerCancel={opp} role="img" aria-label={`${s.vinkel === 'flat' ? 'Flatt' : 'Skrått'} statusskilt som viser ${s.tekst[viser].replace(/\n/g, ' ') || 'ingen tekst'}`} className="block w-full aspect-[1400/680] touch-pan-y cursor-pointer select-none rounded-md bg-[#dddad4]" />
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 text-[15px]">
           <button type="button" onClick={() => setViser(viser ? 0 : 1)} className="min-h-10 cursor-pointer rounded-full border border-[#777b73] px-4 text-white hover:border-white">Skyv til den andre siden</button>
           <span>10,4 × 3,4 cm</span>

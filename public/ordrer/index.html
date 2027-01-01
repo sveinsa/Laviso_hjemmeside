@@ -26,7 +26,7 @@ async function api(sti,kropp){const s=await fetch('../api/admin/'+sti,{method:kr
   const d=await s.json().catch(()=>null);if(!s.ok||!d)throw Error(d?.feil||'Butikkserveren svarer ikke her.');return d}
 const el=(t,tekst,k)=>{const e=document.createElement(t);if(tekst!=null)e.textContent=tekst;if(k)e.className=k;return e};
 function knapp(tekst,gjor,p){const b=el('button',tekst,p?'p':'');b.onclick=async()=>{b.disabled=true;$('m').textContent='';try{const r=await gjor();if(r){await last();$('m').textContent='Utført.'+(r.sendt===false?' Kunden fikk ikke e-post, så gi beskjed selv.':'')}}catch(e){$('m').textContent=e.message;scrollTo(0,0)}b.disabled=false};return b}
-const norm=s=>s.toLowerCase().replace(/\.3mf$/,'').replace(/ \(\d+\)$/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const norm=s=>s.normalize('NFC').toLowerCase().replace(/æ/g,'ae').replace(/ø/g,'o').replace(/å/g,'a').replace(/\.3mf$/,'').replace(/ \(\d+\)$/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 async function lastOpp(id,f){if(f.size>8e6)throw Error('Filen er for stor. Den kan være på inntil 8 MB.');const d=new Uint8Array(await f.arrayBuffer()),B=1047000,n=Math.ceil(d.length/B)||1;
   for(let i=0;i<n;i++){const s=d.subarray(i*B,(i+1)*B);let t='';for(let j=0;j<s.length;j+=8192)t+=String.fromCharCode(...s.subarray(j,j+8192));await api(`printfil/${id}/${i}`,{navn:f.name,biter:n,data:btoa(t)})}}
 async function last(){const d=await api('ordrer');$('inn').hidden=true;const ut=$('ut');ut.replaceChildren();
