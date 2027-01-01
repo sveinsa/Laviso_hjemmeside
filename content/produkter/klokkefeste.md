@@ -5,8 +5,25 @@ rabatt:
   - fra: 4
     prosent: 10
 kort: Klips det på styret, og ha kart, fart og puls rett foran deg
-filament:
-  - Rød
+farger:
+  - navn: Rød
+    hex: "#c42a1f"
+    bilde: bilder/butikk/klokkefeste.jpg
+  - navn: Svart
+    hex: "#2a2b2a"
+    bilde: bilder/butikk/klokkefeste-svart.jpg
+  - navn: Grå
+    hex: "#8c9094"
+    bilde: bilder/butikk/klokkefeste-gra.jpg
+  - navn: Hvit
+    hex: "#f4f3ef"
+    bilde: bilder/butikk/klokkefeste-hvit.jpg
+  - navn: Blå
+    hex: "#1f5fae"
+    bilde: bilder/butikk/klokkefeste-bla.jpg
+  - navn: Gul
+    hex: "#f0c81d"
+    bilde: bilder/butikk/klokkefeste-gul.jpg
 kategorier:
   - Nyttige ting
 bilder:
@@ -34,6 +51,7 @@ Slipp å vri på håndleddet for å se kartet, farten eller pulsen. Klips festet
 
 - De buede leppene fjærer og leder styret inn. Du trykker festet på, uten skruer og verktøy.
 - Klokkereima går rundt både festet og styret, og holder klipsen lukket.
+- Små kanter på hver side hindrer at reima glir ut.
 - Vri festet på styret til du får riktig vinkel på skjermen.
 - Flaten er svakt buet innover, så det er plass til sensoren under klokka.
 
@@ -48,10 +66,10 @@ Mål diameteren der klokka skal sitte. Er du usikker, måler du med skyvelære.
 
 **Klokka di**
 
-Passer til klokker med vanlig reim. Reima må nå rundt 16 til 18 cm, avhengig av størrelsen på festet.
+Passer til klokker med reim som er opptil 26 mm bred. Reima må nå rundt 16 til 18 cm, avhengig av størrelsen på festet.
 
 **Materiale**
 
-Printet i rød PLA, i ett stykke. Kontroller at reima er stram før du sykler. Ikke la festet ligge i en varm bil, for varme gjør plasten myk.
+Printet i PLA, i ett stykke og i fargen du velger. Kontroller at reima er stram før du sykler. Ikke la festet ligge i en varm bil, for varme gjør plasten myk.
 
-Eget design. Bildene av det røde festet er tegninger. De to turbildene viser klokke på styret med et annet feste.
+Eget design. Bildene av festet er tegninger, så fargen kan avvike litt. De to turbildene viser klokke på styret med et annet feste.

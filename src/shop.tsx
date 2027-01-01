@@ -245,7 +245,10 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
   const [antall, setAntall] = useState(1);
   const [lagt, setLagt] = useState(false);
   // Animasjonen kommer først, men ikke hos dem som har bedt om mindre bevegelse
-  const bilder = v.animasjon && !matchMedia('(prefers-reduced-motion: reduce)').matches ? [v.animasjon, ...v.bilder] : v.bilder;
+  const [farge, setFarge] = useState(v.farger[0]?.navn ?? '');
+  const fargebilde = v.farger.find((f) => f.navn === farge)?.bilde;
+  const grunn = fargebilde ? [fargebilde, ...v.bilder.filter((b) => !v.farger.some((f) => f.bilde === b))] : v.bilder;
+  const bilder = v.animasjon && !matchMedia('(prefers-reduced-motion: reduce)').matches ? [v.animasjon, ...grunn] : grunn;
   const pris = v.valg.find((x) => x.navn === valg)?.ore ?? v.ore;
   // Lignende varer: samme kategori først. Brukt utstyr vises bare sammen med brukt utstyr.
   const lik = (x: Vare) => Number(x.kategorier.some((k) => v.kategorier.includes(k)));
@@ -253,7 +256,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const notat = String(new FormData(e.currentTarget).get('notat') ?? '').trim();
-    leggI({ id: v.id, antall, ...(valg && { valg }), ...(notat && { notat }) });
+    leggI({ id: v.id, antall, ...(valg && { valg }), ...(farge && { farge }), ...(notat && { notat }) });
     setLagt(true);
   };
   return (
@@ -313,6 +316,18 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
                 {v.valg.map((x) => (
                   <label key={x.navn} className={`rounded-md border px-4 py-2.5 cursor-pointer has-focus-visible:outline-2 outline-offset-2 outline-white ${x.navn === valg ? 'bg-white text-black border-white' : 'border-[#777b73] text-white'}`}>
                     <input type="radio" name="valg" className="sr-only" checked={x.navn === valg} onChange={() => { setValg(x.navn); setLagt(false); }} />{x.navn}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {v.farger.length > 0 && (
+            <fieldset className="mt-6">
+              <legend className="font-semibold text-white">Farge</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {v.farger.map((f) => (
+                  <label key={f.navn} className={`inline-flex items-center gap-2.5 rounded-md border px-3.5 py-2.5 cursor-pointer has-focus-visible:outline-2 outline-offset-2 outline-white ${f.navn === farge ? 'bg-white text-black border-white' : 'border-[#777b73] text-white'}`}>
+                    <input type="radio" name="farge" className="sr-only" checked={f.navn === farge} onChange={() => { setFarge(f.navn); setVist(0); setLagt(false); }} /><span aria-hidden="true" className="size-4 rounded-full border border-[#8d8f88]" style={{ background: f.hex }} />{f.navn}
                   </label>
                 ))}
               </div>
@@ -413,13 +428,13 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
             const l = regnUt([b], levering, varer, butikk);
             return (
               <li key={i} className={`py-5 ${strek} grid grid-cols-[88px_1fr] sm:grid-cols-[120px_1fr] gap-x-5`}>
-                {egen(v) ? <Suspense fallback={<span />}>{v.modell ? <Modellbilde v={v} b={b} /> : v.kart ? <Kartbilde v={v} b={b} /> : v.fare ? <Farebilde v={v} b={b} /> : <Skiltbilde v={v} b={b} />}</Suspense> : <img src={bilde(v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#282b26]" />}
+                {egen(v) ? <Suspense fallback={<span />}>{v.modell ? <Modellbilde v={v} b={b} /> : v.kart ? <Kartbilde v={v} b={b} /> : v.fare ? <Farebilde v={v} b={b} /> : <Skiltbilde v={v} b={b} />}</Suspense> : <img src={bilde(l.linjer[0]?.bilde ?? v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#282b26]" />}
                 <div>
                   <div className="flex items-start justify-between gap-3 text-white">
                     <a href={`#vare/${v.id}`} className="font-semibold text-lg leading-snug hover:underline underline-offset-4">{v.tittel}</a>
                     <span className="shrink-0">{l.feil.length ? '' : kr(l.varesum)}</span>
                   </div>
-                  {b.valg && <p>{b.valg}</p>}
+                  {(b.valg || b.farge) && <p>{[b.valg, b.farge?.toLowerCase()].filter(Boolean).join(', ')}</p>}
                   {!!l.linjer[0]?.rabatt && <p>{kr(l.linjer[0].ore)} per stk., {l.linjer[0].rabatt} % mengderabatt</p>}
                   {egen(v) && l.linjer[0] && <p className="break-words">{l.linjer[0].notat}</p>}
                   {b.notat && <p className="break-words">{b.notat}</p>}
@@ -626,7 +641,7 @@ function Butikk() {
   }, [ute]);
   const sett = (k: Bestilt[], l: Levering = levering) => { lager.skriv({ kurv: k, levering: l }); setKurv({ kurv: k, levering: l }); };
   const leggI = (b: Bestilt) => {
-    const i = kurv.findIndex((x) => x.id === b.id && x.valg === b.valg && x.notat === b.notat && JSON.stringify([x.skilt, x.utsnitt, x.modell, x.filId]) === JSON.stringify([b.skilt, b.utsnitt, b.modell, b.filId]));
+    const i = kurv.findIndex((x) => x.id === b.id && x.valg === b.valg && x.farge === b.farge && x.notat === b.notat && JSON.stringify([x.skilt, x.utsnitt, x.modell, x.filId]) === JSON.stringify([b.skilt, b.utsnitt, b.modell, b.filId]));
     sett(i < 0 ? [...kurv, b] : kurv.map((x, j) => (j === i ? { ...x, antall: Math.min(maksAntall(varer.find((v) => v.id === b.id)!), x.antall + b.antall) } : x)));
   };
   const antall = kurv.reduce((s, b) => s + b.antall, 0);

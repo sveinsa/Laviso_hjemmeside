@@ -104,7 +104,7 @@ async function ordreEpost(env: Env, o: Ordre) {
   const rader = linjer.map((l) => {
     const s = skilt.find((x) => x.id === l.skiltId && x.bilde), vare = varer.find((v) => v.id === l.id);
     if (s) bilder.push({ filename: `${s.vare}-${bilder.length + 1}.${s.bilde.startsWith('/9j/') ? 'jpg' : 'png'}`, content: s.bilde, content_id: `bilde-${bilder.length + 1}` });
-    const src = s ? `cid:bilde-${bilder.length}` : vare?.bilder[0] ? `${env.NETTSTED || 'https://laviso.no'}/${vare.bilder[0]}` : '';
+    const src = s ? `cid:bilde-${bilder.length}` : (l.bilde ?? vare?.bilder[0]) ? `${env.NETTSTED || 'https://laviso.no'}/${l.bilde ?? vare!.bilder[0]}` : '';
     return `<tr><td style="padding:12px 16px 12px 0;vertical-align:top;border-top:1px solid #ddd">${src ? `<img src="${rens(src)}" width="${s ? 280 : 140}" alt="${rens(l.tittel)}" style="display:block;border-radius:6px;max-width:100%">` : ''}</td><td style="padding:12px 0;vertical-align:top;border-top:1px solid #ddd"><strong>${l.antall} × ${rens(l.tittel)}</strong>${l.valg ? `<br>${rens(l.valg)}` : ''}${l.rabatt ? `<br>${kr(l.ore)} per stk. etter ${l.rabatt} % mengderabatt` : ''}${l.notat ? `<br>${rens(l.notat)}` : ''}${l.tilpasses ? '<br>Lages etter dine ønsker, uten angrerett' : ''}${l.info ? `<br>${rens(l.info)}` : ''}<br>${kr(l.sum)}</td></tr>`;
   }).join('');
   const html = `<div style="font:16px/1.5 Arial,sans-serif;color:#222;max-width:640px">${avsnitt(hei)}<table style="border-collapse:collapse;width:100%">${rader}</table>${avsnitt(summer(o))}${avsnitt(slutt)}</div>`;
