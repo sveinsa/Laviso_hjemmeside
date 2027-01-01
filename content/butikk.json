@@ -20,7 +20,7 @@
   "betal_faktura": true,
   "betal_faktura_tekst": "Du får fakturaen på SMS og e-post når varen sendes eller hentes. Betalingsfristen er 14 dager.",
   "betal_henting": true,
-  "betal_henting_tilpasset": false,
+  "betal_henting_tilpasset": true,
   "betal_henting_tekst": "Betalingen skjer med Vipps på stedet.",
   "mva": 0,
   "selger": "Sæterbø Foto & Print",

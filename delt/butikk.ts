@@ -51,7 +51,7 @@ export function betalingsvalg(levering: Levering, varer: Vare[], butikk: Record<
   const ut: Betalingsvalg[] = [];
   if (butikk.betal_faktura) ut.push({ id: 'faktura', navn: 'Faktura på SMS', om: butikk.betal_faktura_tekst || '' });
   if (butikk.betal_henting) {
-    const nei = !butikk.betal_henting_tilpasset && varer.some((v) => v.tilpasses) ? 'Gjelder ikke varer som lages spesielt til deg.' : levering !== 'henting' ? 'Velg henting over for å betale når du henter.' : '';
+    const nei = !butikk.betal_henting_tilpasset && varer.some((v) => v.tilpasses) ? 'Kan ikke velges for varene i denne handlekurven.' : levering !== 'henting' ? 'Velg henting over for å betale når du henter.' : '';
     ut.push({ id: 'henting', navn: 'Betal når du henter', om: nei || butikk.betal_henting_tekst || '', ...(nei && { av: true }) });
   }
   const v: Betalingsvalg = vipps ? { id: 'vipps', navn: 'Vipps', om: 'Beløpet reserveres nå, og trekkes når varen er sendt eller hentet.' } : { id: 'vipps', navn: 'Vipps (kommer)', om: 'Du kan betale med Vipps om få dager.', av: true };
