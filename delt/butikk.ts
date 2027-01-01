@@ -3,7 +3,7 @@
 import { beskrivUtsnitt, KARTFILAMENT, gyldigKart, kartmaal, lesUtsnitt, plater, type Karttype, type Utsnitt } from './kart';
 import { beskrivFare, erBla, fareMaal, FOR_HOYT, FOR_LITE, forHoyt, forLite, lesFare, type Fareskilt } from './fareskilt';
 import { beskrivModell, FLERE, lesModell, modellKolli, modellPakke, type Modell } from './modell';
-import { beskriv, gyldigMaal, lesMaal, lesUtforming, skiltmaal, skiltPris, type Farge, type Utforming } from './skilt';
+import { beskriv, gyldigMaal, lesMaal, lesUtforming, RING_STOR, ringPasser, skiltmaal, skiltPris, type Farge, type Utforming } from './skilt';
 
 export type Pakke = [number, number, number, number];
 export interface Valg { navn: string; ore: number }
@@ -114,11 +114,12 @@ export const stykkpris = (v: Vare, ore: number, antall: number) => { const p = r
 
 /** Det kunden har laget i skiltbyggeren eller kartvelgeren, kontrollert. Gir en feilmelding hvis noe ikke stemmer. */
 export function lesEget(v: Vare, b: { valg?: string; skilt?: unknown; utsnitt?: unknown; modell?: unknown }): { data: Utforming | Utsnitt | Fareskilt | Modell; notat: string } | string {
-  if (v.fare) { const mm = fareMaal(b.valg), f = mm ? lesFare(b.skilt) : `Velg størrelse for ${v.tittel}.`; return typeof f === 'string' ? f : forHoyt(mm!, f) ? FOR_HOYT : forLite(mm!, f) ? FOR_LITE : { data: f, notat: beskrivFare(f) }; }
+  if (v.fare) { const mm = fareMaal(b.valg), f = mm ? lesFare(b.skilt) : `Velg størrelse for ${v.tittel}.`; return typeof f === 'string' ? f : forHoyt(mm!, f) ? FOR_HOYT : forLite(mm!, f) ? FOR_LITE : mm! >= 80 && f.feste === 'ring' ? RING_STOR : { data: f, notat: beskrivFare(f) }; }
   if (v.modell) { const m = lesModell(b.modell, v.farger); return typeof m === 'string' ? m : { data: m, notat: beskrivModell(m) }; }
   if (!lesMaal(b.valg ?? '')) return `Velg størrelse for ${v.tittel}.`;
   if (v.kart) { const u = lesUtsnitt(b.utsnitt, v.utsnitt, v.karttype, lesMaal(b.valg ?? ''), v.puslespill); return typeof u === 'string' ? u : { data: u, notat: beskrivUtsnitt(u) }; }
   const s = lesUtforming(b.skilt, v.farger);
+  if (typeof s !== 'string' && s.feste === 'ring' && !ringPasser(lesMaal(b.valg ?? '')!)) return RING_STOR;
   return typeof s === 'string' ? s : { data: s, notat: beskriv(s) };
 }
 /** Filamentene i det kunden har laget */

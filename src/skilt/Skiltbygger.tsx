@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useRef, useState, type FormEvent } from 'r
 import { somPng } from './png';
 import { Camera, Plus, Upload, X } from 'lucide-react';
 import { finnValg, prisdeler, portoFor, regnUt, type Bestilt, type Vare } from '../../delt/butikk';
-import { FESTER, FORMER, gyldigMaal, KUNST, lesMaal, lesUtforming, MAKS_LINJER, MAKS_MAAL, MAKS_TEGN, MIN_B, MIN_H, PLASSER, SKRIFTER, skiltmaal, STILER, utenVeggfeste, type Utforming } from '../../delt/skilt';
+import { FESTER, FORMER, gyldigMaal, KUNST, lesMaal, lesUtforming, MAKS_LINJER, MAKS_MAAL, MAKS_TEGN, MIN_B, MIN_H, PLASSER, ringPasser, SKRIFTER, skiltmaal, STILER, utenVeggfeste, type Utforming } from '../../delt/skilt';
 import { butikk } from '../innhold';
 import { Prisboks } from '../Prisboks';
 import { Vis3D } from '../vis3d';
@@ -85,6 +85,8 @@ export default function Skiltbygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt)
   const valg = skiltmaal(mal.b, mal.h), ok = gyldigMaal(mal), harKunst = u.symbol.startsWith('kunst-');
   const sett = (d: Partial<Utforming>) => { setU((x) => ({ ...x, ...d })); setLagt(false); };
   const sen = useDeferredValue(u);
+  // Blir skiltet større, forsvinner valget om nøkkelring
+  useEffect(() => { if (ok && u.feste === 'ring' && !ringPasser(mal)) sett({ feste: u.tosidig ? 'uten' : 'skruer' }); }, [valg, ok]);
 
   useEffect(() => {
     if (!raster) return;
@@ -230,7 +232,7 @@ export default function Skiltbygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt)
         <Farger navn="bunn" tittel="Farge på platen" v={v} verdi={u.bunn} sett={(bunn) => sett({ bunn })} />
         <Farger navn="farge" tittel="Farge på tekst og motiv" v={v} verdi={u.farge} sett={(farge) => sett({ farge })} />
         {harKunst && <Farger navn="aksent" tittel="Farge på detaljene i motivet" v={v} verdi={u.aksent} sett={(aksent) => sett({ aksent })} />}
-        <Valg navn="feste" tittel="Feste" valg={(Object.entries(FESTER) as [Utforming['feste'], string][]).filter(([x]) => !u.tosidig || utenVeggfeste(x))} verdi={u.feste} sett={(feste) => { sett({ feste }); if (feste === 'tape') setVisning('bak'); else if (visning === 'bak') setVisning(utenGl ? 'foran' : '3d'); }} />
+        <Valg navn="feste" tittel="Feste" valg={(Object.entries(FESTER) as [Utforming['feste'], string][]).filter(([x]) => (!u.tosidig || utenVeggfeste(x)) && (x !== 'ring' || ringPasser(mal)))} verdi={u.feste} sett={(feste) => { sett({ feste }); if (feste === 'tape') setVisning('bak'); else if (visning === 'bak') setVisning(utenGl ? 'foran' : '3d'); }} />
         <p className="mt-2 text-[15px]">{u.feste === 'ring' ? 'Ett hull på 4 mm. Selve nøkkelringen følger ikke med.' : u.feste === 'uten' ? 'Uten hull og spor, til hylle eller egen montering.' : u.feste === 'skruer' ? 'Forsenkede hull til 4 mm skruer med flatt hode. Skruer følger ikke med.' : 'Spor på baksiden til 19 mm bred, dobbeltsidig monteringstape på minst 1 mm. Tape følger ikke med.'}</p>
 
         {ok && finnValg(v, valg) && <Prisboks deler={prisdeler(v, { valg, skilt: u })} frakt={portoFor(v, butikk, valg).ore} til={[]} />}

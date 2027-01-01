@@ -89,7 +89,7 @@ export default function Farebygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
   }, [alle, visning]);
 
   const send = (e: FormEvent) => { e.preventDefault(); const k = lesFare(f); if (typeof k === 'string' || feil) return; leggI({ id: v.id, valg, antall: 1, skilt: k }); setLagt(true); };
-  const velgIde = (i: (typeof FAREIDEER)[number]) => { if (mm < 100) setValg('10 cm'); setLinjer(i.under); sett({ motiv: i.motiv, bunn: 'hvit', under: i.under, fast: true }); if (visning === 'bak') setVisning(utenGl ? 'foran' : '3d'); };
+  const velgIde = (i: (typeof FAREIDEER)[number]) => { if (mm < 100) setValg('10 cm'); setLinjer(i.under); sett({ motiv: i.motiv, bunn: 'hvit', under: i.under, fast: true, ...(mm < 100 && f.feste === 'ring' && { feste: 'uten' as const }) }); if (visning === 'bak') setVisning(utenGl ? 'foran' : '3d'); };
   const under = alle[1]?.s, cm = (n: number) => String(Math.round(n) / 10).replace('.', ',');
 
   return (
@@ -121,7 +121,7 @@ export default function Farebygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
         <Valg navn="type" tittel="Type" valg={[['fare', 'Fareskilt'], ['forbud', 'Forbudsskilt']]} verdi={forbud ? 'forbud' : 'fare'} vis={(t, n) => (
           <span className="flex items-center gap-3 text-left"><span className="size-11 shrink-0"><Lite motiv={t === 'forbud' ? 'f-royk' : '156_0'} v={v} /></span><span>{n}<span className="block text-[14px] leading-snug opacity-75">{t === 'forbud' ? 'Rundt, sier hva som ikke er lov' : 'Trekantet, advarer om noe'}</span></span></span>
         )} sett={(t) => (t === 'forbud') !== forbud && settMotiv({ motiv: t === 'forbud' ? 'f-hund' : '146_1', bunn: 'hvit' })} />
-        <Valg navn="str" tittel="Størrelse (bredde)" valg={v.valg.map((x) => [x.navn, x.navn] as [string, string])} verdi={valg} sett={(x) => { setValg(x); setLagt(false); if (fareMaal(x)! < 80 && !utenVeggfeste(f.feste)) sett({ feste: 'ring' }); }} />
+        <Valg navn="str" tittel="Størrelse (bredde)" valg={v.valg.map((x) => [x.navn, x.navn] as [string, string])} verdi={valg} sett={(x) => { setValg(x); setLagt(false); if (fareMaal(x)! < 80 ? !utenVeggfeste(f.feste) : f.feste === 'ring') sett({ feste: fareMaal(x)! < 80 ? 'ring' : 'uten' }); }} />
         <fieldset className="mt-7">
           <legend className="font-semibold text-white">Motiv: <span className="font-normal">{FAREMOTIV[f.motiv]}</span></legend>
           <div className="mt-1 max-h-[430px] overflow-y-auto pr-1 pb-1">
@@ -156,8 +156,8 @@ export default function Farebygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
           <legend className="font-semibold text-white">Bakside</legend>
           <label className="mt-1 inline-flex items-center gap-2.5 min-h-11 cursor-pointer"><input type="checkbox" checked={!!f.tosidig} onChange={(e) => { const tosidig = e.target.checked; sett({ tosidig, ...(tosidig && !utenVeggfeste(f.feste) && { feste: 'uten' }) }); }} className="size-5 accent-gronn" /> Tosidig, med samme motiv bak</label>
         </fieldset>
-        <Valg navn="feste" tittel="Feste" valg={(Object.entries(FAREFESTER) as [Fareskilt['feste'], string][]).filter(([x]) => (!f.tosidig && mm >= 80) || utenVeggfeste(x)).map(([x, n]) => [x, f.tosidig && x === 'uten' ? 'Uten hull' : n])} verdi={f.feste} sett={(feste) => { sett({ feste, ...(feste === 'ring' && f.under && { fast: true }) }); if (feste === 'tape') setVisning('bak'); else if (visning === 'bak') setVisning(utenGl ? 'foran' : '3d'); }} />
-        <p className="mt-2 text-[15px]">{f.feste === 'skruer' ? 'Forsenkede hull til 4 mm skruer med flatt hode. Skruer følger ikke med.' : f.feste === 'tape' ? 'Spor på baksiden til 19 mm bred, dobbeltsidig monteringstape på minst 1 mm. Tape følger ikke med.' : f.feste === 'ring' ? `Ett hull på ${mm < 80 ? 4 : 5} mm øverst. Selve nøkkelringen følger ikke med.${mm > 60 ? ' Størrelsen 6 cm passer best på et nøkkelknippe.' : ''}` : 'Uten hull og spor, til hylle eller egen montering.'}</p>
+        <Valg navn="feste" tittel="Feste" valg={(Object.entries(FAREFESTER) as [Fareskilt['feste'], string][]).filter(([x]) => mm < 80 ? utenVeggfeste(x) : x !== 'ring' && (!f.tosidig || x === 'uten')).map(([x, n]) => [x, f.tosidig && x === 'uten' ? 'Uten hull' : n])} verdi={f.feste} sett={(feste) => { sett({ feste, ...(feste === 'ring' && f.under && { fast: true }) }); if (feste === 'tape') setVisning('bak'); else if (visning === 'bak') setVisning(utenGl ? 'foran' : '3d'); }} />
+        <p className="mt-2 text-[15px]">{f.feste === 'skruer' ? 'Forsenkede hull til 4 mm skruer med flatt hode. Skruer følger ikke med.' : f.feste === 'tape' ? 'Spor på baksiden til 19 mm bred, dobbeltsidig monteringstape på minst 1 mm. Tape følger ikke med.' : f.feste === 'ring' ? 'Ett hull på 4 mm øverst. Selve nøkkelringen følger ikke med.' : 'Uten hull og spor, til hylle eller egen montering.'}</p>
 
         {finnValg(v, valg) && <Prisboks deler={prisdeler(v, { valg, skilt: f })} frakt={portoFor(v, butikk, valg).ore} til={[]} />}
         <div className="mt-6">

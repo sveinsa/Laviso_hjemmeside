@@ -4,6 +4,9 @@ export const FORMER = { rektangel: 'Avrundet', pille: 'Pille', oval: 'Oval' } as
 export const SKRIFTER = { moderne: 'Moderne', klassisk: 'Klassisk', rund: 'Rund', skraskrift: 'Skråskrift' } as const;
 export const FESTER = { skruer: 'Skruehull', tape: 'Spor til tape', ring: 'Hull til nøkkelring', uten: 'Uten hull' } as const;
 /** Skruehull og tapespor går ikke sammen med trykk på begge sider */
+/** Hull til nøkkelring finnes bare på den minste størrelsen, 100 × 40 mm, og egne mål som ikke er større */
+export const ringPasser = (m: { b: number; h: number }) => Math.max(m.b, m.h) <= 100 && m.b * m.h <= 4000;
+export const RING_STOR = 'Hull til nøkkelring finnes bare på den minste størrelsen. Velg et annet feste.';
 export const utenVeggfeste = (feste: string) => feste === 'ring' || feste === 'uten';
 export const PLASSER = { over: 'Over teksten', under: 'Under teksten', venstre: 'Venstre', hoyre: 'Høyre', begge: 'Begge sider' } as const;
 export const STILER = { opphoyd: 'Opphøyd', innfelt: 'Innfelt' } as const;
