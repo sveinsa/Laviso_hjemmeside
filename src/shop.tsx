@@ -239,7 +239,7 @@ function Omkrets({ v, sett }: { v: Vare; sett: (navn: string) => void }) {
   const r = finn(t), tall = (x: number) => x.toLocaleString('nb-NO', { maximumFractionDigits: 1 });
   return (
     <div className="mt-4 rounded-md bg-[#282b26] px-4 py-3.5">
-      <label className="block text-white"><span className="font-semibold">Usikker på størrelsen?</span> Mål omkretsen av styret med en tråd eller papirstrimmel.
+      <label className="block text-white"><span className="font-semibold">Usikker på størrelsen?</span> Mål rundt styret med en tråd eller papirstrimmel, og skriv inn omkretsen.
         <span className="mt-2.5 flex items-center gap-2.5"><input type="text" inputMode="decimal" value={t} onChange={(e) => { setT(e.target.value); const p = finn(e.target.value)?.passer; if (p) sett(p); }} className={`${felt} !w-28`} />mm</span>
       </label>
       <p className="mt-2.5" aria-live="polite">{r && <>{r.mm !== Number(t.replace(',', '.')) && `${tall(r.mm)} mm rundt. `}Diameter: <strong className="text-white">{tall(r.d)} mm</strong>. {r.passer ? `Størrelsen ${r.passer} passer, og er valgt.` : 'Ingen av størrelsene passer. Mål en gang til, eller ta kontakt.'}</>}</p>
@@ -339,7 +339,7 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
               <div className="mt-2 flex flex-wrap gap-2">
                 {v.valg.map((x) => (
                   <label key={x.navn} className={`rounded-md border px-4 py-2.5 cursor-pointer has-focus-visible:outline-2 outline-offset-2 outline-white ${x.navn === valg ? 'bg-white text-black border-white' : 'border-[#777b73] text-white'}`}>
-                    <input type="radio" name="valg" className="sr-only" checked={x.navn === valg} onChange={() => { setValg(x.navn); setLagt(false); }} />{x.navn}
+                    <input type="radio" name="valg" className="sr-only" checked={x.navn === valg} onChange={() => { setValg(x.navn); setLagt(false); }} />{x.navn}{v.omkrets && <span className="block text-[15px] leading-snug">{Math.round(parseFloat(x.navn.replace(',', '.')) * Math.PI)} mm rundt</span>}
                   </label>
                 ))}
               </div>
