@@ -4,7 +4,7 @@ import { strToU8, zipSync } from 'fflate';
 import { GLIPE } from '../../delt/fareskilt';
 import { panelfarger, statusblekk, type Statusskilt } from '../../delt/status';
 import { PANEL, type Panel } from './status';
-import { delITo, LAAS, laaseplate } from './todelt';
+import { delITo, kile, type Flate3 } from './todelt';
 import { ellipse, HODE, INNFELT, LOMME, RELIEFF, SKRUE, TUNGE, TYKKELSE, type Flate, type P, type Skilt } from './geometri';
 
 class Nett {
@@ -28,11 +28,21 @@ class Nett {
       if (mot === opp) this.tri(id[a], id[b], id[c]); else this.tri(id[a], id[c], id[b]);
     }
   }
+  /** Plan flate i hvilken som helst retning, med y nedover som i resten av modellen */
+  plan({ p, n }: Flate3) {
+    const k = [0, 1, 2].reduce((a, i) => (Math.abs(n[i]) > Math.abs(n[a]) ? i : a), 0), [a, b] = [(k + 1) % 3, (k + 2) % 3], id = p.map((q) => this.punkt(...q)), t = earcut(p.flatMap((q) => [q[a], q[b]]), []);
+    for (let i = 0; i < t.length; i += 3) {
+      const [A, B, C] = [p[t[i]], p[t[i + 1]], p[t[i + 2]]], kryss = (B[a] - A[a]) * (C[b] - A[b]) - (B[b] - A[b]) * (C[a] - A[a]);
+      // Y snus i filen, og da snus også omløpet
+      if (kryss * n[k] < 0) this.tri(id[t[i]], id[t[i + 1]], id[t[i + 2]]); else this.tri(id[t[i]], id[t[i + 2]], id[t[i + 1]]);
+    }
+  }
   /** Vegg mellom to like lange kanter. utover: normalen peker bort fra midten av kanten. */
-  vegg(nede: P[], z0: number, oppe: P[], z1: number, utover: boolean) {
+  vegg(nede: P[], z0: number, oppe: P[], z1: number, utover: boolean, /** Kanter som har egne vegger */ uten: number[] = []) {
     let ar = 0; nede.forEach(([x, y], i) => { const q = nede[(i + 1) % nede.length]; ar += x * -q[1] - q[0] * -y; });
     const rett = ar > 0 === utover;
     nede.forEach((_, i) => {
+      if (uten.includes(i)) return;
       const j = (i + 1) % nede.length;
       const [a, b, c, d] = [this.punkt(...nede[i], z0), this.punkt(...nede[j], z0), this.punkt(...oppe[j], z1), this.punkt(...oppe[i], z1)];
       if (rett) { this.tri(a, b, c); this.tri(a, c, d); } else { this.tri(a, c, b); this.tri(a, d, c); }
@@ -95,7 +105,7 @@ function byggEn(s: Skilt, fro: number) {
   const deler = ([[tekst, s.relieff], [aksent, s.aksent], [tredje, s.tredje ?? []]] as const).map(([n, f]) => [n, f.map((x) => ({ ytre: rist(x.ytre), hull: x.hull.map(rist) }))] as const);
   const [z0, z1] = s.innfelt ? [T - INNFELT, T] : [T, T + RELIEFF];
 
-  const ringen = [...(s.ring ? [ellipse(s.ring.x, s.ring.y, s.ring.r, s.ring.r, 40)] : []), ...(s.hull ?? [])].map(hel);
+  const ringen = [...(s.ring ? [ellipse(s.ring.x, s.ring.y, s.ring.r, s.ring.r, 40)] : []), ...(s.hull ?? [])].map((p) => (fro > 1 ? rist(p) : hel(p)));
   // Baksiden er speilvendt, så den leses riktig når skiltet snus
   const speil = (p: P[]) => rist(p.map(([x, y]) => [-x, y] as P));
   const bak = s.bak && s.innfelt ? ([[tekst, s.relieff], [aksent, s.aksent]] as const).map(([n, f]) => [n, f.map((x) => ({ ytre: speil(x.ytre), hull: x.hull.map(speil) }))] as const) : [];
@@ -107,9 +117,8 @@ function byggEn(s: Skilt, fro: number) {
     for (const h of f.hull) { n.vegg(h, 0, h, INNFELT, false); plate.vegg(h, 0, h, INNFELT, true); }
   }
   for (const r of ringen) plate.vegg(r, 0, r, T, false);
-  if (s.spor) { // under taket på sporet er omrisset et annet
-    const { dyp, tak } = s.spor; plate.vegg(nede, 0, nede, dyp, true); plate.vegg(kant, dyp, kant, T, true); plate.lokk({ ytre: hel(tak), hull: [] }, dyp, false);
-  } else plate.vegg(kant, 0, kant, T, true);
+  if (s.spor) { plate.vegg(kant, 0, kant, T, true, [0, kant.length - 1]); for (const f of s.spor.vegger) plate.plan(f); }
+  else plate.vegg(kant, 0, kant, T, true);
   smaa.forEach((r, i) => { plate.vegg(r, 0, r, knekk, false); plate.vegg(r, knekk, store[i], T, false); });
   for (const l of lommer) { plate.vegg(l, 0, l, LOMME, false); plate.lokk({ ytre: l, hull: [] }, LOMME, false); }
   if (s.innfelt) for (const f of rundt(kant, deler.flatMap(([, fl]) => fl), [...store, ...ringen])) plate.lokk(f, T, true);
@@ -154,12 +163,11 @@ export function pakk3mf(tittel: string, skilt: { s: Skilt; tittel: string; deler
   });
   return skriv3mf(tittel, obj);
 }
-/** Skilt i to deler, med forsiden ned mot byggeplaten så sporet på baksiden printes uten støtte. Venstre del og låseplaten på den første platen, høyre del på den neste. */
+/** Skilt i to deler, med forsiden ned mot byggeplaten så sporet på baksiden printes uten støtte. Venstre del og kilen på den første platen, høyre del på den neste. */
 export function todelt3mf(tittel: string, s: Skilt, navn: string[]): Uint8Array {
-  const [v, h] = delITo(s), laas = new Nett(), p = laaseplate(), flate = { ytre: p, hull: [] };
-  laas.lokk(flate, 0, false); laas.lokk(flate, LAAS.tykk, true); laas.vegg(p, 0, p, LAAS.tykk, true);
+  const [v, h] = delITo(s), laas = new Nett(); for (const x of kile(s.h)) laas.plan(x);
   const halv = (x: Skilt, nr: number, side: string, sted: string) => { const n = lagNett(x); return { id: nr * 100 + 99, tittel: `${side} del`, sted, snu: x.tykk, deler: [n.plate, n.tekst, n.aksent, n.tredje].map((q, i) => ({ n: q, dy: 0, navn: trygg(`${side} ${navn[i] ?? ''}`), f: i + 1, id: nr * 100 + i + 1 })).filter((q) => q.n.t.length) }; };
-  return skriv3mf(tittel, [halv(v, 0, 'Venstre', '128 83'), { id: 199, tittel: 'Låseplate til skjøten', sted: '128 182', deler: [{ n: laas, dy: 0, navn: trygg(`Låseplate, ${navn[0]}`), f: 1, id: 101 }] }, halv(h, 2, 'Høyre', '435.2 83')]);
+  return skriv3mf(tittel, [halv(v, 0, 'Venstre', '128 83'), { id: 199, tittel: 'Kile til skjøten', sted: '128 191', deler: [{ n: laas, dy: 0, navn: trygg(`Kile, ${navn[0]}`), f: 1, id: 101 }] }, halv(h, 2, 'Høyre', '435.2 83')]);
 }
 /** Panelet til statusskiltet, med teksten ned mot platen slik det skal printes. Filamentene følger rekkefølgen i farger. */
 export function panel3mf(p: Panel, s: Statusskilt): Uint8Array {
