@@ -1,5 +1,5 @@
 ---
-tittel: Bilskilt til sykkel og barnevogn
+tittel: Bilskilt til sykkelstativ og barnevogn
 pris: 149
 kort: Lite skilt med eget navn eller nummer, som på en bil
 kategorier:
