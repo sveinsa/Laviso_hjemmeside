@@ -5,7 +5,7 @@ kategorier:
   - Premier og medaljer
 bilder:
   - bilder/butikk/premier.png
-leveringstid: Leveringstid etter avtale
+leveringstid: Leveringstid etter avtale.
 tilpasses: true
 design: Eget design
 rekkefolge: 6

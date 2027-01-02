@@ -42,7 +42,7 @@ Kartet er 24 × 24 cm.
 Rammen er eget design, og kartet klikkes på plass i den. To løse føtter festes bak, og du velger hvordan modellen skal stå:
 
 - **Bratt**, nesten som et bilde på hylla
-- **Slakt**, mer tilbakelent, så du ser ned på landskapet
+- **Slak vinkel**, mer tilbakelent, så du ser ned på landskapet
 
 Vil du heller ha den på veggen, henger du den i nøkkelhullene på baksiden.
 

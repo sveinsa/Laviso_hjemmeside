@@ -53,7 +53,7 @@ export interface Vare {
   /** Ferdig pakket: lengde, bredde og høyde i cm, og vekt i kg */
   pakke: Pakke;
   /** Det kunden bør vite etter bestilling, og garanti utover loven */
-  etter: string; garanti: string;
+  etter: string; garanti: string; /** Forslag til melding når varen ikke har pris */ foresporsel: string;
 }
 export type Levering = 'post' | 'henting';
 export type Betaling = 'vipps' | 'faktura' | 'henting';
@@ -97,7 +97,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     tilpasses: !!r.tilpasses, sporsmal: tekst(r.sporsmal), utsolgt: !!r.utsolgt, lager: r.verktoy || valg.some((x) => 'lager' in x) ? null : tilLager(r.lager),
     eksempel: !!r.eksempel, skjult: !!r.skjult, rekkefolge: Number(r.rekkefolge) || 100,
     kategorier, brukt: kategorier.includes(BRUKT),
-    cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), tilleggTosidig: tilOre(r.tillegg_tosidig), tilleggRelieff: tilOre(r.tillegg_relieff), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
+    cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), tilleggTosidig: tilOre(r.tillegg_tosidig), tilleggRelieff: tilOre(r.tillegg_relieff), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), foresporsel: tekst(r.foresporsel), garanti: tekst(r.garanti),
     skilt, kart: r.verktoy === 'kart', puslespill: r.verktoy === 'kart' && !!r.puslespill, fare: r.verktoy === 'fareskilt', status: r.verktoy === 'statusskilt', vei: r.verktoy === 'veiskilt', bil: r.verktoy === 'bilskilt', utgaveAv: tekst(r.utgave_av), utgaveNavn: tekst(r.utgave_navn), modell: r.verktoy === 'modell', gram: tilOre(r.pris_gram), tilleggFarger: tilOre(r.tillegg_farger),
     rabatt: (Array.isArray(r.rabatt) ? r.rabatt : []).map((x) => ({ fra: Number(x?.fra), prosent: Number(x?.prosent) })).filter((x) => Number.isInteger(x.fra) && x.fra > 1 && x.prosent > 0 && x.prosent < 100).sort((a, b) => a.fra - b.fra),
     fargeNavn: tekst(r.farge_navn) || 'Farge', bildeplate: !!r.bildeplate, design: tekst(r.design), modell3d: tekst(r.modell3d), omkrets: !!r.omkrets,

@@ -201,6 +201,7 @@ content:
       - { name: karttype, label: Kart - type, type: select, options: { values: [terreng, by] } }
       - { name: puslespill, label: Kart - lages som puslespill uten ramme, type: boolean, default: false }
       - { name: etter_bestilling, label: Beskjed etter bestilling, type: string, description: Står i prisberegningen og i ordrebekreftelsen. }
+      - { name: foresporsel, label: Varer uten pris - forslag til melding, type: text, description: Står ferdig i kontaktskjemaet når kunden trykker «Spør om pris». }
       - { name: garanti, label: Garanti, type: string, description: Står på varesiden og i ordrebekreftelsen. Vilkårene må si det samme. }
       - { name: utsnitt, label: "Områdestørrelser i kartvelgeren (km). Kunden kan også dra til alt mellom den minste og den største.", type: number, list: true }
       - { name: farge_navn, label: Overskrift over fargevalget, type: string, description: "Tomt felt gir Farge. For bilder brukes Motiv." }

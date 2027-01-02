@@ -470,7 +470,10 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
                 : <button disabled={v.status && (!!skiltfeil || panel.feil === null)} className="knapp fylt disabled:opacity-50 disabled:cursor-default">Legg i handlekurven</button>}
             </div>
           ) : !pris && !v.utsolgt ? (
-            <a href={`mailto:${kontakt.epost}?subject=${encodeURIComponent(v.tittel)}`} className="knapp mt-7 fylt">Spør om pris</a>
+            <>
+              <p className="mt-6">Ta kontakt i kontaktskjemaet, så får du en pris.</p>
+              <a href={`${rot}#kontakt`} onClick={() => { try { sessionStorage.setItem('laviso-melding', `Hei! Jeg ønsker pris på: ${v.tittel}\n\n${v.foresporsel}`.trim() + '\n'); } catch { /* skjemaet åpnes da tomt */ } }} className="knapp mt-4 fylt">Spør om pris</a>
+            </>
           ) : <p className="mt-7 font-semibold text-white">{v.utsolgt ? (v.brukt ? 'Solgt' : 'Utsolgt') : 'Kan ikke kjøpes nå'}</p>}
           <p role="status" className="mt-3 min-h-7">{lagt && 'Lagt i handlekurven.'}</p>
           {!figur && <Fakta v={v} />}
