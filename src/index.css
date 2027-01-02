@@ -13,6 +13,8 @@
 @layer base {
   html { scroll-behavior: smooth; scroll-padding-top: 64px; }
   body { background: #000; color: var(--color-tekst); font-family: var(--font-sans); font-size: 17px; line-height: 1.6; }
+  /* Dobbelttrykk på knapper skal ikke zoome. Noen nettlesere bryter teksten smalt når siden zoomes. Zoom med to fingre virker som før. */
+  html, body, a, button, label, input, select, textarea, summary { touch-action: manipulation; }
   h1, h2 { font-weight: 600; letter-spacing: -0.025em; line-height: 1.04; text-wrap: balance; }
   fieldset { min-width: 0; }
   :focus-visible { outline: 2px solid var(--color-gronn); outline-offset: 3px; }
