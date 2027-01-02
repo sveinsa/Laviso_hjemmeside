@@ -184,10 +184,11 @@ content:
       - { name: modell3d, label: 3D-visning, type: string, description: "Fil i mappen modeller på nettsiden. Be Claude lage den fra 3MF-filen." }
       - { name: utgave_av, label: Utgave av en annen vare, type: string, description: "Filnavnet til den andre varen, for eksempel oppvaskskilt. Varen står da ikke i lista, men velges på siden til den andre." }
       - { name: utgave_navn, label: Navn på utgaven, type: string, description: Teksten på knappen kunden velger utgave med. }
-      - { name: verktoy, label: Byggeverktøy, type: select, options: { values: [skilt, kart, fareskilt, statusskilt, modell] }, description: "Skilt åpner skiltbyggeren, og kart åpner kartvelgeren. Utgavene må da hete bredde × høyde, for eksempel 160 × 70 mm eller 24 × 24 cm. Fareskilt åpner fareskiltgeneratoren, og utgavene heter da bare bredden, for eksempel 15 cm." }
+      - { name: verktoy, label: Byggeverktøy, type: select, options: { values: [skilt, kart, fareskilt, statusskilt, veiskilt, bilskilt, modell] }, description: "Skilt åpner skiltbyggeren, og kart åpner kartvelgeren. Utgavene må da hete bredde × høyde, for eksempel 160 × 70 mm eller 24 × 24 cm. Fareskilt åpner fareskiltgeneratoren, og utgavene heter da bare bredden, for eksempel 15 cm." }
       - { name: pris_cm2, label: Pris per cm² (skilt og kart med egne mål), type: number, description: Skiltprisen rundes av så den ender på 9, og kartprisen så den ender på 90. }
       - { name: tillegg_bilde, label: Skilt - tillegg for eget bilde, type: number }
       - { name: tillegg_underskilt, label: Fareskilt - tillegg for underskilt, type: number }
+      - { name: tillegg_asa, label: Bilskilt - tillegg for ASA, type: number }
       - { name: tillegg_tosidig, label: Skilt - tillegg for tosidig print, type: number }
       - { name: tillegg_sommer, label: Kart - tillegg for sommerkart eller bykart i farger, type: number }
       - { name: tillegg_relieff, label: Puslespill - tillegg for 3D-terreng, type: number }

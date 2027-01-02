@@ -29,6 +29,9 @@ const Skiltbilde = lazy(() => import('./skilt/Skiltbygger').then((m) => ({ defau
 
 const Farebygger = lazy(() => import('./skilt/Farebygger'));
 const Modell3D = lazy(() => import('./Modell3D'));
+const Veibygger = lazy(() => import('./skilt/Veibygger'));
+const Bilbygger = lazy(() => import('./skilt/Veibygger').then((m) => ({ default: m.Bilbygger })));
+const Veibilde = lazy(() => import('./skilt/Veibygger').then((m) => ({ default: m.Veibilde })));
 const Statusfigur = lazy(() => import('./skilt/Statusbygger'));
 const Statusvalg = lazy(() => import('./skilt/Statusbygger').then((m) => ({ default: m.Statusvalg })));
 const Statusmini = lazy(() => import('./skilt/Statusbygger').then((m) => ({ default: m.Statusmini })));
@@ -368,10 +371,10 @@ function Vareside({ v, leggI, kurv, liste, nullstill }: { v: Vare & { html: stri
       {egen(v) && !v.status && venter(v.apner) && <p className="mt-4 rounded-md bg-[#33372f] px-5 py-3.5 text-white">Kan bestilles fra {apningsdag(v.apner)}. Du kan prøve deg fram nå, og det du legger i handlekurven, ligger klart i denne nettleseren.</p>}
       {egen(v) && !v.status ? (
         <Suspense fallback={<p className="mt-10 min-h-[60vh]">Åpner {v.kart ? 'kartet' : v.modell ? 'opplastingen' : 'skiltbyggeren'} …</p>}>
-          {v.modell ? <Modellbygger v={v} leggI={leggI} kurv={kurv} /> : v.kart ? <Kartvelger v={v} leggI={leggI} /> : v.fare ? <Farebygger v={v} leggI={leggI} /> : <Skiltbygger v={v} leggI={leggI} />}
+          {v.modell ? <Modellbygger v={v} leggI={leggI} kurv={kurv} /> : v.kart ? <Kartvelger v={v} leggI={leggI} /> : v.fare ? <Farebygger v={v} leggI={leggI} /> : v.vei ? <Veibygger v={v} leggI={leggI} /> : v.bil ? <Bilbygger v={v} leggI={leggI} /> : <Skiltbygger v={v} leggI={leggI} />}
           {v.bilder.length > 1 && (
-            <section aria-label="Bilder av ferdige skilt" className="mt-10">
-              <h2 className="text-white text-2xl">Ferdig printet</h2>
+            <section aria-label="Bilder av skilt" className="mt-10">
+              <h2 className="text-white text-2xl">{v.vei || v.bil ? 'Eksempler' : 'Ferdig printet'}</h2>
               <ul className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
                 {v.bilder.map((b, i) => <li key={b}><button type="button" onClick={() => { setVist(i); setStort(true); }} aria-label={`Vis bilde ${i + 1} større`} className="block w-full cursor-zoom-in overflow-hidden rounded-md"><img src={bilde(b)} alt="" loading="lazy" className="w-full aspect-[4/3] object-cover" /></button></li>)}
               </ul>
@@ -530,7 +533,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
         const v = varer.find((x) => x.id === b.id)!;
         if (!egen(v)) { linjer.push(b); continue; }
         if (v.modell) { linjer.push({ id: b.id, antall: 1, skiltId: await (await import('./modell/Modellbygger')).sendModell(b, api) }); continue; }
-        const filer = await (v.kart ? await import('./kart/Kartvelger') : v.fare ? await import('./skilt/Farebygger') : v.status ? await import('./skilt/Statusbygger') : await import('./skilt/Skiltbygger')).lagFiler(v, b);
+        const filer = await (v.kart ? await import('./kart/Kartvelger') : v.fare ? await import('./skilt/Farebygger') : v.vei || v.bil ? await import('./skilt/Veibygger') : v.status ? await import('./skilt/Statusbygger') : await import('./skilt/Skiltbygger')).lagFiler(v, b);
         linjer.push({ id: b.id, valg: b.valg, antall: b.antall, skiltId: (await api('skilt', { id: b.id, valg: b.valg, skilt: b.skilt, utsnitt: b.utsnitt, ...filer })).id });
       }
       location.href = (await api('ordre', { linjer, levering, godtatt, sum: u.sum, betaling, ...(selv && { kunde }), ...(betaling === 'faktura' && { over18 }) })).url;
@@ -548,7 +551,7 @@ function Kurv({ kurv, levering, sett, status }: { kurv: Bestilt[]; levering: Lev
             const l = regnUt([b], levering, varer, butikk);
             return (
               <li key={i} className={`py-5 ${strek} grid grid-cols-[88px_1fr] sm:grid-cols-[120px_1fr] gap-x-5`}>
-                {egen(v) ? <Suspense fallback={<span />}>{v.modell ? <Modellbilde v={v} b={b} /> : v.kart ? <Kartbilde v={v} b={b} /> : v.fare ? <Farebilde v={v} b={b} /> : v.status ? <Statusbilde v={v} b={b} /> : <Skiltbilde v={v} b={b} />}</Suspense> : <img src={bilde(l.linjer[0]?.bilde ?? v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#282b26]" />}
+                {egen(v) ? <Suspense fallback={<span />}>{v.modell ? <Modellbilde v={v} b={b} /> : v.kart ? <Kartbilde v={v} b={b} /> : v.fare ? <Farebilde v={v} b={b} /> : v.vei || v.bil ? <Veibilde v={v} b={b} /> : v.status ? <Statusbilde v={v} b={b} /> : <Skiltbilde v={v} b={b} />}</Suspense> : <img src={bilde(l.linjer[0]?.bilde ?? v.bilder[0])} alt="" className="w-full aspect-[4/3] object-cover rounded bg-[#282b26]" />}
                 <div>
                   <div className="flex items-start justify-between gap-3 text-white">
                     <a href={`#vare/${v.id}`} className="font-semibold text-lg leading-snug hover:underline underline-offset-4">{v.tittel}</a>

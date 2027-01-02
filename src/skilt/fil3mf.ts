@@ -71,14 +71,14 @@ function lapp(n: Nett) {
 }
 /** Bygger 3D-modellen. Skulle noe ikke bli helt tett, prøves det på nytt med en annen forskyvning. */
 export function lagNett(s: Skilt) {
-  const bygg = (x: Skilt, i: number) => { const r = byggEn(x, i); for (const n of [r.plate, r.tekst, r.aksent]) if (!tett(n)) lapp(n); return r; };
+  const bygg = (x: Skilt, i: number) => { const r = byggEn(x, i); for (const n of [r.plate, r.tekst, r.aksent, r.tredje]) if (!tett(n)) lapp(n); return r; };
   let r = bygg(s, 1);
-  for (let i = 2; i < 24 && ![r.plate, r.tekst, r.aksent].every(tett); i++) r = bygg(s, i);
+  for (let i = 2; i < 24 && ![r.plate, r.tekst, r.aksent, r.tredje].every(tett); i++) r = bygg(s, i);
   return r;
 }
 
 function byggEn(s: Skilt, fro: number) {
-  const plate = new Nett(), tekst = new Nett(), aksent = new Nett();
+  const plate = new Nett(), tekst = new Nett(), aksent = new Nett(), tredje = new Nett();
   const hel = (p: P[]) => p.map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000] as P);
   const ring = (r: number) => s.skruer.map(([x, y]) => hel(ellipse(x, y, r, r, 40)));
   const kant = hel(s.plate), smaa = ring(SKRUE), store = ring(HODE), knekk = TYKKELSE - (HODE - SKRUE); // 45 graders forsenkning
@@ -90,10 +90,10 @@ function byggEn(s: Skilt, fro: number) {
   const eps = 0.004 * (Math.max(0, fro - 4) % 9);
   const glatt = (p: P[]) => { if (!eps) return p; const r = [...p]; for (let i = 0; i < r.length && r.length > 4;) { const a = r[(i + r.length - 1) % r.length], b = r[i], c = r[(i + 1) % r.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > 1e-6 && Math.abs((c[0] - a[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (c[1] - a[1])) / l < eps) r.splice(i, 1); else i++; } return r; };
   const rist = (p: P[]) => hel(glatt(p).map(([x, y]) => { nr++; return [x + str * Math.sin(nr * 12.9898), y + str * Math.sin(nr * 78.233)] as P; }));
-  const deler = ([[tekst, s.relieff], [aksent, s.aksent]] as const).map(([n, f]) => [n, f.map((x) => ({ ytre: rist(x.ytre), hull: x.hull.map(rist) }))] as const);
+  const deler = ([[tekst, s.relieff], [aksent, s.aksent], [tredje, s.tredje ?? []]] as const).map(([n, f]) => [n, f.map((x) => ({ ytre: rist(x.ytre), hull: x.hull.map(rist) }))] as const);
   const [z0, z1] = s.innfelt ? [TYKKELSE - INNFELT, TYKKELSE] : [TYKKELSE, TYKKELSE + RELIEFF];
 
-  const ringen = s.ring ? [hel(ellipse(s.ring.x, s.ring.y, s.ring.r, s.ring.r, 40))] : [];
+  const ringen = [...(s.ring ? [ellipse(s.ring.x, s.ring.y, s.ring.r, s.ring.r, 40)] : []), ...(s.hull ?? [])].map(hel);
   // Baksiden er speilvendt, så den leses riktig når skiltet snus
   const speil = (p: P[]) => rist(p.map(([x, y]) => [-x, y] as P));
   const bak = s.bak && s.innfelt ? ([[tekst, s.relieff], [aksent, s.aksent]] as const).map(([n, f]) => [n, f.map((x) => ({ ytre: speil(x.ytre), hull: x.hull.map(speil) }))] as const) : [];
@@ -119,7 +119,7 @@ function byggEn(s: Skilt, fro: number) {
       for (const h of f.hull) plate.vegg(h, z0, h, z1, true);
     }
   }
-  return { plate, tekst, aksent };
+  return { plate, tekst, aksent, tredje };
 }
 
 const trygg = (s: string) => s.replace(/[<>&"']/g, '');
@@ -141,7 +141,7 @@ export function pakk3mf(tittel: string, skilt: { s: Skilt; tittel: string; deler
     let topp = h(g) / 2;
     const deler = g.flatMap((x, k) => {
       const nett = lagNett(x.s), dy = topp - x.s.h / 2; topp -= x.s.h + GLIPE;
-      const d = [nett.plate, nett.tekst, nett.aksent].map((n, i) => ({ n, dy, navn: trygg(x.deler[i][0]), f: x.deler[i][1], id: nr * 100 + k * 10 + i + 1 }));
+      const d = [nett.plate, nett.tekst, nett.aksent, nett.tredje].map((n, i) => ({ n, dy, navn: trygg(x.deler[i]?.[0] ?? ''), f: x.deler[i]?.[1] ?? 4, id: nr * 100 + k * 10 + i + 1 }));
       // Skjøten står sist, så den går foran det røde der de overlapper
       return [...d, ...(x.s.tunge ? [{ n: lagTunge(x.s), dy, navn: 'Skjøt', f: x.deler[0][1], id: nr * 100 + k * 10 + 5 }] : [])].filter((q) => q.n.t.length);
     });

@@ -1,6 +1,8 @@
 # Kilder til skiltmotivene
 
 - Fareskilt og forbudsskilt med nummer: Statens vegvesen, åpen lisens (data.norge.no).
+- Visningsskilt: piler, symboler og mål er tegnet etter vegvisningsskiltene til Statens vegvesen, og servicesymbolene fra github.com/Supermagnum/road-signs. Inneholder data under norsk lisens for offentlige data (NLOD) tilgjengeliggjort av Statens vegvesen.
+- Skiltskriften (skrift-trafikk.json): tegnet etter konstruksjonstegningene og avstandstabellene i «Trafikkalfabetet», vedlegg til N300, Statens vegvesen (NLOD). Aksenter og enkelte skilletegn er egne tegninger.
 - Katt: Fluent Emoji «Black cat», © Microsoft Corporation, MIT-lisens.
 - Hund: Health Icons «Guide dog», © Resolve to Save Lives, MIT-lisens. Selen er fjernet.
 - Terrengsyklist og sigarett: egne tegninger.

@@ -10,7 +10,7 @@ import symboler from './symboler.json';
 export type P = [number, number];
 /** Ytterkant og hull */
 export interface Flate { ytre: P[]; hull: P[][] }
-export interface Skilt { b: number; h: number; plate: P[]; skruer: P[]; lommer: { x: number; y: number; b: number; h: number }[]; relieff: Flate[]; aksent: Flate[]; innfelt: boolean; feil: string; /** Rett hull tvers gjennom, til nøkkelring */ ring?: { x: number; y: number; r: number }; /** Fargene ligger også i baksiden, speilvendt så de leses riktig */ bak?: boolean; /** Skjult skjøt inn i skiltet over, midt i tykkelsen */ tunge?: Flate[] }
+export interface Skilt { b: number; h: number; plate: P[]; skruer: P[]; lommer: { x: number; y: number; b: number; h: number }[]; relieff: Flate[]; aksent: Flate[]; innfelt: boolean; feil: string; /** Rett hull tvers gjennom, til nøkkelring */ ring?: { x: number; y: number; r: number }; /** Fargene ligger også i baksiden, speilvendt så de leses riktig */ bak?: boolean; /** Skjult skjøt inn i skiltet over, midt i tykkelsen */ tunge?: Flate[]; /** Flatene til det fjerde filamentet */ tredje?: Flate[]; /** Rette hull tvers gjennom */ hull?: P[][] }
 export interface Skrift { tegn: Record<string, { b: number; p: number[][][] }>; knip: Record<string, number> }
 
 /** Mål for en 0,4 mm dyse og 0,2 mm lag */
