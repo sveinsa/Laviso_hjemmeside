@@ -61,4 +61,8 @@ Skal skiltet henge på et sykkelstativ bak bilen, anbefales det å lime skjøten
 
 Printet i PETG, som er seig og sterk, og tåler både regn, kulde og støt.
 
-De to minste er 3 mm tykke, og det største er 5 mm. Tekst og farger printes i samme flate. Bildene er laget fra 3D-modellene. Skiltet er til pynt og lek, og kan ikke brukes som kjennemerke på et kjøretøy.
+De to minste er 3 mm tykke, og det største er 5 mm. Tekst og farger printes i samme flate. Bildene er laget fra 3D-modellene.
+
+**Til pynt og lek**
+
+Skiltet skal ikke brukes direkte på et kjøretøy, som bil, tilhenger eller motorsykkel. Det er ikke et gyldig kjennemerke, og kan ikke erstatte et ekte skilt.
