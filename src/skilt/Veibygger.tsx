@@ -2,7 +2,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ChevronDown, Plus, X } from 'lucide-react';
 import { pakkeFor, porto, prisdeler, type Bestilt, type Vare } from '../../delt/butikk';
-import { BILBUNN, BILFELT, BILFESTER, BILIDEER, bilfarger, bilmaal, lesBilskilt, MAKS_BIL, type Bilbunn, type Bilskilt } from '../../delt/bilskilt';
+import { BILBUNN, BILFELT, BILFESTER, BILIDEER, bilfarger, bilmaal, lesBilskilt, MAKS_BIL, STOR_BIL, type Bilbunn, type Bilskilt } from '../../delt/bilskilt';
 import { BUNNOM, lesVeiskilt, MAKS_VEILINJER, MAKS_VEITEGN, PILER, SYMBOLGRUPPER, VEGER, VEIBUNN, veibredde, VEIFESTER, VEIIDEER, veimaal, VEISYMBOL, VEITYPER, VEI_MAKS, VEI_MIN, type Pil, type Veibunn, type Veilinje, type Veiskilt, type Veitype } from '../../delt/veiskilt';
 import { butikk } from '../innhold';
 import { Prisboks } from '../Prisboks';
@@ -32,8 +32,8 @@ export function Veibilde({ v, b }: { v: Vare; b: Bestilt }) {
 }
 export async function lagFiler(v: Vare, b: Bestilt) {
   const r = lag(v, b.valg, b.skilt, await lastTrafikk()); if (typeof r === 'string') throw new Error(r); if (r.skilt.feil) throw new Error(r.skilt.feil);
-  const { pakk3mf } = await import('./fil3mf'), type = v.bil ? 'Bilskilt i PETG' : VEITYPER[(b.skilt as Veiskilt).type];
-  const fil = pakk3mf(type, [{ s: r.skilt, tittel: type, deler: r.farger.map((f, i): [string, number] => [`${i ? 'Farge' : 'Plate'}, ${f}${v.bil ? ' PETG' : ''}`, i + 1]) }]); let bin = '';
+  const { pakk3mf, todelt3mf } = await import('./fil3mf'), type = v.bil ? 'Bilskilt i PETG' : VEITYPER[(b.skilt as Veiskilt).type];
+  const navn = r.farger.map((f, i) => `${i ? 'Farge' : 'Plate'}, ${f}${v.bil ? ' PETG' : ''}`), fil = r.skilt.todelt ? todelt3mf(type, r.skilt, navn) : pakk3mf(type, [{ s: r.skilt, tittel: type, deler: navn.map((n, i): [string, number] => [n, i + 1]) }]); let bin = '';
   for (let i = 0; i < fil.length; i += 8192) bin += String.fromCharCode(...fil.subarray(i, i + 8192));
   const l = document.createElement('canvas'); l.width = 1000; l.height = Math.round(Math.max(380, Math.min(900, (1000 * r.skilt.h) / r.skilt.b + 100))); tegnFlere(l, [somDel(v, r)]);
   return { fil: btoa(bin), bilde: somPng(l) };
@@ -63,7 +63,7 @@ function Oppsett({ v, r, feil, tekst, valg, skilt, leggI, visBak, children }: { 
   useEffect(() => { if (visBak) setVisning('bak'); else setVisning((x) => (x === 'bak' ? (utenGl ? 'foran' : '3d') : x)); }, [visBak]);
   useEffect(() => {
     if (!r) return; const alle = [somDel(v, r)], { b, h } = r.skilt;
-    if (visning === '3d') { const l = lerret3d.current!; l.width = 1400; l.height = 980; vis.current?.sett(flereDeler(alle), Math.max(h / 2, b / 2 / 1.42) * 1.22 * (200 / Math.max(b, 120)) ** 0.25); }
+    if (visning === '3d') { const l = lerret3d.current!; l.width = 1400; l.height = 980; vis.current?.sett(flereDeler(alle), Math.max(h / 2, b / 2 / 1.42) * 1.22 * (200 / Math.max(b > 300 ? 200 : b, 120)) ** 0.25); }
     else { const l = lerret.current!; l.width = 1400; l.height = 980; tegnFlere(l, alle, visning === 'bak'); }
   }, [r, visning]);
   const send = (e: FormEvent) => { e.preventDefault(); if (typeof skilt === 'string' || feil || !r) return; leggI({ id: v.id, valg, antall: 1, skilt }); setLagt(nokkel); };
@@ -133,11 +133,10 @@ function Linje({ i, l, s, sett, fjern }: { i: number; l: Veilinje; s: Veiskilt; 
     </fieldset>
   );
 }
-const EGEN = 'Egen bredde';
 export default function Veibygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) => void }) {
-  const [str, setStr] = useState((v.valg.find((x) => x.navn === '20 cm') ?? v.valg[0])?.navn ?? '20 cm'), [eget, setEget] = useState('18');
+  const [str, setStr] = useState((v.valg.find((x) => x.navn === '20 cm') ?? v.valg[0])?.navn ?? '20 cm');
   const [s, setS] = useState<Veiskilt>({ ...VEIIDEER[1].s, feste: 'uten' });
-  const valg = str === EGEN ? `${eget.replace('.', ',').replace(/,0?$/, '')} cm` : str, klar = lesVeiskilt(s), { g, r, feil } = useSkilt(v, valg, s);
+  const valg = str, klar = lesVeiskilt(s), { g, r, feil } = useSkilt(v, valg, s);
   const sett = (x: Partial<Veiskilt>) => setS((a) => ({ ...a, ...x })), linje = (i: number, x: Partial<Veilinje>) => setS((a) => ({ ...a, linjer: a.linjer.map((l, j) => (j === i ? { ...l, ...x } : l)) }));
   const ideer = useMemo(() => (g ? VEIIDEER.map((x) => ({ ...x, r: lagVeiskilt(200, { ...x.s, feste: 'uten' }, g) })) : []), [g]);
   const settType = (type: Veitype) => sett({ type, bunn: type === 'sted' ? (s.bunn === 'hvit' ? 'hvit' : 'bla') : s.type === 'sted' ? 'gul' : s.bunn, linjer: s.linjer.map((l, i) => ({ ...l, ...(type === 'tavle' && !i && !l.pil && { pil: 'opp' as const }) })) });
@@ -157,8 +156,7 @@ export default function Veibygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) =
         {s.linjer.map((l, i) => <Linje key={i} i={i} l={l} s={s} sett={(x) => linje(i, x)} fjern={s.linjer.length > 1 ? () => sett({ linjer: s.linjer.filter((_, j) => j !== i).map((q, j) => (!j && s.type === 'tavle' && !q.pil ? { ...q, pil: l.pil ?? 'opp' } : q)) }) : undefined} />)}
         {s.linjer.length < MAKS_VEILINJER && <button type="button" onClick={() => sett({ linjer: [...s.linjer, { t: '', ...(s.type === 'tavle' && { pil: 'hoyre' as const }) }] })} className="mt-2 inline-flex items-center gap-2 min-h-11 text-white underline underline-offset-4 cursor-pointer"><Plus size={18} /> Legg til linje</button>}
       </div>
-      <Valg navn="str" tittel="Størrelse (bredde)" valg={[...v.valg.map((x) => [x.navn, x.navn] as [string, string]), [EGEN, EGEN]]} verdi={str} sett={setStr} />
-      {str === EGEN && <label className="mt-3 flex items-center gap-2.5"><input value={eget} inputMode="decimal" maxLength={4} onChange={(e) => setEget(e.target.value)} className={`w-24 ${felt}`} /> cm, fra {VEI_MIN} til {VEI_MAKS}</label>}
+      <Valg navn="str" tittel="Størrelse (bredde)" valg={v.valg.map((x): [string, string] => [x.navn, x.navn])} verdi={str} sett={setStr} />
       <p className="mt-2 text-[15px]">Høyden følger av innholdet, slik som på skiltene langs veien.</p>
       <Valg navn="feste" tittel="Feste" valg={Object.entries(VEIFESTER) as [Veiskilt['feste'], string][]} verdi={s.feste} sett={(feste) => sett({ feste })} />
       <p className="mt-2 text-[15px]">{s.feste === 'skruer' ? 'To forsenkede hull til 4 mm skruer med flatt hode. Skruer følger ikke med.' : s.feste === 'tape' ? 'Spor på baksiden til 19 mm bred, dobbeltsidig monteringstape på minst 1 mm. Tape følger ikke med.' : 'Uten hull og spor, til hylle eller egen montering.'}</p>
@@ -177,6 +175,7 @@ export function Bilbygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) => void }
       <div className="mt-2 flex flex-wrap gap-2">{BILIDEER.map((t) => <button key={t} type="button" onClick={() => sett({ t })} className={`rounded-md border px-3 min-h-10 text-[15px] cursor-pointer ${s.t === t ? valgt : ramme}`}>{t}</button>)}</div>
       <p className="mt-2 text-[15px]">Opptil {MAKS_BIL} tegn, med mellomrom.</p>
       <Valg navn="str" tittel="Størrelse" valg={v.valg.map((x): [string, string] => { const q = bilmaal(x.navn); return [x.navn, q ? `${cm(q.b)} × ${cm(q.h)} cm` : x.navn]; })} verdi={valg} sett={setValg} />
+      {m?.b === STOR_BIL && <p className="mt-2 text-[15px]">Nesten like stort som et ekte bilskilt, og 5 mm tykt. Det printes i to deler, som låses og limes sammen på baksiden før du får det. Du ser en tynn skjøt midt på.</p>}
       <Valg navn="bunn" tittel="Farge" valg={Object.entries(BILBUNN) as [Bilbunn, string][]} verdi={s.bunn} sett={settBunn} vis={(x, n) => <span className="flex items-center gap-2.5 text-left"><span className="size-6 shrink-0 rounded-sm border border-black/40" style={{ background: hex(v, x) }} /><span>{x}{n !== x && <span className="block text-[14px] leading-snug opacity-75">{n}</span>}</span></span>} />
       <Valg navn="felt" tittel="Felt til venstre" valg={(Object.entries(BILFELT) as [Bilskilt['felt'], string][]).filter(([x]) => x === 'uten' || (s.bunn !== 'Blå' && bilfarger({ ...s, felt: x }).length <= 4))} verdi={s.felt} sett={(x) => sett({ felt: x })} />
       <label className="mt-3 inline-flex items-center gap-2.5 min-h-11 cursor-pointer"><input type="checkbox" checked={s.kant} onChange={(e) => sett({ kant: e.target.checked })} className="size-5 accent-gronn" /> Strek rundt kanten</label>

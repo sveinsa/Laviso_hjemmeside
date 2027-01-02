@@ -1,5 +1,5 @@
 // Former til stedsnavnskilt, visningsskilt og bilskilt. Motivene males lag på lag, og deles så i én ren form per filament.
-import { bilblekk, bilfarger, type Bilskilt } from '../../delt/bilskilt';
+import { bilblekk, bilfarger, STOR_BIL, type Bilskilt } from '../../delt/bilskilt';
 import { settTekst, symbolfarger, veifarger, veifeil, veioppsett, vegtekst, type Pil, type Veiskilt } from '../../delt/veiskilt';
 import { aapne, areal, avrundet, ellipse, flytt, HODE, inn, slaSammen, tilFlater, type Flate, type P, type Skilt } from './geometri';
 import data from './veisymboler.json';
@@ -88,7 +88,8 @@ export function lagBilskilt(mal: { b: number; h: number }, s: Bilskilt, g: Glyfe
   const skruer: P[] = [], hull: P[][] = [], lommer: Skilt['lommer'] = [], side = i + fb, kanthull = s.feste === 'skruer' ? 10.5 : 0;
   if (kanthull) skruer.push([side + 6 - b / 2, 0], [b / 2 - i - 5.5, 0]);
   if (s.feste === 'strips') for (const x of [side + 5, b - i - 5]) for (const y of [i + 3.3, h - i - 3.3]) hull.push(ellipse(x - b / 2, y - h / 2, 2.2, 2.2, 36));
-  if (s.feste === 'tape') { const lh = Math.min(20, h - 10); lommer.push({ x: -b / 2 + 8, y: -lh / 2, b: b - 16, h: lh }); }
+  if (s.feste === 'tape' && b === STOR_BIL) for (const x of [-b / 2 + 12, 56]) for (const y of [-35, 15]) lommer.push({ x, y, b: b / 2 - 68, h: 20 });
+  else if (s.feste === 'tape') { const lh = Math.min(20, h - 10); lommer.push({ x: -b / 2 + 8, y: -lh / 2, b: b - 16, h: lh }); }
   // Tall og bokstaver er like høye på bilskilt, mens tallene er 6/7 i skiltskriften
   const tegn: { c: string; x: number; k: number }[] = []; let x = 0, forrige = '';
   for (const c of s.t) { if (c === ' ') { x += 0.5; forrige = ''; continue; } const k = /\d/.test(c) ? 7 / 6 : 1; if (forrige) x += 0.17; tegn.push({ c, x, k }); x += ((g[c]?.b ?? 600) / 1000) * k; forrige = c; }
@@ -97,5 +98,5 @@ export function lagBilskilt(mal: { b: number; h: number }, s: Bilskilt, g: Glyfe
   for (const [x, y] of skruer) strok.push({ farge: s.bunn, p: [ellipse(x + b / 2, y + h / 2, HODE + 0.4, HODE + 0.4)] });
   for (const q of hull) strok.push({ farge: s.bunn, p: [flytt([inn(q)], 0.5)[0].map((z: any) => [z.X / 1000 + b / 2, z.Y / 1000 + h / 2] as P)] });
   const d = del(strok, farger, [b / 2, h / 2]);
-  return { farger, skilt: { b, h, plate: avrundet(b, h, r + ut), skruer, hull, lommer, relieff: d.flater[1] ?? [], aksent: d.flater[2] ?? [], tredje: d.flater[3] ?? [], innfelt: true, feil: d.feil } };
+  return { farger, skilt: { b, h, plate: avrundet(b, h, r + ut), skruer, hull, lommer, relieff: d.flater[1] ?? [], aksent: d.flater[2] ?? [], tredje: d.flater[3] ?? [], innfelt: true, feil: d.feil, ...(b === STOR_BIL && { tykk: 5, todelt: true }) } };
 }

@@ -13,6 +13,8 @@ valg:
     pris: 149
   - navn: 24 cm
     pris: 199
+  - navn: 50 cm
+    pris: 499
 verktoy: bilskilt
 farger:
   - navn: Hvit
@@ -39,6 +41,7 @@ Et lite bilskilt til sykkelen, barnevogna, sykkelstativet eller lekebilen. Skriv
 
 - 16 × 3,4 cm passer på barnevogn og barnesykkel
 - 24 × 5,1 cm passer på sykkelstativ, sykkelhenger og lekebil
+- 50 × 10,6 cm er nesten som et ekte bilskilt, og passer på vegg, garasje og sykkelstativ. Det printes i to deler, som låses og limes sammen før du får det. Du ser en tynn skjøt midt på.
 
 **Feste**
 
@@ -50,4 +53,4 @@ Et lite bilskilt til sykkelen, barnevogna, sykkelstativet eller lekebilen. Skriv
 
 Printet i PETG, som er seig og sterk, og tåler både regn, kulde og støt.
 
-Skiltet er 3 mm tykt, og tekst og farger printes i samme flate. Bildene er laget fra 3D-modellene. Skiltet er til pynt og lek, og kan ikke brukes som kjennemerke på et kjøretøy.
+De to minste er 3 mm tykke, og det største er 5 mm. Tekst og farger printes i samme flate. Bildene er laget fra 3D-modellene. Skiltet er til pynt og lek, og kan ikke brukes som kjennemerke på et kjøretøy.

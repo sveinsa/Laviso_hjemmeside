@@ -165,7 +165,6 @@ export function finnValg(v: Vare, navn?: string): Valg | undefined {
   const fast = v.valg.find((x) => x.navn === navn);
   const m = lesMaal(navn ?? '');
   if (v.status && !navn) return { navn: '', ore: v.ore };
-  if (!fast && v.vei && veibredde(navn)) return { navn: navn!, ore: v.ore };
   if (!fast && v.kart && v.maksMaal && v.cm2 && gyldigKart(m, v.maksMaal)) { const n = kartmaal(m!.b, m!.h); return v.valg.find((x) => x.navn === n) ?? { navn: n, ore: kartPris(v, m!) }; }
   if (fast || !v.skilt) return fast;
   return m && gyldigMaal(m) ? { navn: skiltmaal(m.b, m.h), ore: skiltPris(m.b, m.h, v.ore, v.cm2) } : undefined;
@@ -197,7 +196,7 @@ export function prisdeler(v: Vare, b: { valg?: string; skilt?: object; utsnitt?:
 /** Varen ferdig pakket. Kart og skilt regnes ut fra størrelsen, med plass til ramme og innpakning. */
 export function pakkeFor(v: Vare, valg?: string, modell?: Modell, skilt?: unknown): Pakke {
   if (v.vei) { const mm = veibredde(valg) ?? 200, s = skilt ? lesVeiskilt(skilt) : ''; const m = typeof s === 'string' ? { b: mm, h: mm / 2 } : veimaal(s, mm); return [m.b / 10 + 2, m.h / 10 + 2, 2, 0.05 + (m.b * m.h) / 100 * 0.0006]; }
-  if (v.bil) { const m = bilmaal(valg) ?? { b: 160, h: 34 }; return [m.b / 10 + 2, m.h / 10 + 2, 2, 0.08]; }
+  if (v.bil) { const m = bilmaal(valg) ?? { b: 160, h: 34 }; return [m.b / 10 + 2, m.h / 10 + 2, 2, m.b > 300 ? 0.5 : 0.08]; }
   if (v.modell) return modell ? modellPakke(modell) : v.pakke;
   const s = v.fare ? fareMaal(valg ?? v.valg[0]?.navn) : null;
   if (s) return [s / 10 + 3, s / 10 + 3, 3, 0.05 + s * s * 0.000004];

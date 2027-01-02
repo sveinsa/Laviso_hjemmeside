@@ -38,7 +38,7 @@ export async function lagFiler(v: Vare, b: Bestilt) {
 /** Skiltet med skyver. Skyveren går fram og tilbake et par ganger, til kunden tar over. */
 export default function Statusfigur({ v, s, vinkel, side, sett, tekster, meld }: { v: Vare; s?: Statusskilt; vinkel: Vinkel; side: 0 | 1; sett: (n: 0 | 1) => void; tekster: [string, string]; meld?: (feil: string | null, hoyde?: [number, number]) => void }) {
   const [skrift, setSkrift] = useState<Skrift>(), [feil, setFeil] = useState(false);
-  const lerret = useRef<HTMLCanvasElement>(null), plass = useRef(side ? -1 : 1), tegn = useRef(() => {}), egen = useRef(false), drar = useRef<{ x: number; fra: number; flyttet: boolean } | null>(null);
+  const lerret = useRef<HTMLCanvasElement>(null), plass = useRef(side ? -1 : 1), tegn = useRef(() => {}), egen = useRef(false), drar = useRef<{ x: number; y: number; fra: number; flyttet: boolean } | null>(null);
   const panel = useMemo(() => (s && skrift ? lagPanel(s, skrift) : undefined), [s, skrift]), lag: Lag | undefined = useMemo(() => (s ? panel && egneLag(panel, s, hexFra(v)) : STANDARD), [s, panel, v]);
   useEffect(() => { if (s && !skrift) lastSkrift('rund').then(setSkrift).catch(() => setFeil(true)); }, [s, skrift]);
   useEffect(() => { if (s) meld?.(panel ? panel.feil : null, panel?.hoyde); }, [panel]);
@@ -65,9 +65,10 @@ export default function Statusfigur({ v, s, vinkel, side, sett, tekster, meld }:
     addEventListener('pointerdown', stopp); addEventListener('keydown', stopp);
     return () => { clearInterval(t); removeEventListener('pointerdown', stopp); removeEventListener('keydown', stopp); };
   }, []);
-  const perStilling = () => lerret.current!.getBoundingClientRect().width * 0.18; // så langt skyveren går til hver side i bildet
-  const ned = (e: Peker<HTMLCanvasElement>) => { e.currentTarget.setPointerCapture(e.pointerId); drar.current = { x: e.clientX, fra: plass.current, flyttet: false }; };
-  const flytt = (e: Peker) => { const d = drar.current; if (!d) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 4) d.flyttet = true; if (d.flyttet) { plass.current = Math.max(-1, Math.min(1, d.fra + dx / perStilling())); tegn.current(); } };
+  // Skyveren går på skrå i bildet: så langt, i andel av bredden, fra den ene siden til den andre
+  const VEI = [0.183, 0.222], bevegelse = (dx: number, dy: number) => (2 * (dx * VEI[0] + dy * VEI[1])) / (lerret.current!.getBoundingClientRect().width * (VEI[0] ** 2 + VEI[1] ** 2));
+  const ned = (e: Peker<HTMLCanvasElement>) => { e.currentTarget.setPointerCapture(e.pointerId); drar.current = { x: e.clientX, y: e.clientY, fra: plass.current, flyttet: false }; };
+  const flytt = (e: Peker) => { const d = drar.current; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (Math.hypot(dx, dy) > 4) d.flyttet = true; if (d.flyttet) { plass.current = Math.max(-1, Math.min(1, d.fra + bevegelse(dx, dy))); tegn.current(); } };
   const opp = () => { const d = drar.current; drar.current = null; if (!d) return; const ny: 0 | 1 = d.flyttet ? (plass.current > 0 ? 0 : 1) : side ? 0 : 1; if (ny === side) { plass.current = ny ? -1 : 1; tegn.current(); } else sett(ny); };
   return (
     <>

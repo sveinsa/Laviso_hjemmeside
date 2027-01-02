@@ -44,6 +44,7 @@ function tegnEtt(c: CanvasRenderingContext2D, m: number, s: Skilt, bunn: string,
       c.save(); c.clip('evenodd'); c.lineWidth = 0.35; c.strokeStyle = lys(f, s.innfelt ? -25 : 45); c.stroke(); c.restore();
     }
   }
+  if (s.todelt) { c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 0.35; c.beginPath(); c.moveTo(0, -s.h / 2); c.lineTo(0, s.h / 2); c.stroke(); }
   if (s.ring) { const { x, y, r } = s.ring; sti(ellipse(bakside ? -x : x, y, r, r)); c.fillStyle = '#c4c1b9'; c.fill(); c.lineWidth = 0.35; c.strokeStyle = 'rgba(0,0,0,.45)'; c.stroke(); }
   for (const h of s.hull ?? []) { sti(bakside ? h.map(([x, y]) => [-x, y] as P) : h); c.fillStyle = '#c4c1b9'; c.fill(); c.lineWidth = 0.35; c.strokeStyle = 'rgba(0,0,0,.45)'; c.stroke(); }
   for (const [x, y] of s.skruer) {
@@ -61,6 +62,7 @@ export function flereDeler(alle: Del2[]): Del[] {
   for (const { s, f, y } of p.deler) {
     c.beginPath(); s.plate.forEach(([x, z], i) => (i ? c.lineTo(x, z + y) : c.moveTo(x, z + y))); c.closePath(); c.fill();
     const n = lagNett(s); [n.plate, n.tekst, n.aksent, n.tredje].forEach((q, i) => { if (q.t.length) ut.push({ ...trekanter(q.v.map(([a, b, d]) => [a, b - y, d]), q.t), farge: f[i] }); });
+    if (s.todelt) { const z = (s.tykk ?? 3) + 0.03, w = 0.2, q = s.h / 2; ut.push({ ...trekanter([[-w, -q - y, z], [w, -q - y, z], [w, q - y, z], [-w, q - y, z]], [[0, 1, 2], [0, 2, 3]]), farge: '#55574f' }); }
   }
   return [flate(p.b + 60, p.h + 60, -0.4, k, true), ...ut];
 }

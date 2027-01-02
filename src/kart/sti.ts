@@ -11,12 +11,12 @@ export const MAKS_HUS = 12;
 const MAKS_ANDRE = 8;
 let sist: { n: string; d: Osmkart } | undefined;
 
-export async function hentSti(u: Utsnitt, signal: AbortSignal, sykkel: boolean): Promise<Osmkart> {
-  const h = hjorner(u), b = `(${[h.s, h.v, h.n, h.o].map((x) => x.toFixed(4)).join()})`, hus = u.km <= MAKS_HUS * 1.5, n = b + sykkel; // et dreid kart hentes med litt større område
+export async function hentSti(u: Utsnitt, signal: AbortSignal, sykkel: boolean, km = u.km): Promise<Osmkart> {
+  const h = hjorner(u), b = `(${[h.s, h.v, h.n, h.o].map((x) => x.toFixed(4)).join()})`, hus = km <= MAKS_HUS, n = [b, sykkel, hus, km <= MAKS_ANDRE].join(); // et dreid kart hentes med litt større område, så km er siden kunden har valgt
   if (sist?.n === n) return sist.d;
   const lov = '["bicycle"!~"^(no|dismount)$"]', sok: string[] = [];
   // out count skiller gruppene i svaret
-  if (sykkel) sok.push(`(way["highway"~"^(path|track|bridleway)$"]["mtb:scale"]${lov}${b};way["highway"="path"]["path"="mtb"]${lov}${b};way["highway"]["mtb"~"^(yes|designated)$"]${lov}${b};way["highway"="path"]["bicycle"="designated"]${b};)->.a;rel["route"="mtb"]${b}->.r;way(r.r)${b}->.m;(.a;.m;)->.t;.t out ids geom qt 5000;.t out count;way["highway"="path"]${lov}["sac_scale"!~"alpine"]${b}->.p;(.p;-.t;);out ids geom qt 5000;out count;`);
+  if (sykkel) sok.push(`(way["highway"~"^(path|bridleway)$"]["mtb:scale"]${lov}${b};way["highway"="track"]["mtb:scale"~"^[1-6]"]${lov}${b};way["highway"="path"]["path"="mtb"]${lov}${b};way["highway"]["mtb"~"^(yes|designated)$"]${lov}${b};way["highway"="path"]["bicycle"="designated"]${b};)->.a;rel["route"="mtb"]${b}->.r;way(r.r)${b}->.m;(.a;.m;)->.t;.t out ids geom qt 5000;.t out count;way["highway"="path"]${lov}["sac_scale"!~"alpine"]${b}->.p;(.p; - .t;);out ids geom qt 5000;out count;`);
   if (hus) sok.push(`way["building"]["building"!="no"]${b};out ids bb qt 40000;`);
   if (!sok.length) return { hus: [], stier: [], andre: [] };
   const d: Osmkart = { hus: [], stier: [], andre: [] }; let gruppe = sykkel ? 0 : 2;
@@ -27,6 +27,6 @@ export async function hentSti(u: Utsnitt, signal: AbortSignal, sykkel: boolean):
       else (gruppe ? d.andre : d.stier).push((e.geometry ?? []).filter(Boolean).map((p: any) => [p.lat, p.lon]));
     }
   } catch (e) { if (sykkel || signal.aborted) throw e; return d; } // sommerkartet kan vises uten hus
-  if (u.km > MAKS_ANDRE * 1.5 && d.stier.length) d.andre = [];
+  if (km > MAKS_ANDRE && d.stier.length) d.andre = [];
   sist = { n, d }; return d;
 }

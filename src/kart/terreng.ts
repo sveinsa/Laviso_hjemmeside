@@ -53,7 +53,7 @@ async function fargekart(u: Utsnitt, signal: AbortSignal, tett: number): Promise
   const wms = (lag: string, tjeneste = 'wms.topo') => bildeFra(`https://wms.geonorge.no/skwms1/${tjeneste}?service=WMS&version=1.3.0&request=GetMap&layers=${lag}&styles=&crs=EPSG:3857&bbox=${vx},${sy},${ox},${ny}&width=${WB}&height=${WH}&format=image/png&transparent=true`, signal);
   const data = (b: HTMLImageElement) => { const [, c] = lerret(B, H); c.imageSmoothingEnabled = false; c.drawImage(b, 0, 0, B, H); return c.getImageData(0, 0, B, H).data; };
   const vinter = u.stil === 'vinter', sykkel = u.stil === 'sykkel', P = vinter ? PALETT.vinter : sykkel ? PALETT.sykkel : PALETT.sommer;
-  const [areal, vann, elver, veger, ski, osm] = await Promise.all([vinter ? null : wms('kd_arealdekkeflate').then(data), wms('kd_vannflate').then(data), wms('kd_elver').then(data), wms('kd_veger').then(data), vinter ? loyper(u, signal) : null, vinter ? null : hentSti(u, signal, sykkel)]);
+  const [areal, vann, elver, veger, ski, osm] = await Promise.all([vinter ? null : wms('kd_arealdekkeflate').then(data), wms('kd_vannflate').then(data), wms('kd_elver').then(data), wms('kd_veger').then(data), vinter ? loyper(u, signal) : null, vinter ? null : hentSti(u, signal, sykkel, u.km / tett)]);
   const loypebilde = vinter && !ski ? await wms('Skiloype', 'wms.friluftsruter2').then(data).catch(() => null) : null;
   const [l, c] = lerret(B, H), ut = c.createImageData(B, H), d = ut.data;
   // Kartverkets farger for arealdekke, og hva de blir i modellen
@@ -79,7 +79,7 @@ async function fargekart(u: Utsnitt, signal: AbortSignal, tett: number): Promise
   c.putImageData(ut, 0, 0);
   if (osm && sykkel) { // stier merket for terrengsykling er hele og tykke, andre stier er stiplet
     c.strokeStyle = PALETT.sykkel.sti; c.lineJoin = c.lineCap = 'round';
-    for (const [l, b, strek] of [[osm.andre, 2.8, [7, 7]], [osm.stier, 5, []]] as const) { c.lineWidth = b; c.setLineDash([...strek]); for (const w of l) { c.beginPath(); w.forEach(([la, lo], i) => { const [x, y] = pkt(la, lo); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke(); } }
+    for (const [l, b, strek] of [[osm.andre, 2.8, [7, 7]], [osm.stier, u.km / tett > 8 ? 4 : 5, []]] as const) { c.lineWidth = b; c.setLineDash([...strek]); for (const w of l) { c.beginPath(); w.forEach(([la, lo], i) => { const [x, y] = pkt(la, lo); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke(); } }
     c.setLineDash([]);
   }
   if (vinter) {

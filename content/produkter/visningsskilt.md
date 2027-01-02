@@ -44,7 +44,7 @@ Skrift, piler, symboler og avstander følger tegningene til Statens vegvesen. Fa
 - 28 symboler, blant annet fly, tog, parkering, skiløype og utsikt
 - Avstand, og vegnummer for europaveg, riksveg og fylkesveg
 - Gul, blå, hvit eller brun bunn
-- 10, 15, 20 eller 25 cm bredt, eller din egen bredde fra 8 til 25 cm
+- 10, 15, 20 eller 25 cm bredt
 
 Skiltet er 3 mm tykt og printes i PLA. Det passer best inne eller under tak, siden sterk sol og varme kan gjøre plasten skjev. Blir teksten for liten til å printes tydelig, får du beskjed.
 

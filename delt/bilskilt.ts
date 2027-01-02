@@ -8,8 +8,10 @@ export const BILFESTER = { strips: 'Hull til strips', skruer: 'Skruehull', tape:
 export interface Bilskilt { t: string; bunn: Bilbunn; felt: keyof typeof BILFELT; kant: boolean; feste: keyof typeof BILFESTER }
 export const MAKS_BIL = 8, BILIDEER = ['EL 12345', 'PAPPAS', 'TURBO 1', 'VIGGO', 'BYÅSEN', 'KAPTEIN'];
 export const bilblekk = (b: Bilbunn) => (b === 'Rød' || b === 'Svart' || b === 'Blå' ? 'Hvit' : 'Svart');
+/** Det største skiltet, nesten som et ekte på 52 cm. Det printes i to deler som akkurat får plass på byggeplaten. */
+export const STOR_BIL = 500;
 /** Bredden i mm. Høyden følger forholdet på et vanlig, smalt bilskilt, 52 × 11 cm. */
-export const bilmaal = (valg?: string) => { const m = valg?.match(/^(\d{2}) cm$/), b = m ? +m[1] * 10 : 0; return b >= 120 && b <= 240 ? { b, h: Math.round(b * 11 / 52) } : null; };
+export const bilmaal = (valg?: string) => { const m = valg?.match(/^(\d{2}) cm$/), b = m ? +m[1] * 10 : 0; return (b >= 120 && b <= 240) || b === STOR_BIL ? { b, h: Math.round(b * 11 / 52) } : null; };
 const feltfarger = (s: Bilskilt) => (s.felt === 'uten' ? [] : s.felt === 'n' ? ['Blå', 'Hvit'] : ['Blå', 'Hvit', 'Rød']);
 export const bilfarger = (s: Bilskilt) => [...new Set([s.bunn, bilblekk(s.bunn), ...feltfarger(s)])];
 const har = <T extends object>(o: T, v: unknown): v is keyof T => typeof v === 'string' && Object.hasOwn(o, v);
