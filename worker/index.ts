@@ -19,6 +19,8 @@ export interface Env {
   NETTSTED?: string; // adressen bildene i e-postene hentes fra
   VIPPS_URL?: string; TESTMODUS?: string; // bare for lokal testing
   RESEND_API_KEY?: string; MAIL_FRA?: string; RESEND_URL?: string;
+  TURNSTILE_SITEKEY?: string; TURNSTILE_SECRET?: string; // robotsperre i kontaktskjemaet
+  TURNSTILE_URL?: string; // bare for lokal testing
 }
 interface Ordre {
   ref: string; opprettet: string; status: string; miljo: string; levering: Levering;
@@ -382,8 +384,29 @@ async function angre(env: Env, k: any) {
 
 const gyldigEpost = (s: string) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(s);
 const gyldigTelefon = (s: string) => s.length <= 30 && /^\+?[\d ()-]+$/.test(s) && s.replace(/\D/g, '').length >= 8;
+/** Robotsperren er på når begge nøklene er satt i Cloudflare. */
+const robotsperre = (env: Env) => (env.TURNSTILE_SITEKEY && env.TURNSTILE_SECRET ? env.TURNSTILE_SITEKEY : '');
+/** Stopper avsendere Turnstile ikke godkjenner. Er feilen vår eller Cloudflares, slipper meldingen gjennom, så ingen kunder mistes. */
+async function sjekkRobot(env: Env, kode: unknown, ip: string) {
+  if (!robotsperre(env)) return;
+  const avvis = () => new Feil(403, `Vi fikk ikke bekreftet at du ikke er en robot. Prøv igjen, eller skriv til ${butikk.epost}.`);
+  if (typeof kode !== 'string' || !kode || kode.length > 2048) throw avvis();
+  let r: { success?: boolean; 'error-codes'?: string[] };
+  try {
+    const s = await fetch(env.TURNSTILE_URL || 'https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(5000),
+      body: JSON.stringify({ secret: env.TURNSTILE_SECRET, response: kode, ...(ip && { remoteip: ip }) }),
+    });
+    r = await s.json();
+  } catch (e) { console.error('Turnstile svarte ikke', e); return; }
+  if (r.success === true) return;
+  const koder = r['error-codes'] ?? [];
+  if (koder.some((k) => /input-secret|internal-error/.test(k))) { console.error('Turnstile er satt opp feil', koder); return; }
+  throw avvis();
+}
+
 /** Kontaktskjemaet på forsiden. Meldingen går bare til oss, og lagres ikke her. */
-async function kontakt(env: Env, k: any) {
+async function kontakt(env: Env, k: any, ip: string) {
   if (k?.nettside) return { ok: true }; // skjult felt, bare roboter fyller det ut
   const [navn, adr, telefon] = [k?.navn, k?.epost, k?.telefon].map((v) => String(v ?? '').replace(/\s+/g, ' ').trim());
   const melding = String(k?.melding ?? '').trim();
@@ -393,6 +416,7 @@ async function kontakt(env: Env, k: any) {
   if (!navn || navn.length > 100 || adr.length > 200 || telefon.length > 30 || !melding || melding.length > 4000) throw new Feil(400, 'Fyll inn navn, kontaktinformasjon og melding.');
   if (sms ? !tlfOk : !adrOk) throw new Feil(400, sms ? 'Skriv inn et gyldig mobilnummer.' : 'Skriv inn en gyldig e-postadresse.');
   if (adr && !adrOk) throw new Feil(400, 'Sjekk e-postadressen, eller la feltet stå tomt.');
+  await sjekkRobot(env, k['cf-turnstile-response'], ip);
   const slik = sms ? `Ønsker svar på SMS: ${telefon}` : `Ønsker svar på e-post. Svar på denne e-posten for å svare ${navn}.`;
   const sendt = await epost(env, butikk.epost, `Melding fra ${navn}${sms ? ' (svar på SMS)' : ''}`, `${melding}\n\n${[navn, adr, telefon].filter(Boolean).join('\n')}\n\n${slik}\n\nSendt fra kontaktskjemaet på laviso.no.`, `kontakt-${crypto.randomUUID()}`, adr ? { reply_to: adr } : {});
   if (!sendt) throw new Feil(502, `Meldingen ble ikke sendt. Prøv igjen, eller skriv til ${butikk.epost}.`);
@@ -543,8 +567,8 @@ export default {
       if (deler[0] === 'butikk') return svar({ apen: !mangler(env).length, test: !ekte(env), vipps: vippsKlar(env), solgt: await solgte(env).catch((e) => { console.error(e); return []; }), lager: await lagerNa(env).then((l) => Object.fromEntries(Object.entries(l).map(([id, n]) => [id, Math.max(0, n)]))).catch((e) => { console.error(e); return {}; }) });
       const ip = req.headers.get('CF-Connecting-IP') ?? '';
       const stopp = async (navn: string) => { if (env.SPERRE && !(await env.SPERRE.limit({ key: navn + ip })).success) throw new Feil(429, 'For mange forsøk. Vent et minutt.'); };
-      if (deler[0] === 'kontakt' && req.method === 'GET') return svar({ apen: !!env.RESEND_API_KEY });
-      if (deler[0] === 'kontakt' && req.method === 'POST') { await stopp('kontakt'); return svar(await kontakt(env, await req.json())); }
+      if (deler[0] === 'kontakt' && req.method === 'GET') return svar({ apen: !!env.RESEND_API_KEY, robotsperre: robotsperre(env) });
+      if (deler[0] === 'kontakt' && req.method === 'POST') { await stopp('kontakt'); return svar(await kontakt(env, await req.json(), ip)); }
       if (deler[0] === 'admin') {
         if (!(await erAdmin(env, req))) { await stopp('admin'); throw new Feil(401, 'Feil nøkkel.'); }
         if (deler[1] === 'rediger') return svar(await rediger(env, req, deler[2] ?? '', data.bygget));

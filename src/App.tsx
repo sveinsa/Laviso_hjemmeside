@@ -80,10 +80,11 @@ export function App() {
   const [antall, setAntall] = useState(4);
   const [visning, setVisning] = useState<Visning | null>(null);
   const [skjema, setSkjema] = useState(false);
+  const [robotsperre, setRobotsperre] = useState('');
   const [forbi, setForbi] = useState(false); // har bladd forbi åpningen
   const apning = useRef<HTMLElement>(null);
   useEffect(() => {
-    fetch('./api/kontakt').then((r) => (r.ok ? r.json() : null)).then((s) => setSkjema(s?.apen === true)).catch(() => {});
+    fetch('./api/kontakt').then((r) => (r.ok ? r.json() : null)).then((s) => { setRobotsperre(s?.robotsperre || ''); setSkjema(s?.apen === true); }).catch(() => {});
     const o = new IntersectionObserver(([e]) => setForbi(!e.isIntersecting && e.boundingClientRect.top < 0), { rootMargin: '-64px 0px 0px' });
     o.observe(apning.current!);
     return () => o.disconnect();
@@ -244,7 +245,7 @@ export function App() {
             <p className="mt-5 text-lg max-w-[26em]">{kontakt.tekst}</p>
             {skjema && <div className="mt-8 text-blekk">{adresser}</div>}
           </div>
-          {skjema ? <Kontaktskjema /> : <div className="text-blekk">{adresser}</div>}
+          {skjema ? <Kontaktskjema robotsperre={robotsperre} /> : <div className="text-blekk">{adresser}</div>}
         </div>
       </section>
 
