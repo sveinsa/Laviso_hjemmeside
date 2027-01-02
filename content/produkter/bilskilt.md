@@ -1,6 +1,6 @@
 ---
 tittel: Bilskilt til sykkelstativ og barnevogn
-pris: 149
+pris: 129
 kort: Lite skilt med eget navn eller nummer, som på en bil
 kategorier:
   - Skilt
@@ -10,11 +10,11 @@ bilder:
 valg_navn: Størrelse
 valg:
   - navn: 16 cm
-    pris: 149
+    pris: 129
   - navn: 24 cm
-    pris: 199
+    pris: 179
   - navn: 50 cm
-    pris: 499
+    pris: 449
 verktoy: bilskilt
 farger:
   - navn: Hvit
@@ -54,6 +54,8 @@ Et lite bilskilt til sykkelen, barnevogna, sykkelstativet eller lekebilen. Skriv
 1. Legg de to delene kant i kant med forsiden ned.
 2. Skyv kilen ned i sporet fra toppen av skiltet, til den strammer.
 3. Snu skiltet og heng det opp.
+
+Skal skiltet henge på et sykkelstativ bak bilen, anbefales det å lime skjøten i tillegg. Ha litt superlim eller epoksylim på kanten mellom delene og i sporet rett før du skyver inn kilen. På vegg eller i garasjen trengs ikke lim.
 
 **Materiale**
 
