@@ -7,6 +7,8 @@ type Linje = [number, number][];
 export interface Osmkart { hus: [number, number, number, number][]; stier: Linje[]; andre: Linje[] }
 /** På større kart blir husene for små til å skilles fra hverandre, og da vises tettstedene som flater */
 export const MAKS_HUS = 12;
+/** Inne i tettsteder står husene så tett at de bare kan skilles på de minste områdene */
+export const MAKS_TETT = 4;
 /** Vanlige stier tas bare med på mindre kart, så stiene for terrengsykling synes */
 const MAKS_ANDRE = 8;
 let sist: { n: string; d: Osmkart } | undefined;

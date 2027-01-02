@@ -3,7 +3,7 @@ import { avstand, dekker, dreid, halv, hjorner, kuttlinjer, lengde, omriss, type
 import { flate, trekanter, type Del } from '../vis3d';
 import { bykart, BYPALETT, byggDeler, dreiBy, hentBy, type Bydata } from './by';
 import { overpass } from './osm';
-import { hentSti } from './sti';
+import { hentSti, MAKS_TETT } from './sti';
 import { tegnTittel, tittelfelt, type Tittel } from './tittel';
 import { hentTak, type Hoydebilde } from './tak';
 
@@ -57,8 +57,8 @@ async function fargekart(u: Utsnitt, signal: AbortSignal, tett: number): Promise
   const loypebilde = vinter && !ski ? await wms('Skiloype', 'wms.friluftsruter2').then(data).catch(() => null) : null;
   const [l, c] = lerret(B, H), ut = c.createImageData(B, H), d = ut.data;
   // Kartverkets farger for arealdekke, og hva de blir i modellen
-  // Når husene er med, trengs ikke en egen farge på tettsteder
-  const hus = !!osm?.hus.length, s0 = PALETT.sommer, S = sykkel ? { skog: PALETT.sykkel.skog, fjell: PALETT.sykkel.land, tettsted: PALETT.sykkel.land } : { ...s0, tettsted: hus ? s0.fjell : s0.tettsted }, klasser: [number[], string][] = [[[210, 230, 124], S.skog], [[254, 247, 163], S.fjell], [[250, 217, 188], S.tettsted], [[247, 190, 140], S.tettsted], [[215, 215, 215], S.tettsted], [[183, 223, 246], S.fjell], [[191, 226, 246], S.fjell], [[155, 185, 60], S.skog], [[254, 254, 230], S.fjell], [[254, 254, 254], S.fjell]];
+  // Når alle husene er med, trengs ikke en egen farge på tettsteder
+  const hus = !!osm?.hus.length, alle = hus && u.km / tett <= MAKS_TETT, s0 = PALETT.sommer, S = sykkel ? { skog: PALETT.sykkel.skog, fjell: PALETT.sykkel.land, tettsted: PALETT.sykkel.land } : { ...s0, tettsted: alle ? s0.fjell : s0.tettsted }, klasser: [number[], string][] = [[[210, 230, 124], S.skog], [[254, 247, 163], S.fjell], [[250, 217, 188], S.tettsted], [[247, 190, 140], S.tettsted], [[215, 215, 215], S.tettsted], [[183, 223, 246], S.fjell], [[191, 226, 246], S.fjell], [[155, 185, 60], S.skog], [[254, 254, 230], S.fjell], [[254, 254, 254], S.fjell]];
   const farger = new Map<number, number[]>(), sett = (i: number, f: number[]) => { d[i] = f[0]; d[i + 1] = f[1]; d[i + 2] = f[2]; };
   const land = rgb(vinter ? PALETT.vinter.land : S.fjell), V = rgb(P.vann);
   for (let i = 0; i < d.length; i += 4) {
@@ -71,8 +71,8 @@ async function fargekart(u: Utsnitt, signal: AbortSignal, tett: number): Promise
   tykk(elver, 1, () => V);
   const veg = rgb(P.veg), pkt = (la: number, lo: number) => { const [x, y] = meter(la, lo); return [((x - vx) / (ox - vx)) * B, ((ny - y) / (ny - sy)) * H]; };
   if (osm && hus) { // husene tegnes minst 1 mm brede på et kart på 24 cm, ellers kan de ikke printes
-    c.putImageData(ut, 0, 0); c.fillStyle = sykkel ? P.veg : s0.tettsted; const m = 4.4;
-    for (const [s, v, n, o] of osm.hus) { const [x0, y0] = pkt(n, v), [x1, y1] = pkt(s, o), b = Math.max(m, x1 - x0), h = Math.max(m, y1 - y0); c.fillRect(Math.round((x0 + x1 - b) / 2), Math.round((y0 + y1 - h) / 2), Math.round(b), Math.round(h)); }
+    c.putImageData(ut, 0, 0); c.fillStyle = sykkel ? P.veg : s0.tettsted; const m = 3.8, tettsted = (x: number, y: number) => { const i = (Math.min(H - 1, Math.max(0, Math.round(y))) * B + Math.min(B - 1, Math.max(0, Math.round(x)))) * 4; return !!areal && areal[i + 3] > 127 && areal[i] > 210 && areal[i + 1] < 225 && areal[i + 1] > 185 && areal[i + 2] < 220; };
+    for (const [s, v, n, o] of osm.hus) { const [x0, y0] = pkt(n, v), [x1, y1] = pkt(s, o), b = Math.max(m, x1 - x0), h = Math.max(m, y1 - y0); if (!alle && tettsted((x0 + x1) / 2, (y0 + y1) / 2)) continue; c.fillRect(Math.round((x0 + x1 - b) / 2), Math.round((y0 + y1 - h) / 2), Math.round(b), Math.round(h)); }
     d.set(c.getImageData(0, 0, B, H).data);
   }
   tykk(veger, 1, () => veg);
@@ -87,7 +87,7 @@ async function fargekart(u: Utsnitt, signal: AbortSignal, tett: number): Promise
     if (ski) { c.strokeStyle = L; c.lineWidth = 4.2; c.lineJoin = c.lineCap = 'round'; for (const w of ski) { c.beginPath(); w.forEach(([la, lo], i) => { const [x, y] = meter(la, lo), X = ((x - vx) / (ox - vx)) * B, Y = ((ny - y) / (ny - sy)) * H; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.stroke(); } }
     else if (loypebilde) { const g = c.getImageData(0, 0, B, H), q = g.data, f = rgb(L); for (let i = 0; i < q.length; i += 4) if (loypebilde[i + 3] > 90) [q[i], q[i + 1], q[i + 2]] = f; c.putImageData(g, 0, 0); }
   }
-  return { farger: l, hus };
+  return { farger: l, hus: alle };
 }
 
 /** Rammen er 7,5 % av lengste side, men aldri bredere enn 18 mm */
