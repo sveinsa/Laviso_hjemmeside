@@ -3,7 +3,7 @@
 import { beskrivUtsnitt, KARTFILAMENT, gyldigKart, kartmaal, lesUtsnitt, plater, type Karttype, type Utsnitt } from './kart';
 import { beskrivFare, erBla, fareMaal, FOR_HOYT, FOR_LITE, forHoyt, forLite, lesFare, type Fareskilt } from './fareskilt';
 import { beskrivStatus, lesStatus, panelfarger, type Statusskilt } from './status';
-import { beskrivBil, bilfarger, bilmaal, lesBilskilt, type Bilskilt } from './bilskilt';
+import { beskrivBil, bilfarger, bilmaal, lesBilskilt, STOR_BIL, type Bilskilt } from './bilskilt';
 import { beskrivVei, lesVeiskilt, veibredde, veifarger, veifeil, veimaal, type Veiskilt } from './veiskilt';
 import { beskrivModell, FLERE, lesModell, modellKolli, modellPakke, type Modell } from './modell';
 import { beskriv, gyldigMaal, lesMaal, lesUtforming, RING_STOR, ringPasser, skiltmaal, skiltPris, type Farge, type Utforming } from './skilt';
@@ -132,7 +132,7 @@ export function lesEget(v: Vare, b: { valg?: string; skilt?: unknown; utsnitt?: 
   if (v.fare) { const mm = fareMaal(b.valg), f = mm ? lesFare(b.skilt) : `Velg størrelse for ${v.tittel}.`; return typeof f === 'string' ? f : forHoyt(mm!, f) ? FOR_HOYT : forLite(mm!, f) ? FOR_LITE : mm! >= 80 && f.feste === 'ring' ? RING_STOR : { data: f, notat: beskrivFare(f) }; }
   if (v.status) { const s = lesStatus(b.skilt, v.farger); return typeof s === 'string' ? s : { data: s, notat: beskrivStatus(s) }; }
   if (v.vei) { const mm = veibredde(b.valg), s = mm ? lesVeiskilt(b.skilt) : `Velg bredde for ${v.tittel}.`; return typeof s === 'string' ? s : veifeil(s, mm!) || { data: s, notat: beskrivVei(s, mm!) }; }
-  if (v.bil) { const s = bilmaal(b.valg) ? lesBilskilt(b.skilt) : `Velg størrelse for ${v.tittel}.`; return typeof s === 'string' ? s : { data: s, notat: beskrivBil(s) }; }
+  if (v.bil) { const s = bilmaal(b.valg) ? lesBilskilt(b.skilt) : `Velg størrelse for ${v.tittel}.`; return typeof s === 'string' ? s : { data: s, notat: `${beskrivBil(s)}${bilmaal(b.valg)!.b === STOR_BIL ? ', sendes i to deler med kile' : ''}` }; }
   if (v.modell) { const m = lesModell(b.modell, v.farger); return typeof m === 'string' ? m : { data: m, notat: beskrivModell(m) }; }
   if (!lesMaal(b.valg ?? '')) return `Velg størrelse for ${v.tittel}.`;
   if (v.kart) { const u = lesUtsnitt(b.utsnitt, v.utsnitt, v.karttype, lesMaal(b.valg ?? ''), v.puslespill); return typeof u === 'string' ? u : { data: u, notat: beskrivUtsnitt(u) }; }
@@ -196,7 +196,7 @@ export function prisdeler(v: Vare, b: { valg?: string; skilt?: object; utsnitt?:
 /** Varen ferdig pakket. Kart og skilt regnes ut fra størrelsen, med plass til ramme og innpakning. */
 export function pakkeFor(v: Vare, valg?: string, modell?: Modell, skilt?: unknown): Pakke {
   if (v.vei) { const mm = veibredde(valg) ?? 200, s = skilt ? lesVeiskilt(skilt) : ''; const m = typeof s === 'string' ? { b: mm, h: mm / 2 } : veimaal(s, mm); return [m.b / 10 + 2, m.h / 10 + 2, 2, 0.05 + (m.b * m.h) / 100 * 0.0006]; }
-  if (v.bil) { const m = bilmaal(valg) ?? { b: 160, h: 34 }; return [m.b / 10 + 2, m.h / 10 + 2, 2, m.b > 300 ? 0.5 : 0.08]; }
+  if (v.bil) { const m = bilmaal(valg) ?? { b: 160, h: 34 }, stor = m.b === STOR_BIL; /* det store ligger i to deler oppå hverandre */ return [m.b / (stor ? 20 : 10) + 2, m.h / 10 + 2, stor ? 3 : 2, stor ? 0.5 : 0.08]; }
   if (v.modell) return modell ? modellPakke(modell) : v.pakke;
   const s = v.fare ? fareMaal(valg ?? v.valg[0]?.navn) : null;
   if (s) return [s / 10 + 3, s / 10 + 3, 3, 0.05 + s * s * 0.000004];

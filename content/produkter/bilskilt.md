@@ -41,13 +41,19 @@ Et lite bilskilt til sykkelen, barnevogna, sykkelstativet eller lekebilen. Skriv
 
 - 16 × 3,4 cm passer på barnevogn og barnesykkel
 - 24 × 5,1 cm passer på sykkelstativ, sykkelhenger og lekebil
-- 50 × 10,6 cm er nesten som et ekte bilskilt, og passer på vegg, garasje og sykkelstativ. Det printes i to deler, som låser skiltet sammen. Du ser en tynn skjøt midt på skiltet.
+- 50 × 10,6 cm er nesten som et ekte bilskilt, og passer på vegg, garasje og sykkelstativ. Det sendes i to deler for å redusere fraktkostnaden, og du låser dem sammen med en kile. Du ser en tynn skjøt midt på skiltet.
 
 **Feste**
 
 - Strips: fire hull, til både vannrette og loddrette rør
 - Skruer: to forsenkede hull
 - Tape: spor på baksiden til dobbeltsidig tape
+
+**Slik setter du sammen det store skiltet**
+
+1. Legg de to delene kant i kant med forsiden ned.
+2. Skyv kilen ned i sporet fra toppen av skiltet, til den strammer.
+3. Snu skiltet og heng det opp.
 
 **Materiale**
 
