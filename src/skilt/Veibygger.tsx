@@ -2,7 +2,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ChevronDown, Plus, X } from 'lucide-react';
 import { pakkeFor, porto, prisdeler, type Bestilt, type Vare } from '../../delt/butikk';
-import { BILBUNN, BILFELT, BILFESTER, BILIDEER, bilfarger, bilmaal, lesBilskilt, MAKS_BIL, MATERIALER, ASAFARGER, type Bilbunn, type Bilskilt } from '../../delt/bilskilt';
+import { BILBUNN, BILFELT, BILFESTER, BILIDEER, bilfarger, bilmaal, lesBilskilt, MAKS_BIL, type Bilbunn, type Bilskilt } from '../../delt/bilskilt';
 import { BUNNOM, lesVeiskilt, MAKS_VEILINJER, MAKS_VEITEGN, PILER, SYMBOLGRUPPER, VEGER, VEIBUNN, veibredde, VEIFESTER, VEIIDEER, veimaal, VEISYMBOL, VEITYPER, VEI_MAKS, VEI_MIN, type Pil, type Veibunn, type Veilinje, type Veiskilt, type Veitype } from '../../delt/veiskilt';
 import { butikk } from '../innhold';
 import { Prisboks } from '../Prisboks';
@@ -32,8 +32,8 @@ export function Veibilde({ v, b }: { v: Vare; b: Bestilt }) {
 }
 export async function lagFiler(v: Vare, b: Bestilt) {
   const r = lag(v, b.valg, b.skilt, await lastTrafikk()); if (typeof r === 'string') throw new Error(r); if (r.skilt.feil) throw new Error(r.skilt.feil);
-  const { pakk3mf } = await import('./fil3mf'), mat = (b.skilt as Bilskilt).materiale, type = v.bil ? `Bilskilt${mat === 'ASA' ? ' i ASA' : ''}` : VEITYPER[(b.skilt as Veiskilt).type];
-  const fil = pakk3mf(type, [{ s: r.skilt, tittel: type, deler: r.farger.map((f, i): [string, number] => [`${i ? 'Farge' : 'Plate'}, ${f}${mat === 'ASA' ? ' ASA' : ''}`, i + 1]) }]); let bin = '';
+  const { pakk3mf } = await import('./fil3mf'), type = v.bil ? 'Bilskilt i PETG' : VEITYPER[(b.skilt as Veiskilt).type];
+  const fil = pakk3mf(type, [{ s: r.skilt, tittel: type, deler: r.farger.map((f, i): [string, number] => [`${i ? 'Farge' : 'Plate'}, ${f}${v.bil ? ' PETG' : ''}`, i + 1]) }]); let bin = '';
   for (let i = 0; i < fil.length; i += 8192) bin += String.fromCharCode(...fil.subarray(i, i + 8192));
   const l = document.createElement('canvas'); l.width = 1000; l.height = Math.round(Math.max(380, Math.min(900, (1000 * r.skilt.h) / r.skilt.b + 100))); tegnFlere(l, [somDel(v, r)]);
   return { fil: btoa(bin), bilde: somPng(l) };
@@ -166,11 +166,11 @@ export default function Veibygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) =
   );
 }
 export function Bilbygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) => void }) {
-  const [valg, setValg] = useState(v.valg[0]?.navn ?? ''), [s, setS] = useState<Bilskilt>({ t: BILIDEER[0], bunn: 'Hvit', felt: 'flagg', kant: true, feste: 'strips', materiale: 'PLA' });
+  const [valg, setValg] = useState(v.valg[0]?.navn ?? ''), [s, setS] = useState<Bilskilt>({ t: BILIDEER[0], bunn: 'Hvit', felt: 'flagg', kant: true, feste: 'strips' });
   const klar = lesBilskilt(s), { r, feil } = useSkilt(v, valg, s), m = bilmaal(valg), cm = (n: number) => String(n / 10).replace('.', ',');
   const sett = (x: Partial<Bilskilt>) => setS((a) => ({ ...a, ...x }));
   /** Felt som går sammen med fargen, så kunden slipper feilmeldinger */
-  const settBunn = (bunn: Bilbunn) => sett({ bunn, ...(bunn === 'Blå' ? { felt: 'uten' as const } : s.felt === 'flagg' && bilfarger({ ...s, bunn }).length > 4 && { felt: 'n' as const }), ...(s.materiale === 'ASA' && !ASAFARGER.includes(bunn) && { materiale: 'PLA' as const }) });
+  const settBunn = (bunn: Bilbunn) => sett({ bunn, ...(bunn === 'Blå' ? { felt: 'uten' as const } : s.felt === 'flagg' && bilfarger({ ...s, bunn }).length > 4 && { felt: 'n' as const }) });
   return (
     <Oppsett v={v} r={r} feil={feil} valg={valg} skilt={klar} leggI={leggI} visBak={s.feste === 'tape'} tekst={m ? `${cm(m.b)} × ${cm(m.h)} cm` : ''}>
       <label className="mt-6 block font-semibold text-white">Tekst<input value={s.t} maxLength={MAKS_BIL} onChange={(e) => sett({ t: e.target.value.toUpperCase() })} className={`mt-2 block w-full font-normal ${felt}`} /></label>
@@ -182,7 +182,6 @@ export function Bilbygger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) => void }
       <label className="mt-3 inline-flex items-center gap-2.5 min-h-11 cursor-pointer"><input type="checkbox" checked={s.kant} onChange={(e) => sett({ kant: e.target.checked })} className="size-5 accent-gronn" /> Strek rundt kanten</label>
       <Valg navn="feste" tittel="Feste" valg={Object.entries(BILFESTER) as [Bilskilt['feste'], string][]} verdi={s.feste} sett={(feste) => sett({ feste })} />
       <p className="mt-2 text-[15px]">{s.feste === 'strips' ? 'Fire hull til strips på opptil 3,6 mm. Strips følger ikke med.' : s.feste === 'skruer' ? 'To forsenkede hull til 4 mm skruer med flatt hode. Skruer følger ikke med.' : 'Spor på baksiden til 19 mm bred, dobbeltsidig monteringstape på minst 1 mm. Tape følger ikke med.'}</p>
-      <Valg navn="materiale" tittel="Materiale" valg={(Object.entries(MATERIALER) as [Bilskilt['materiale'], string][])} verdi={s.materiale} sett={(materiale) => sett({ materiale, ...(materiale === 'ASA' && !ASAFARGER.includes(s.bunn) && { bunn: 'Hvit' as const }) })} vis={(x, n) => <span className="text-left">{x}<span className="block text-[14px] leading-snug opacity-75">{n}</span></span>} />
     </Oppsett>
   );
 }

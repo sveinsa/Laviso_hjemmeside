@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type PointerEvent as Peker
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { RotateCcw, RotateCw, Search } from 'lucide-react';
+import { MAKS_HUS } from './sti';
 import { finnValg, kr, portoFor, prisdeler, regnUt, type Bestilt, type Vare } from '../../delt/butikk';
 import { brikkevalg, dekker, dreietekst, FASONGER, flatemaal, geojson, gyldigKart, halv, hjorner, hoydeFor, kartring, KARTSTILER, kartmaal, lengde, lesUtsnitt, MAKS_NAVN, MAKS_UNDER, malestokk, MIN_KART, PLASSER, PLATE, plater, rundKm, TEKSTSTR, type Fasong, type Flate, type Plass, type Stil, type Tekststr } from '../../delt/kart';
 import { lesMaal } from '../../delt/skilt';
@@ -236,15 +237,15 @@ export default function Kartvelger({ v, leggI }: { v: Vare; leggI: (b: Bestilt) 
           {lager === 'klar' && <span className="absolute left-3 bottom-2.5 text-[14px] text-[#33362f] pointer-events-none">Dra for å snu modellen</span>}
         </div>
         <ul aria-label="Farger i modellen" className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[15px]">
-          {[...Object.entries(PALETT[stil]).filter(([k]) => bygg || (k !== 'bygg' && k !== 'landemerke')).map(([k, f]) => [pusle && !relieff && k === 'veg' ? 'Veger og høydekurver' : fargenavn(stil, k), f]), ...(pusle ? [] : [['Ramme', '#171816']])].map(([n, f]) => <li key={n} className="inline-flex items-center gap-2"><span className="size-3.5 rounded-full border border-[#777b73]" style={{ background: f }} />{n}</li>)}
+          {[...Object.entries(PALETT[stil]).filter(([k]) => bygg || (k !== 'bygg' && k !== 'landemerke')).map(([k, f]) => [`${k === 'tettsted' && terreng?.hus ? 'Bygninger' : fargenavn(stil, k)}${pusle && !relieff && k === (stil === 'vinter' ? 'veg' : stil === 'sykkel' ? 'skog' : 'tettsted') ? ' og høydekurver' : ''}`, f]), ...(pusle ? [] : [['Ramme', '#171816']])].map(([n, f]) => <li key={n} className="inline-flex items-center gap-2"><span className="size-3.5 rounded-full border border-[#777b73]" style={{ background: f }} />{n}</li>)}
         </ul>
         <div className="mt-4 rounded-md border border-[#4a4e46] bg-[#22251f] px-4 py-3"><p><strong className="text-white">Dette er en enkel forhåndsvisning.</strong> Før produksjon konstrueres {pusle ? 'puslespillet' : 'kartet'} i et mer avansert verktøy, så det ferdige {pusle ? 'puslespillet' : 'kartet'} vil se noe annerledes ut. Du får et forslag å godkjenne før det printes.</p></div>
-        <p className="mt-2 text-[14px]">{by ? 'Bygninger, gater og parker' : 'Skiløyper'} © OpenStreetMap-bidragsytere. {by ? 'Høyder og vann' : 'Resten av kartet'} © Kartverket.</p>
+        <p className="mt-2 text-[14px]">{by ? 'Bygninger, gater og parker' : { vinter: 'Skiløyper', sykkel: 'Stier og bygninger' }[stil as string] ?? 'Bygninger'} © OpenStreetMap-bidragsytere. {by ? 'Høyder og vann' : 'Resten av kartet'} © Kartverket.</p>
       </div>
       <form onSubmit={send} className="min-w-0">
         <h1 className="text-white text-[34px] md:text-[44px]">{v.tittel}</h1>
         <Valg navn="stil" tittel="Utseende" valg={stiler} verdi={stil} sett={(x) => { setStil(x); setLagt(false); }} />
-        <p className="mt-2 text-[15px]">{{ vinter: 'Hvitt terreng med skiløyper, veger og vann.', sommer: 'Fem farger: grønn skog, sandfarget åpent land, grå tettsteder, blått vann, og svarte veger' + (pusle ? '.' : ' og ramme.'), lys: 'Hvit bakke, grå bygninger og gater, og blått vann.', farger: 'Fem farger: hvite bygninger, grønne parker, blått vann, sandfarget bakke, og svarte gater, landemerker og ramme.' }[stil]}</p>
+        <p className="mt-2 text-[15px]">{{ vinter: 'Hvitt terreng med skiløyper, veger og vann.', sommer: `Fem farger: grønn skog, sandfarget åpent land, ${km <= MAKS_HUS ? 'grå bygninger' : 'grå tettsteder'}, blått vann, og svarte veger${pusle ? '.' : ' og ramme.'}${km > MAKS_HUS ? ` Hvert enkelt hus vises når området er ${MAKS_HUS} km eller mindre.` : ''}`, sykkel: `Stier som er registrert for terrengsykling, er røde og hele. ${km <= 8 ? 'Andre stier er stiplet. ' : ''}Stiene hentes fra OpenStreetMap, og du kan be om endringer i forslaget du får.`, lys: 'Hvit bakke, grå bygninger og gater, og blått vann.', farger: 'Fem farger: hvite bygninger, grønne parker, blått vann, sandfarget bakke, og svarte gater, landemerker og ramme.' }[stil]}</p>
         {pusle && <><Valg navn="relieff" tittel="Form" valg={[['flatt', 'Flatt'], ['3d', '3D-terreng']]} verdi={relieff ? '3d' : 'flatt'} sett={(x) => { setRelieff(x === '3d'); setLagt(false); }} />
           <p className="mt-2 text-[15px]">{relieff ? 'Fjell og daler er formet i brikkene, med litt overdrevne høyder.' : 'Jevn overflate, der høydekurver viser terrenget.'}</p></>}
         {by && <Valg navn="bygg" tittel="Bygninger" valg={[['ja', 'Med bygninger i 3D'], ['nei', 'Uten bygninger']]} verdi={bygg ? 'ja' : 'nei'} sett={(x) => { setBygg(x === 'ja'); setLagt(false); }} />}

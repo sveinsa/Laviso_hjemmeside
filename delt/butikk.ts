@@ -33,7 +33,7 @@ export interface Vare {
   /** Stedsnavnskilt og visningsskilt. Kunden velger bredden, og prisen følger arealet. */
   vei: boolean;
   /** Små bilskilt til sykkel og barnevogn */
-  bil: boolean; tilleggAsa: number;
+  bil: boolean;
   /** Varen er en utgave av en annen. Den står ikke i lista, men velges på siden til den andre varen. */
   utgaveAv: string; utgaveNavn: string;
   /** Første dag varen kan bestilles, norsk tid. Tomt når den er åpen. */
@@ -98,7 +98,7 @@ export function lagVare(id: string, r: Record<string, any>): Vare {
     eksempel: !!r.eksempel, skjult: !!r.skjult, rekkefolge: Number(r.rekkefolge) || 100,
     kategorier, brukt: kategorier.includes(BRUKT),
     cm2, tilleggBilde: tilOre(r.tillegg_bilde), tilleggSommer: tilOre(r.tillegg_sommer), tilleggBygg: tilOre(r.tillegg_bygg), tilleggFasong: tilOre(r.tillegg_fasong), tilleggUnder: tilOre(r.tillegg_underskilt), tilleggTosidig: tilOre(r.tillegg_tosidig), tilleggRelieff: tilOre(r.tillegg_relieff), maksMaal: Number(r.maks_mal) || 0, start: tilOre(r.pris_start), skjot: tilOre(r.pris_skjot), karttype: r.karttype === 'by' ? 'by' : 'terreng', etter: tekst(r.etter_bestilling), garanti: tekst(r.garanti),
-    skilt, kart: r.verktoy === 'kart', puslespill: r.verktoy === 'kart' && !!r.puslespill, fare: r.verktoy === 'fareskilt', status: r.verktoy === 'statusskilt', vei: r.verktoy === 'veiskilt', bil: r.verktoy === 'bilskilt', tilleggAsa: tilOre(r.tillegg_asa), utgaveAv: tekst(r.utgave_av), utgaveNavn: tekst(r.utgave_navn), modell: r.verktoy === 'modell', gram: tilOre(r.pris_gram), tilleggFarger: tilOre(r.tillegg_farger),
+    skilt, kart: r.verktoy === 'kart', puslespill: r.verktoy === 'kart' && !!r.puslespill, fare: r.verktoy === 'fareskilt', status: r.verktoy === 'statusskilt', vei: r.verktoy === 'veiskilt', bil: r.verktoy === 'bilskilt', utgaveAv: tekst(r.utgave_av), utgaveNavn: tekst(r.utgave_navn), modell: r.verktoy === 'modell', gram: tilOre(r.pris_gram), tilleggFarger: tilOre(r.tillegg_farger),
     rabatt: (Array.isArray(r.rabatt) ? r.rabatt : []).map((x) => ({ fra: Number(x?.fra), prosent: Number(x?.prosent) })).filter((x) => Number.isInteger(x.fra) && x.fra > 1 && x.prosent > 0 && x.prosent < 100).sort((a, b) => a.fra - b.fra),
     fargeNavn: tekst(r.farge_navn) || 'Farge', bildeplate: !!r.bildeplate, design: tekst(r.design), modell3d: tekst(r.modell3d), omkrets: !!r.omkrets,
     apner: tilDato(r.apner), apnerFarger: tilDato(r.apner_farger),
@@ -146,14 +146,14 @@ function egneFilament(v: Vare, d: unknown): string[] {
   if (v.kart) return KARTFILAMENT[(d as Utsnitt).stil];
   if (v.status) return ['Grå', ...panelfarger(d as Statusskilt).filter((x) => x !== 'Grå')];
   if (v.vei) return veifarger(d as Veiskilt);
-  if (v.bil) { const s = d as Bilskilt; return bilfarger(s).map((f) => (s.materiale === 'ASA' ? `${f} ASA` : f)); }
+  if (v.bil) { const s = d as Bilskilt; return bilfarger(s).map((f) => `${f} PETG`); }
   if (v.fare) { const f = d as Fareskilt; return erBla(f.motiv) ? ['Rød', 'Blå', ...(f.under ? ['Hvit', 'Svart'] : [])] : ['Rød', f.bunn === 'gul' ? 'Gul' : 'Hvit', 'Svart']; }
   const u = d as Utforming; return [u.bunn, u.farge, ...(u.symbol.startsWith('kunst-') ? [u.aksent] : [])];
 }
 /** Fast oppsett. X1C har fire plasser i AMS-en og tar skilt og rammer. P3C har fem verktøy og tar kart og alt med blått eller grått. */
 export const X1C = ['Svart', 'Hvit', 'Rød', 'Gul'], P3C = ['Svart', 'Hvit', 'Rød', 'Blå', 'Grå'], RAMME = ['Svart', 'Hvit'];
 const paa = (f: string[]): string => {
-  if (f.some((x) => x.endsWith(' ASA'))) return `ASA: ${f.map((x) => x.replace(' ASA', '')).join(', ').toLowerCase()}`;
+  if (f.some((x) => x.endsWith(' PETG'))) return `PETG: ${f.map((x) => x.replace(' PETG', '')).join(', ').toLowerCase()}`;
   const x1c = f.every((x) => X1C.includes(x)), bytt = x1c ? [] : f.filter((x) => !P3C.includes(x));
   return `${x1c ? 'X1C' : 'P3C'}: ${f.join(', ').toLowerCase()}${bytt.length ? ` (sett inn ${bytt.join(' og ').toLowerCase()})` : ''}`;
 };
@@ -188,7 +188,6 @@ export function prisdeler(v: Vare, b: { valg?: string; skilt?: object; utsnitt?:
   if (v.skilt && (b.skilt as { symbol?: string } | undefined)?.symbol === 'eget' && v.tilleggBilde) ut.push(['Tilpassing av eget bilde', v.tilleggBilde]);
   if (v.fare && (b.skilt as Fareskilt | undefined)?.under && v.tilleggUnder) ut.push(['Underskilt med egen tekst', v.tilleggUnder]);
   if ((v.fare || v.skilt) && (b.skilt as { tosidig?: boolean } | undefined)?.tosidig && v.tilleggTosidig) ut.push(['Tosidig print', v.tilleggTosidig]);
-  if (v.bil && (b.skilt as Bilskilt | undefined)?.materiale === 'ASA' && v.tilleggAsa) ut.push(['ASA i stedet for PLA', v.tilleggAsa]);
   if (v.puslespill && b.utsnitt?.relieff && v.tilleggRelieff) ut.push(['Terreng i 3D', v.tilleggRelieff]);
   if (v.kart && b.utsnitt?.stil === 'sommer' && v.tilleggSommer) ut.push([`Sommerkart i fem farger${per}`, v.tilleggSommer * n]);
   if (v.kart && b.utsnitt?.stil === 'farger' && v.tilleggSommer) ut.push([`Kart i fem farger${per}`, v.tilleggSommer * n]);

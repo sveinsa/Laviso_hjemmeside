@@ -5,9 +5,21 @@
   "ingress": "Kart, puslespill, skilt og gadgets, 3D-printet på Byåsen i Trondheim med en moderne flerfargeprinter. Her finner du også brukt fotoutstyr. Du kan også bestille print av egne filer eller ideer.",
   "produksjon": "Sendes etter ca. 7 dager (sannsynligvis før). Ta kontakt hvis det haster.",
   "hobby": "Merk at nettbutikken drives på hobbybasis ved siden av fulltids jobb.",
-  "materiale": "Printes kun i materialer fra Bambu Lab.",
-  "materiale_lenke": "https://bambulab.com/en/filament-guide",
-  "materiale_lenketekst": "Les om materialene (på engelsk)",
+  "materiale": "Printes i PLA, PETG eller ASA, alt etter hva varen skal brukes til.",
+  "materialer": [
+    {
+      "navn": "PLA",
+      "tekst": "En bioplast som lages av planter, for eksempel mais. Den gir fine detaljer, pen overflate og mange farger, og er perfekt til kart, skilt og pynt inne."
+    },
+    {
+      "navn": "PETG",
+      "tekst": "Nær slektning av plasten i brusflasker. Den er seig og sterk, tåler vann, støt og kulde, og passer godt til ting som skal brukes mye, også ute."
+    },
+    {
+      "navn": "ASA",
+      "tekst": "Laget for livet ute. Den tåler sol, regn og varme, holder godt på fargen og er sterk i mange år."
+    }
+  ],
   "frakt_liten": 78,
   "frakt_stor_10": 140,
   "frakt_stor_25": 251,

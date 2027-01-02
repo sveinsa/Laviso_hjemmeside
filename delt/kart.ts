@@ -8,12 +8,12 @@ export const TEKSTSTR: [Tekststr, string][] = [['liten', 'Liten'], ['vanlig', 'V
 export type Fasong = 'firkant' | 'rund' | 'sekskant';
 export const FASONGER: [Fasong, string][] = [['firkant', 'Firkant'], ['rund', 'Rund'], ['sekskant', 'Sekskant']];
 export type Karttype = 'terreng' | 'by';
-export type Stil = 'vinter' | 'sommer' | 'lys' | 'farger';
+export type Stil = 'vinter' | 'sommer' | 'sykkel' | 'lys' | 'farger';
 /** Den første er uten tillegg i prisen */
 /** Filamentene hvert kart trenger. Rammen er en egen del, og printes for seg. */
-export const KARTFILAMENT: Record<Stil, string[]> = { vinter: ['Hvit', 'Rød', 'Blå', 'Grå'], sommer: ['Svart', 'Blå', 'Grå', 'Grønn', 'Beige'], lys: ['Hvit', 'Blå', 'Grå'], farger: ['Svart', 'Hvit', 'Blå', 'Grønn', 'Beige'] };
-export const KARTSTILER: Record<Karttype, [Stil, string][]> = { terreng: [['vinter', 'Vinter'], ['sommer', 'Sommer']], by: [['lys', 'Klassisk'], ['farger', 'Farger']] };
-const stilnavn: Record<Stil, string> = { vinter: 'vinterkart', sommer: 'sommerkart', lys: 'bykart, klassisk', farger: 'bykart i farger' };
+export const KARTFILAMENT: Record<Stil, string[]> = { vinter: ['Hvit', 'Rød', 'Blå', 'Grå'], sommer: ['Svart', 'Blå', 'Grå', 'Grønn', 'Beige'], sykkel: ['Hvit', 'Rød', 'Blå', 'Svart', 'Lys grønn'], lys: ['Hvit', 'Blå', 'Grå'], farger: ['Svart', 'Hvit', 'Blå', 'Grønn', 'Beige'] };
+export const KARTSTILER: Record<Karttype, [Stil, string][]> = { terreng: [['vinter', 'Vinter'], ['sommer', 'Sommer'], ['sykkel', 'Terrengsykling']], by: [['lys', 'Klassisk'], ['farger', 'Farger']] };
+const stilnavn: Record<Stil, string> = { vinter: 'vinterkart', sommer: 'sommerkart', sykkel: 'sykkelkart med stier', lys: 'bykart, klassisk', farger: 'bykart i farger' };
 /** 0,5 km skrives som 500 m */
 export const lengde = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${String(km).replace('.', ',')} km`);
 /** Kunden kan dra utsnittet til en hvilken som helst størrelse mellom den minste og den største. Hele 10 meter under 3 km, ellers hele 100. */

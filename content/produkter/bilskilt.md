@@ -14,7 +14,6 @@ valg:
   - navn: 24 cm
     pris: 199
 verktoy: bilskilt
-tillegg_asa: 30
 farger:
   - navn: Hvit
     hex: "#f4f3ef"
@@ -49,6 +48,6 @@ Et lite bilskilt til sykkelen, barnevogna, sykkelstativet eller lekebilen. Skriv
 
 **Materiale**
 
-PLA passer inne og i garasjen. Skal skiltet stå ute i sol og regn, bør du velge ASA, som tåler sol og varme bedre. ASA finnes i hvitt, svart, rødt, grønt og blått.
+Printet i PETG, som er seig og sterk, og tåler både regn, kulde og støt.
 
 Skiltet er 3 mm tykt, og tekst og farger printes i samme flate. Bildene er laget fra 3D-modellene. Skiltet er til pynt og lek, og kan ikke brukes som kjennemerke på et kjøretøy.

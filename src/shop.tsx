@@ -320,7 +320,11 @@ function Fakta({ v }: { v: Vare }) {
         {v.design && <li className={`py-2.5 ${strek} text-white`}>{v.design}</li>}
         {v.brukt && <li className={`py-2.5 ${strek}`}>Finnes i ett eksemplar. Selges uten garanti. Reklamasjonsretten din etter loven gjelder.</li>}
         <li className={`py-2.5 ${strek}`}>{[v.leveringstid || butikk.produksjon, !v.brukt && butikk.hobby].filter(Boolean).join(' ')}</li>
-        {!v.brukt && !v.bildeplate && butikk.materiale && <li className={`py-2.5 ${strek}`}>{butikk.materiale}{butikk.materiale_lenke && <> <a href={butikk.materiale_lenke} target="_blank" rel="noopener" className="text-white underline underline-offset-4">{butikk.materiale_lenketekst || 'Les mer'}</a></>}</li>}
+        {!v.brukt && !v.bildeplate && butikk.materiale && <li className={`py-2.5 ${strek}`}>{butikk.materiale}{butikk.materialer?.length > 0 && (
+          <details className="mt-1">
+            <summary className="inline-block cursor-pointer list-none text-white underline underline-offset-4 [&::-webkit-details-marker]:hidden">Les om materialene</summary>
+            <dl className="mt-2 grid gap-2.5">{butikk.materialer.map((m: { navn: string; tekst: string }) => <div key={m.navn}><dt className="font-semibold text-white">{m.navn}</dt><dd>{m.tekst}</dd></div>)}</dl>
+          </details>)}</li>}
         <li className={`py-2.5 ${strek}`}>Sending i posten {(v.valg.length > 1 || v.modell || !fraPris(v)) && 'fra '}{kr(portoFor(v, butikk).ore)}. {butikk.henting_navn}: gratis</li>
         <li className={`py-2.5 ${strek}`}>{betalingsvalg('henting', [v], butikk, false).filter((b) => !b.av).map((b, i) => (i ? b.navn.toLowerCase() : b.navn)).join(', eller ')}</li>
         <li className={`py-2.5 ${strek}`}>{v.tilpasses ? 'Lages spesielt til deg, og har derfor ikke vanlig angrerett' : '14 dagers angrerett'}</li>
