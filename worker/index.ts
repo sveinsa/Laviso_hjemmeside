@@ -405,7 +405,7 @@ async function sjekkRobot(env: Env, kode: unknown, ip: string) {
   throw avvis();
 }
 
-/** Kontaktskjemaet på forsiden. Meldingen går bare til oss, og lagres ikke her. */
+/** Kontaktskjemaet på forsiden. Meldingen går til oss, og til avsenderen hvis han ber om kopi. Den lagres ikke her. */
 async function kontakt(env: Env, k: any, ip: string) {
   if (k?.nettside) return { ok: true }; // skjult felt, bare roboter fyller det ut
   const [navn, adr, telefon] = [k?.navn, k?.epost, k?.telefon].map((v) => String(v ?? '').replace(/\s+/g, ' ').trim());
@@ -420,7 +420,9 @@ async function kontakt(env: Env, k: any, ip: string) {
   const slik = sms ? `Ønsker svar på SMS: ${telefon}` : `Ønsker svar på e-post. Svar på denne e-posten for å svare ${navn}.`;
   const sendt = await epost(env, butikk.epost, `Melding fra ${navn}${sms ? ' (svar på SMS)' : ''}`, `${melding}\n\n${[navn, adr, telefon].filter(Boolean).join('\n')}\n\n${slik}\n\nSendt fra kontaktskjemaet på laviso.no.`, `kontakt-${crypto.randomUUID()}`, adr ? { reply_to: adr } : {});
   if (!sendt) throw new Feil(502, `Meldingen ble ikke sendt. Prøv igjen, eller skriv til ${butikk.epost}.`);
-  return { ok: true };
+  // Går kopien galt, er meldingen likevel levert
+  const kopi = !!adr && k?.kopi === true && (await epost(env, adr, 'Vi har fått meldingen din', `Hei!\n\nVi har fått meldingen din, og ${sms ? `svarer på SMS til ${telefon}` : 'svarer på e-post'} så snart vi kan.\n\nDette skrev du:\n\n${melding}\n\nHar du ikke skrevet til oss, kan du se bort fra denne e-posten.\n\n${selger()}`, `kontaktkopi-${crypto.randomUUID()}`).catch(() => false));
+  return { ok: true, kopi };
 }
 
 async function erAdmin(env: Env, req: Request) {

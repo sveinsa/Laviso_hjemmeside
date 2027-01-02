@@ -43,6 +43,8 @@ export function Kontaktskjema({ robotsperre }: { robotsperre: string }) {
   const [svarPa, setSvarPa] = useState<'epost' | 'sms'>('epost');
   // Teksten kunden startet på i nettbutikken
   const [start] = useState(() => { try { return sessionStorage.getItem('laviso-melding') ?? ''; } catch { return ''; } });
+  // Kopien kan bare sendes når e-postadressen er fylt ut
+  const [harEpost, setHarEpost] = useState(false), [kopi, setKopi] = useState(true), [sendtKopi, setSendtKopi] = useState<boolean>();
   const sms = svarPa === 'sms';
   const valgfritt = <span className="font-normal">(valgfritt)</span>;
   const send = async (e: FormEvent<HTMLFormElement>) => {
@@ -53,10 +55,11 @@ export function Kontaktskjema({ robotsperre }: { robotsperre: string }) {
     try {
       const kode = await sperre.hent();
       brukt = true;
-      const r = await fetch('./api/kontakt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, 'cf-turnstile-response': kode }) });
+      const r = await fetch('./api/kontakt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, kopi: kopi && harEpost, 'cf-turnstile-response': kode }) });
       const svar = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(svar.feil);
       try { sessionStorage.removeItem('laviso-melding'); } catch { /* ikke viktig */ }
+      setSendtKopi(kopi && harEpost ? svar.kopi === true : undefined);
       setTilstand('sendt');
     } catch (x) {
       setFeil((x instanceof TypeError ? '' : (x as Error).message) || `Meldingen ble ikke sendt. Prøv igjen, eller skriv til ${kontakt.epost}.`);
@@ -64,7 +67,7 @@ export function Kontaktskjema({ robotsperre }: { robotsperre: string }) {
       setTilstand('klar');
     }
   };
-  if (tilstand === 'sendt') return <div role="status" className="text-blekk"><h3 className="text-2xl font-semibold">Takk, meldingen er sendt</h3><p className="mt-2 text-lg">Du får svar på {sms ? 'SMS' : 'e-post'}.</p></div>;
+  if (tilstand === 'sendt') return <div role="status" className="text-blekk"><h3 className="text-2xl font-semibold">Takk, meldingen er sendt</h3><p className="mt-2 text-lg">Du får svar på {sms ? 'SMS' : 'e-post'}.{sendtKopi === true && ' En kopi er sendt til e-posten din.'}{sendtKopi === false && ' Kopien ble ikke sendt, men vi har fått meldingen.'}</p></div>;
   return (
     <form onSubmit={send} onFocus={sperre.start} className="grid sm:grid-cols-2 gap-x-5 gap-y-4 font-semibold text-blekk">
       <label className="sm:col-span-2">Navn<input name="navn" required maxLength={100} autoComplete="name" className={felt} /></label>
@@ -78,9 +81,10 @@ export function Kontaktskjema({ robotsperre }: { robotsperre: string }) {
           ))}
         </div>
       </fieldset>
-      <label>E-post {sms && valgfritt}<input name="epost" type="email" required={!sms} maxLength={200} autoComplete="email" className={felt} /></label>
+      <label>E-post {sms && valgfritt}<input name="epost" type="email" required={!sms} maxLength={200} autoComplete="email" onChange={(e) => setHarEpost(!!e.target.value.trim())} className={felt} /></label>
       <label>{sms ? 'Mobilnummer' : 'Telefon'} {!sms && valgfritt}<input name="telefon" type="tel" required={sms} maxLength={30} autoComplete="tel" className={felt} /></label>
       <label className="sm:col-span-2">Melding<textarea name="melding" required rows={start ? 9 : 5} maxLength={4000} defaultValue={start} className={felt} /></label>
+      {(!sms || harEpost) && <label className="sm:col-span-2 inline-flex items-center gap-2.5 min-h-11 cursor-pointer font-normal"><input type="checkbox" checked={kopi} onChange={(e) => setKopi(e.target.checked)} className="size-5 shrink-0 accent-blekk" />Send meg en bekreftelse på e-post med kopi av meldingen</label>}
       {/* Skjult felt som bare roboter fyller ut */}
       <label className="hidden" aria-hidden="true">La stå tomt<input name="nettside" tabIndex={-1} autoComplete="off" /></label>
       {robotsperre && <div ref={sperre.boks} className="sm:col-span-2 empty:hidden" />}
