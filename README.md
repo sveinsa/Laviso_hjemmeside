@@ -15,6 +15,8 @@ Nettsiden til SÆTERBØ FOTO & PRINT.
 Store bilder krympes automatisk når siden bygges. Alle endringer lagres i historikken på GitHub og kan angres der.
 Testpostene under Aktuelt forsvinner når den første ekte posten er lagt inn.
 
+Bruksanvisning med flytskjema ligger på [laviso.no/admin](https://laviso.no/admin/#bruksanvisning). Teksten er i `src/Bruksanvisning.tsx`, og skal endres når admin eller ordrelisten endres.
+
 ## Nettbutikken
 
 Butikken ligger på `/shop` og vilkårene på `/shop/vilkar`. Varer, porto og vilkår endres i Pages CMS. Ordrene ligger på `/ordrer`.

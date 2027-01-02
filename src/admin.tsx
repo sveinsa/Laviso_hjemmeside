@@ -5,6 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Bold, ImagePlus, Images, Link2, List, Pl
 import { marked } from 'marked';
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Bruksanvisning } from './Bruksanvisning';
 import skjemaData from './skjema.json';
 
 interface Felt { name: string; label?: string; type: string; required?: boolean; description?: string; default?: unknown; list?: unknown; fields?: Felt[]; options?: { multiple?: boolean; values?: string[] } }
@@ -242,7 +243,7 @@ function App() {
   useEffect(() => { if (nokkel) last().catch((e) => { if (e.status === 401) glem(); setFeil(e.message); }).finally(() => setKlar(true)); }, []);
   useEffect(() => {
     let gammel = location.hash;
-    const h = () => { if (rort.current && !confirm('Du har endringer som ikke er lagret. Vil du forkaste dem?')) { history.replaceState(null, '', gammel || '#'); return; } rort.current = false; gammel = location.hash; setHash(decodeURIComponent(location.hash.slice(1))); setSok(''); scrollTo(0, 0); };
+    const h = () => { if (rort.current && !confirm('Du har endringer som ikke er lagret. Vil du forkaste dem?')) { history.replaceState(null, '', gammel || '#'); return; } rort.current = false; gammel = location.hash; setHash(decodeURIComponent(location.hash.slice(1))); setSok(''); if (!/^#bruksanvisning:/.test(gammel)) scrollTo({ top: 0, behavior: 'instant' }); };
     const u = (e: BeforeUnloadEvent) => { if (rort.current) e.preventDefault(); };
     addEventListener('hashchange', h); addEventListener('beforeunload', u); return () => { removeEventListener('hashchange', h); removeEventListener('beforeunload', u); };
   }, []);
@@ -263,14 +264,15 @@ function App() {
   };
   const stat = ute && <p role="status" className={`mb-5 rounded-lg px-4 py-3 ${ute.ferdig ? 'bg-[#dcebd2] text-blekk' : 'bg-blekk text-white'}`}>{ute.ferdig ? <>Endringen er ute. <a href="../" className="underline underline-offset-4">Se nettsiden</a></> : 'Lagret. Endringen er på nettsiden om et par minutter. Du kan fortsette å jobbe.'}</p>;
   let side: ReactNode;
-  if (!s || (s.type === 'collection' && !hvilken)) {
+  if (navn === 'bruksanvisning') side = <Bruksanvisning del={hvilken} />;
+  else if (!s || (s.type === 'collection' && !hvilken)) {
     if (!s) side = (
       <>
         <h1 className="text-3xl text-blekk">Hva vil du gjøre?</h1>
         {oppsett && <div className="mt-6"><Oppsett /></div>}
         {!oppsett && <div className="mt-6 flex flex-wrap gap-3"><a href="#aktuelt:ny" className={sort}><Plus size={18} />Skriv en nyhet</a><a href="#produkter:ny" className={sort}><Plus size={18} />Legg til en vare</a></div>}
         <ul className="mt-7 divide-y divide-[#d6d2c6] rounded-xl bg-white">
-          {[...(oppsett ? [] : [...SKJEMA].sort((a, b) => Number(b.type === 'collection') - Number(a.type === 'collection')).map((x) => [`#${x.name}`, x.label])), ['../ordrer/', 'Ordrer og lager'], ['https://drive.google.com/drive/folders/1LoRK6yGPm88XWR5ZUlUjNpBZ1i5XXcam', 'Galleriet (Google Drive)'], ['../', 'Se nettsiden']].map(([til, t]) => <li key={til}><a href={til} className="flex min-h-14 items-center px-5 text-lg text-blekk hover:underline underline-offset-4">{t}</a></li>)}
+          {[...(oppsett ? [] : [...SKJEMA].sort((a, b) => Number(b.type === 'collection') - Number(a.type === 'collection')).map((x) => [`#${x.name}`, x.label])), ['../ordrer/', 'Ordrer og lager'], ['#bruksanvisning', 'Bruksanvisning og flytskjema'], ['https://drive.google.com/drive/folders/1LoRK6yGPm88XWR5ZUlUjNpBZ1i5XXcam', 'Galleriet (Google Drive)'], ['../', 'Se nettsiden']].map(([til, t]) => <li key={til}><a href={til} className="flex min-h-14 items-center px-5 text-lg text-blekk hover:underline underline-offset-4">{t}</a></li>)}
         </ul>
         <button type="button" onClick={() => { glem(); location.hash = ''; location.reload(); }} className={`${kn} mt-7`}>Logg ut</button>
       </>
