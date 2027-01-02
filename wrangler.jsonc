@@ -13,6 +13,8 @@
   "d1_databases": [{ "binding": "DB", "database_name": "laviso-butikk" }],
   "ratelimits": [{ "name": "SPERRE", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
   "triggers": { "crons": ["*/5 * * * *"] },
+  // Robotsperren i kontaktskjemaet. Denne nøkkelen er offentlig. Den hemmelige, TURNSTILE_SECRET, legges bare inn i Cloudflare.
+  "vars": { "TURNSTILE_SITEKEY": "0x4AAAAAAHNkUWtM7w1qqjX_" },
   // Behold variabler som er satt i Cloudflare når siden publiseres på nytt
   "keep_vars": true,
   "observability": { "enabled": true }
